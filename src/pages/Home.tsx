@@ -10,6 +10,7 @@ import { generateInvestorInsights, type AIInsight } from '../services/aiEngine';
 import { AIBadge } from '../components/ui/AIBadge';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { usePageTitle } from '../context/PageTitleContext';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { fetchCRMPortfolio, type CRMPortfolioRecord } from '../services/crmPortfolio';
 import { fetchAllCompanyProfiles } from '../services/companyProfile';
@@ -250,7 +251,14 @@ const STAGE_STYLES: Record<string, string> = {
 export default function Home() {
   const { currentUser, isFounder, isReviewer } = useAuth();
   const { t } = useLanguage();
+  const { setPageTitle } = usePageTitle();
   const isConnected = !!loadToken();
+
+  useEffect(() => {
+    if (isFounder || isReviewer) return;
+    setPageTitle(t.nav.dashboard);
+    return () => setPageTitle(null);
+  }, [t, isFounder, isReviewer]);
 
   const [portfolio, setPortfolio] = useState<CRMPortfolioRecord[]>([]);
   const [applications, setApplications] = useState<CRMApplication[]>([]);
@@ -325,7 +333,7 @@ export default function Home() {
   const recentPortfolio = portfolio.slice(0, 4);
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="px-4 sm:px-6 lg:px-8 pt-2 pb-6 sm:pt-3 sm:pb-8">
       {/* Welcome */}
       <div className="flex items-center gap-5 mb-6">
         <div className="w-12 h-12 rounded-full overflow-hidden ring-2 ring-white shadow flex-shrink-0 relative bg-indigo-100">

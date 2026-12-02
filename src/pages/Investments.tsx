@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { PageHeader } from '../components/layout/PageHeader';
+import { usePageTitle } from '../context/PageTitleContext';
 import { Button } from '../components/ui/Button';
 import { Input, Select } from '../components/ui/Input';
 import { cn } from '../lib/cn';
@@ -31,6 +31,12 @@ function InvestmentsPage() {
   const t = all.investments;
   const navigate = useNavigate();
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
+  const { setPageTitle } = usePageTitle();
+
+  useEffect(() => {
+    setPageTitle(t.title, t.intro);
+    return () => setPageTitle(null);
+  }, [t]);
 
   const [records, setRecords] = useState<InvestmentRecord[]>([]);
   const [access, setAccess] = useState<InvestmentAccess>({ canCreate: null, canEdit: null });
@@ -180,7 +186,6 @@ function InvestmentsPage() {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      <PageHeader title={t.title} description={t.intro} className="mb-4" />
       <div className="mb-6">{actions}</div>
 
       {!loading && !error && access.canEdit === false && (

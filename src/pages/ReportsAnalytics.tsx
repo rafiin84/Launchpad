@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { PageHeader } from '../components/layout/PageHeader';
+import { usePageTitle } from '../context/PageTitleContext';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Input';
 import { cn } from '../lib/cn';
@@ -43,6 +43,12 @@ function ReportsPage() {
   const { t: all, language } = useLanguage();
   const t = all.reports;
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
+  const { setPageTitle } = usePageTitle();
+
+  useEffect(() => {
+    setPageTitle(t.title, t.intro);
+    return () => setPageTitle(null);
+  }, [t]);
 
   const [sources, setSources] = useState<ReportSources | null>(null);
   const [report, setReport] = useState<Report | null>(null);
@@ -199,7 +205,7 @@ function ReportsPage() {
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[90rem]">
       <style>{PRINT_CSS}</style>
       <div className="report-print-hide">
-        <PageHeader title={t.title} description={t.intro} action={headerActions} className="mb-5" />
+        <div className="flex justify-end mb-5">{headerActions}</div>
         {notice && (
           <div role={notice.ok ? 'status' : 'alert'}
             className={cn('text-xs rounded-xl px-3 py-2 mb-4', notice.ok ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600')}>

@@ -265,7 +265,7 @@ export default function Portfolio() {
     loadCRMData();
   };
 
-  useEffect(() => { setPageTitle(t.nav.portfolio, t.portfolioPage.description); return () => setPageTitle(null); }, [t]);
+  useEffect(() => { setPageTitle(t.nav.company, t.portfolioPage.description); return () => setPageTitle(null); }, [t]);
 
   useEffect(() => {
     loadCRMData();
