@@ -15,6 +15,7 @@ import {
   Landmark,
   BarChart3,
   GitPullRequestArrow,
+  Gavel,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
@@ -42,6 +43,7 @@ export function Sidebar() {
     ...(isReviewer ? [] : [{ label: t.nav.company,      path: '/portfolio',    icon: PieChart }]),
     ...(isReviewer ? [] : [{ label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase }]),
     ...(isReviewer ? [] : [{ label: t.nav.dealFlowPipeline, path: '/deal-flow', icon: GitPullRequestArrow }]),
+    ...(isReviewer ? [] : [{ label: t.nav.investmentCommittee, path: '/investment-committee', icon: Gavel }]),
     ...(isReviewer ? [] : [{ label: t.nav.investments, path: '/investments', icon: Landmark }]),
     ...(isReviewer ? [] : [{ label: t.nav.reportsAnalytics, path: '/reports', icon: BarChart3 }]),
     { label: t.nav.applications,  path: '/applications', icon: Inbox },

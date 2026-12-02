@@ -6,6 +6,7 @@ import { getPipelineState, type InvestmentApplication } from '../../services/inv
 import { ddProgress, evaluationScore, weightedAmount } from '../../lib/dealPipeline';
 import { formatAmount } from '../../lib/investmentCalc';
 import { formatDate } from '../../lib/portfolioFormat';
+import DealCommitteeCard from '../committee/DealCommitteeCard';
 import { Field, NextAction, type DealText } from './dealUi';
 import { label } from './dealHelpers';
 
@@ -122,6 +123,8 @@ export default function DealOverviewTab({
             </div>
           </div>
         </Card>
+
+        <DealCommitteeCard dealId={deal.id} />
 
         {levels.length > 0 && (
           <Card title={t.screening}>
