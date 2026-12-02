@@ -14,6 +14,7 @@ import {
   Briefcase,
   Landmark,
   BarChart3,
+  GitPullRequestArrow,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
@@ -40,6 +41,7 @@ export function Sidebar() {
     { label: t.nav.myActivities,  path: '/activities',   icon: Rss },
     ...(isReviewer ? [] : [{ label: t.nav.company,      path: '/portfolio',    icon: PieChart }]),
     ...(isReviewer ? [] : [{ label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase }]),
+    ...(isReviewer ? [] : [{ label: t.nav.dealFlowPipeline, path: '/deal-flow', icon: GitPullRequestArrow }]),
     ...(isReviewer ? [] : [{ label: t.nav.investments, path: '/investments', icon: Landmark }]),
     ...(isReviewer ? [] : [{ label: t.nav.reportsAnalytics, path: '/reports', icon: BarChart3 }]),
     { label: t.nav.applications,  path: '/applications', icon: Inbox },

@@ -32,6 +32,7 @@ const BACK_IN_HEADER: Record<string, { to: string; label: (t: TranslationKeys) =
   conversations: { to: '/conversations', label: t => t.backLinks.conversations },
   discussions:   { to: '/discussions',   label: t => t.backLinks.discussions },
   documents:     { to: '/documents',     label: t => t.backLinks.documents },
+  'deal-flow':   { to: '/deal-flow',     label: t => t.backLinks.dealFlow },
   profile:       { to: '/profile',       label: t => t.backLinks.profile },
 };
 

@@ -85,6 +85,8 @@ import FounderDetailPage from './pages/FounderDetailPage';
 import PortfolioManagement from './pages/PortfolioManagement';
 import Investments from './pages/Investments';
 import ReportsAnalytics from './pages/ReportsAnalytics';
+import DealFlowPipeline from './pages/DealFlowPipeline';
+import DealFlowDetail from './pages/DealFlowDetail';
 
 export default function App() {
   return (
@@ -126,6 +128,8 @@ export default function App() {
             <Route path="/portfolio-management" element={<BlockedForReviewers><PortfolioManagement /></BlockedForReviewers>} />
             <Route path="/reports" element={<BlockedForReviewers><ReportsAnalytics /></BlockedForReviewers>} />
             <Route path="/investments" element={<BlockedForReviewers><Investments /></BlockedForReviewers>} />
+            <Route path="/deal-flow" element={<BlockedForReviewers><DealFlowPipeline /></BlockedForReviewers>} />
+            <Route path="/deal-flow/:id" element={<BlockedForReviewers><DealFlowDetail /></BlockedForReviewers>} />
             <Route path="/applicants" element={<BlockedForReviewers><Applicants /></BlockedForReviewers>} />
             <Route path="/applicants/:id" element={<BlockedForReviewers><ApplicantDetail /></BlockedForReviewers>} />
             <Route path="/funds" element={<Funds />} />

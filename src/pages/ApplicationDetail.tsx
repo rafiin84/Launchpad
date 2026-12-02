@@ -42,6 +42,7 @@ import { resolveDocumentUrl, type CRMDocument } from '../services/crmDocuments';
 import { DocumentViewerModal } from '../components/ui/DocumentViewerModal';
 import { loadRole } from '../services/oauth';
 import { cn } from '../lib/cn';
+import ApplicationDealCard from '../components/dealflow/ApplicationDealCard';
 import { percent } from '../lib/units';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -1787,6 +1788,8 @@ export default function ApplicationDetail() {
             reviewerName={currentUser.name}
             dense
           />
+
+          {isInvestor && !isReviewer && <ApplicationDealCard app={app} />}
 
           {/* ── Locked record notice — replaces every action affordance ── */}
           {locked && (
