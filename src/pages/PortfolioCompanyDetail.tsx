@@ -12,6 +12,7 @@ import DocumentsTab from '../components/company/DocumentsTab';
 import MilestonesTab from '../components/company/MilestonesTab';
 import FinanceReportsPanel from '../components/finance/FinanceReportsPanel';
 import LatestFinanceCard from '../components/finance/LatestFinanceCard';
+import InvestorFundraisingTab from '../components/fundraising/InvestorFundraisingTab';
 import { loadToken } from '../services/oauth';
 import { apiUrl } from '../config/api';
 import { useAuth } from '../context/AuthContext';
@@ -20,7 +21,7 @@ import { usePortfolioOptions, optionLabel } from '../lib/usePortfolioOptions';
 import { formatDate } from '../lib/portfolioFormat';
 import { cn } from '../lib/cn';
 
-type Tab = 'overview' | 'finance' | 'activities' | 'documents' | 'milestones';
+type Tab = 'overview' | 'finance' | 'fundraising' | 'activities' | 'documents' | 'milestones';
 
 /** CRM-defined picklist values get a soft colour by value; anything else is neutral. */
 const TONE: Record<string, string> = {
@@ -88,7 +89,7 @@ export default function PortfolioCompanyDetail() {
   const companyNames = useMemo(() => [...new Set([record?.companyName, profile?.data?.name].map(n => (n ?? '').trim()).filter(Boolean))], [record?.companyName, profile]);
 
   const tabs: Array<{ key: Tab; label: string }> = useMemo(() => [
-    { key: 'overview', label: t.tabOverview }, { key: 'finance', label: t.tabFinance }, { key: 'activities', label: t.tabActivities },
+    { key: 'overview', label: t.tabOverview }, { key: 'finance', label: t.tabFinance }, { key: 'fundraising', label: t.tabFundraising }, { key: 'activities', label: t.tabActivities },
     { key: 'documents', label: t.tabDocuments }, { key: 'milestones', label: t.tabMilestones },
   ], [t]);
 
@@ -179,6 +180,10 @@ export default function PortfolioCompanyDetail() {
       {activeTab === 'finance' && (
         <FinanceReportsPanel founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
           user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.finance} locale={locale} />
+      )}
+      {activeTab === 'fundraising' && (
+        <InvestorFundraisingTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null} portfolioId={record.id}
+          reviewerName={currentUser?.name ?? ''} t={all.fundraising} locale={locale} />
       )}
       {activeTab === 'activities' && <ActivitiesTab companyId={record.id} companyNames={companyNames} locale={locale} t={t} />}
       {activeTab === 'documents' && <DocumentsTab companyNames={companyNames} mode="investor" locale={locale} t={t} />}

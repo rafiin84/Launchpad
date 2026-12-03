@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, PieChart, User, LayoutDashboard, Inbox, FileText, Rss, Home, MoreHorizontal, Users, ChevronRight, Briefcase, Landmark, BarChart3, GitPullRequestArrow, Gavel, CalendarCheck, TrendingUp } from 'lucide-react';
+import { Building2, PieChart, User, LayoutDashboard, Inbox, FileText, Rss, Home, MoreHorizontal, Users, ChevronRight, Briefcase, Landmark, BarChart3, GitPullRequestArrow, Gavel, CalendarCheck, TrendingUp, HandCoins } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
 import { useAuth } from '../../context/AuthContext';
@@ -46,6 +46,7 @@ export function BottomNav() {
 
   const founderMoreItems = [
     { label: t.nav.financeUpdates, path: '/finance-updates', icon: TrendingUp, desc: '' },
+    { label: t.nav.fundraising, path: '/fundraising', icon: HandCoins, desc: '' },
     { label: t.nav.documents,      path: '/documents',      icon: FileText, desc: '' },
     { label: t.nav.notifications,  path: '/notifications',  icon: Inbox,    desc: '' },
     { label: t.nav.profile,        path: '/profile',        icon: User,     desc: '' },
