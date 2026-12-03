@@ -11,6 +11,7 @@ import ActivitiesTab from '../components/company/ActivitiesTab';
 import DocumentsTab from '../components/company/DocumentsTab';
 import MilestonesTab from '../components/company/MilestonesTab';
 import FinanceReportsPanel from '../components/finance/FinanceReportsPanel';
+import LatestFinanceCard from '../components/finance/LatestFinanceCard';
 import { loadToken } from '../services/oauth';
 import { apiUrl } from '../config/api';
 import { useAuth } from '../context/AuthContext';
@@ -168,6 +169,9 @@ export default function PortfolioCompanyDetail() {
         ))}
       </div>
 
+      {activeTab === 'overview' && profile?.recordId && (
+        <LatestFinanceCard founderCompanyId={profile.recordId} t={all.finance} locale={locale} onOpen={() => setActiveTab('finance')} />
+      )}
       {activeTab === 'overview' && (
         <OverviewTab record={record} founderData={profile?.data ?? null} investments={investments} options={options}
           founderPhotoUrl={founderPhotoUrl} locale={locale} t={t} />

@@ -12,7 +12,7 @@ import { TimelineFullError, type TimelineEvent } from '../../lib/portfolioTimeli
 import { getCRMPortfolioRecord } from '../../services/crmPortfolio';
 import { findCompanyRecordIdForEmail } from '../../services/founderCompanyLookup';
 import { fetchReportsForInvestor } from '../../services/crmFinanceReports';
-import { latestPerPeriod, periodLabel, isFrequency, type FinanceReport } from '../../lib/financeReports';
+import { STATUS, latestPerPeriod, periodLabel, isFrequency, type FinanceReport } from '../../lib/financeReports';
 import type { HealthResult } from '../../lib/portfolioHealth';
 import { formatDate, formatMoney, formatNumber, formatPercent } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
@@ -40,7 +40,7 @@ function revenuePoints(reports: FinanceReport[]): RevenuePoint[] {
     .slice(-6)
     .map(r => ({
       label: isFrequency(r.frequency) ? periodLabel(r.frequency, r.year, r.number) : String(r.year),
-      revenue: r.revenue ?? 0, verified: r.status === 'Approved',
+      revenue: r.revenue ?? 0, verified: r.status === STATUS.approved,
     }));
 }
 

@@ -1,8 +1,11 @@
 /**
- * Finance Reports — the one CRM module (`Finance_Reports`) behind the Finance
- * Update tab. One record per VERSION of a report: a founder submits a period, and
- * submitting it again adds version N+1 instead of editing the old record, so the
- * version history is simply the set of records for a period.
+ * Finance Updates — the one CRM module (`Finance_Updates`) behind the founder's
+ * Finance Updates page and the investor's Finance Update tab on a company.
+ * One record per VERSION of a report: a founder submits a period, and submitting
+ * it again adds version N+1 instead of editing the old record, so the version
+ * history is simply the set of records for a period. Every record links to the
+ * company through the `Founder_Company` lookup (→ Founder_Companies), which is
+ * how the investor's company page finds it.
  *
  * Who can do what, and why it is safe:
  *  - A founder writes with their own portal token and only reaches their own
@@ -26,7 +29,7 @@ import {
   type FinanceReport, type Frequency, type Metrics,
 } from '../lib/financeReports';
 
-export const FINANCE_MODULE = 'Finance_Reports';
+export const FINANCE_MODULE = 'Finance_Updates';
 
 const FIELDS = [
   'Name', 'Founder_Company', 'Frequency', 'Period_Year', 'Period_Number', 'Period_Start', 'Period_End',

@@ -1694,7 +1694,7 @@ const ja: TranslationKeys = {
     savedDraft: '下書きを保存しました。',
     submitted: 'レポートを提出しました。',
     saveFailed: 'レポートを保存できませんでした。',
-    noPermission: 'ポータルのアクセス権では、まだこの操作はできません。投資家チームに、創業者向けの財務レポートを有効にするよう依頼してください。',
+    noPermission: 'ポータルのアクセス権では、まだこの操作はできません。投資家チームに、創業者向けに財務アップデートモジュールを有効にするよう依頼してください。',
 
     statusDraft: '下書き',
     statusSubmitted: '提出済み',
@@ -1774,6 +1774,8 @@ const ja: TranslationKeys = {
     discardConfirm: '保存していない変更を破棄しますか？',
     revisingNote: 'このレポートを修正しています。{name} からのフィードバック:',
     csvFile: 'finance-updates',
+    latestUpdateTitle: '最新の財務アップデート · {period}',
+    viewAllUpdates: 'すべての財務アップデート',
     updatedAt: 'ライブ · {time} 更新',
     liveNote: '1分ごと、およびこのタブに戻ったときに更新されます。クリックで今すぐ更新します。',
     pageNoProfileTitle: 'まず会社情報を登録してください',

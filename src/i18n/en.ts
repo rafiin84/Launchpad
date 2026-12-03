@@ -1718,7 +1718,7 @@ const en = {
     savedDraft: 'Draft saved.',
     submitted: 'Report submitted.',
     saveFailed: 'The report could not be saved.',
-    noPermission: 'Your portal access does not allow this yet. Ask the investor team to enable finance reports for founders.',
+    noPermission: 'Your portal access does not allow this yet. Ask the investor team to enable the Finance Updates module for founders.',
 
     statusDraft: 'Draft',
     statusSubmitted: 'Submitted',
@@ -1798,6 +1798,8 @@ const en = {
     discardConfirm: 'Discard your unsaved changes?',
     revisingNote: 'You are revising this report. Feedback from {name}:',
     csvFile: 'finance-updates',
+    latestUpdateTitle: 'Latest finance update · {period}',
+    viewAllUpdates: 'All finance updates',
     updatedAt: 'Live · updated {time}',
     liveNote: 'Refreshes every minute and when you return to this tab. Click to refresh now.',
     pageNoProfileTitle: 'Set up your company first',

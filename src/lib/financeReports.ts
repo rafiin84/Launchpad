@@ -1,5 +1,5 @@
 /**
- * Finance reports — pure helpers (no I/O) for the Finance Reports module: one CRM
+ * Finance updates — pure helpers (no I/O) for the Finance Updates module: one CRM
  * record per submitted report, one record per VERSION of a report. A period is
  * identified by (frequency, year, number); re-submitting a period never edits
  * the old record, it adds version N+1, so the history is the set of records.
@@ -16,14 +16,15 @@ export type Frequency = keyof typeof FREQUENCY_MONTHS;
 export const isFrequency = (v: string): v is Frequency => v in FREQUENCY_MONTHS;
 
 /**
- * The review states the workflow reasons about — the CRM picklist's actual values.
- * They are shown as Draft / Submitted / Under Review / Accepted / Changes Requested
- * (the picklist's display values, and the i18n labels); a picklist actual value
- * can never be renamed in Zoho, so "Approved" and "Needs Changes" stay the stored
- * values and `normalizeStatus` folds either spelling back onto them.
+ * The review states the workflow reasons about — the actual values of the
+ * `Review_Status` picklist on the Finance Updates module: Draft, Submitted,
+ * Under Review, Accepted, Changes Requested. (The key names `approved` /
+ * `needsChanges` are kept so callers read naturally.) `normalizeStatus` also
+ * accepts the older spellings "Approved" / "Needs Changes" from the retired
+ * Finance Reports module, in case any such value is ever read back.
  */
 export const STATUS = {
-  draft: 'Draft', submitted: 'Submitted', underReview: 'Under Review', approved: 'Approved', needsChanges: 'Needs Changes',
+  draft: 'Draft', submitted: 'Submitted', underReview: 'Under Review', approved: 'Accepted', needsChanges: 'Changes Requested',
 } as const;
 
 const STATUS_ALIASES: Record<string, string> = {
@@ -32,7 +33,7 @@ const STATUS_ALIASES: Record<string, string> = {
   draft: STATUS.draft, submitted: STATUS.submitted, 'under review': STATUS.underReview,
 };
 
-/** A status as read from CRM (actual or display value) → one of STATUS. Empty = Submitted (records saved before the field existed). */
+/** A status as read from CRM → one of STATUS. Empty = Submitted. */
 export const normalizeStatus = (raw: string): string => {
   const v = raw.trim();
   return v ? STATUS_ALIASES[v.toLowerCase()] ?? v : STATUS.submitted;
@@ -59,7 +60,7 @@ export type MetricKey = keyof Metrics;
 
 export interface MetricDef {
   key: MetricKey;
-  /** The CRM field API name on Finance_Reports. */
+  /** The CRM field API name on Finance_Updates. */
   field: string;
   kind: 'money' | 'count' | 'percent' | 'months';
   /** MRR/ARR/growth are "where applicable", so they are optional. */
