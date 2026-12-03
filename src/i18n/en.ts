@@ -1798,6 +1798,8 @@ const en = {
     discardConfirm: 'Discard your unsaved changes?',
     revisingNote: 'You are revising this report. Feedback from {name}:',
     csvFile: 'finance-updates',
+    updatedAt: 'Live · updated {time}',
+    liveNote: 'Refreshes every minute and when you return to this tab. Click to refresh now.',
     pageNoProfileTitle: 'Set up your company first',
     pageNoProfile: 'Finance reports are linked to your company profile. Save it on your Company page, then come back here.',
     openCompany: 'Go to Company',

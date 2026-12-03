@@ -371,6 +371,28 @@ export async function fetchCompanyProfileFromCrm(email: string): Promise<{ data:
   };
 }
 
+/**
+ * Investor-side fallback when a company's founder email doesn't lead to a
+ * founder profile (no Founder_Email on the Companies record, or the founder
+ * signed up with a different address): look the profile up by company name.
+ * Used only when the name matches exactly ONE profile — two companies with the
+ * same name are ambiguous, and linking the wrong one would show another
+ * company's finance reports.
+ */
+export async function fetchCompanyProfileByName(name: string): Promise<{ data: CompanyData; recordId: string; logo: string | null } | null> {
+  const clean = name.trim();
+  if (!clean || isFounder()) return null;
+  const escaped = clean.replace(/([(),\\])/g, '\\$1');
+  const records = await zohoSearch(MODULE, `(Name:equals:${escaped})`).catch(() => []);
+  if (records.length !== 1) return null;
+  const record = records[0];
+  return {
+    data: crmRecordToData(record as Record<string, unknown>),
+    recordId: record.id,
+    logo: await resolveCompanyLogo(record.id).catch(() => null),
+  };
+}
+
 export async function saveCompanyProfile(email: string, data: CompanyData): Promise<SaveResult> {
   saveLocal(email, data);
   window.dispatchEvent(new Event('founder-company-updated'));

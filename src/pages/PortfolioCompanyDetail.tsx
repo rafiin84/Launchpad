@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Edit2, Trash2, MapPin, Globe, Clock } from 'lucide-react';
 import { getCRMPortfolioRecord, deleteCRMPortfolioRecord, type CRMPortfolioRecord } from '../services/crmPortfolio';
-import { fetchCompanyProfileFromCrm, type CompanyData } from '../services/companyProfile';
+import { fetchCompanyProfileByName, fetchCompanyProfileFromCrm, type CompanyData } from '../services/companyProfile';
 import { fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
 import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
@@ -74,8 +74,12 @@ export default function PortfolioCompanyDetail() {
     let cancelled = false;
     // Funding history comes from this company's Investments records.
     void fetchInvestments().then(all => { if (!cancelled) setInvestments(all.filter(i => i.companyId === record.id)); }).catch(() => undefined);
-    if (!founderEmail) { setProfile(null); return; }
-    void fetchCompanyProfileFromCrm(founderEmail).then(p => { if (!cancelled) setProfile(p); }).catch(() => { if (!cancelled) setProfile(null); });
+    // The founder's profile — and with it their finance reports and milestones — is found by the
+    // founder email on this record, else by an exact, unambiguous company-name match.
+    const byName = () => fetchCompanyProfileByName(record.companyName).catch(() => null);
+    void (founderEmail ? fetchCompanyProfileFromCrm(founderEmail).catch(() => null) : Promise.resolve(null))
+      .then(p => p ?? byName())
+      .then(p => { if (!cancelled) setProfile(p); });
     return () => { cancelled = true; };
   }, [record, founderEmail]);
 
@@ -169,13 +173,13 @@ export default function PortfolioCompanyDetail() {
           founderPhotoUrl={founderPhotoUrl} locale={locale} t={t} />
       )}
       {activeTab === 'finance' && (
-        <FinanceReportsPanel mode="investor" founderCompanyId={founderEmail ? (profile === undefined ? undefined : profile?.recordId ?? null) : null}
+        <FinanceReportsPanel mode="investor" founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
           companyName={record.companyName} user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.finance} locale={locale} />
       )}
       {activeTab === 'activities' && <ActivitiesTab companyId={record.id} companyNames={companyNames} locale={locale} t={t} />}
       {activeTab === 'documents' && <DocumentsTab companyNames={companyNames} mode="investor" locale={locale} t={t} />}
       {activeTab === 'milestones' && (
-        <MilestonesTab founderCompanyId={founderEmail ? (profile === undefined ? undefined : profile?.recordId ?? null) : null}
+        <MilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
           founderOutlook={profile?.data?.nextMilestones ?? ''} locale={locale} t={t} />
       )}
     </div>

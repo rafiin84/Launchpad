@@ -20,6 +20,7 @@
 import {
   zohoList, zohoUpdate, portalCreate, portalList, portalUpdate, type ZohoRecord,
 } from './zohoApi';
+import { addNotification } from './notifications';
 import {
   METRICS, STATUS, nextVersion, normalizeStatus, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
   type FinanceReport, type Frequency, type Metrics,
@@ -132,17 +133,52 @@ export async function saveFounderReport(i: SubmitInput): Promise<string> {
   };
   for (const def of METRICS) payload[def.field] = i.metrics[def.key];
 
-  if (draft) { await portalUpdate(FINANCE_MODULE, draft.id, payload); return draft.id; }
-  // A brand-new record carries no empty values.
-  for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
-  return portalCreate(FINANCE_MODULE, payload);
+  let id: string;
+  if (draft) { await portalUpdate(FINANCE_MODULE, draft.id, payload); id = draft.id; }
+  else {
+    // A brand-new record carries no empty values.
+    for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
+    id = await portalCreate(FINANCE_MODULE, payload);
+  }
+  if (!i.asDraft) {
+    // Tell the investor team; the report itself is already on the company's Finance Update tab.
+    void notify({
+      type: 'company_update', title: 'Finance report submitted',
+      message: `${i.companyName} submitted the ${periodLabel(i.frequency, i.year, i.number)} finance report${version > 1 ? ` (version ${version})` : ''}`,
+      actor: i.submitter.name, actorRole: 'founder', targetRole: 'investor', link: '/portfolio',
+    });
+  }
+  return id;
+}
+
+/** A notification never decides whether the save succeeded. */
+async function notify(n: Parameters<typeof addNotification>[0]): Promise<void> {
+  try {
+    await addNotification(n);
+    window.dispatchEvent(new Event('notifications-updated'));
+  } catch { /* the report is saved either way */ }
 }
 
 export const REVIEW_STATUSES = [STATUS.underReview, STATUS.approved, STATUS.needsChanges] as const;
 
-/** An investor records their review of one version. Only the review fields are written. */
-export function reviewReport(id: string, status: string, notes: string, reviewerName: string): Promise<void> {
-  return zohoUpdate(FINANCE_MODULE, id, {
+const REVIEW_WORD: Record<string, string> = {
+  [STATUS.underReview]: 'is under review', [STATUS.approved]: 'was accepted', [STATUS.needsChanges]: 'needs changes',
+};
+
+/**
+ * An investor records their review of one version. Only the review fields are
+ * written; the founder who submitted it is then notified (scoped to their email).
+ */
+export async function reviewReport(report: FinanceReport, status: string, notes: string, reviewerName: string): Promise<void> {
+  await zohoUpdate(FINANCE_MODULE, report.id, {
     Review_Status: status, Reviewed_By: reviewerName, Reviewed_On: zohoNow(), Review_Notes: notes.trim() || null,
   });
+  if (report.submittedByEmail && isFrequency(report.frequency)) {
+    const period = periodLabel(report.frequency, report.year, report.number);
+    void notify({
+      type: 'company_update', title: 'Finance report reviewed',
+      message: `Your ${period} finance report (version ${report.version}) ${REVIEW_WORD[status] ?? `is ${status}`}${notes.trim() ? `: "${notes.trim().slice(0, 140)}"` : ''}`,
+      actor: reviewerName, actorRole: 'investor', targetRole: 'founder', targetEmail: report.submittedByEmail, link: '/finance-updates',
+    });
+  }
 }

@@ -14,6 +14,7 @@ import {
   reportingStatus, type FinanceReport, type Frequency, type PeriodStatus,
 } from '../../lib/financeReports';
 import { formatDate } from '../../lib/portfolioFormat';
+import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { cn } from '../../lib/cn';
 import FinanceTrends from './FinanceTrends';
 import FinanceSubmitModal, { type SubmitValues } from './FinanceSubmitModal';
@@ -46,19 +47,27 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
   const [review, setReview] = useState<null | FinanceReport>(null);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
-  const load = useCallback(async () => {
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  /** `silent` = a background refresh: keep showing what is there, never swap it for a skeleton or an error. */
+  const load = useCallback(async (silent = false) => {
     if (mode === 'investor' && !founderCompanyId) { setLoading(false); return; }
-    setLoading(true); setError('');
+    if (silent) setRefreshing(true); else { setLoading(true); setError(''); }
     try {
       setReports(mode === 'founder' ? await fetchReportsForFounder() : await fetchReportsForInvestor(founderCompanyId as string));
+      setLoadedAt(new Date());
+      if (silent) setError('');
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : t.loadFailed);
+      if (!silent) setError(err instanceof Error && err.message ? err.message : t.loadFailed);
     } finally {
-      setLoading(false);
+      if (silent) setRefreshing(false); else setLoading(false);
     }
   }, [mode, founderCompanyId, t.loadFailed]);
 
   useEffect(() => { void load(); }, [load]);
+  // A founder's new submission shows up without a reload: every minute and whenever the window regains focus.
+  useLiveRefresh(() => { if (!saving) void load(true); }, 60_000, !!founderCompanyId);
   useEffect(() => { void fetchFieldPicklists(FINANCE_MODULE, mode === 'founder').then(setPicklists); }, [mode]);
 
   // Options come from the CRM picklists; if the metadata can't be read, from the data itself.
@@ -109,7 +118,7 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
   async function saveReview(r: FinanceReport, status: string, notes: string) {
     setSaving(true); setFormError('');
     try {
-      await reviewReport(r.id, status, notes, user.name);
+      await reviewReport(r, status, notes, user.name);
       setReview(null);
       setNotice({ ok: true, message: t.reviewSaved });
       await load();
@@ -167,7 +176,17 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
           </Button>
         )}
       </div>
-      {mode === 'investor' && <p className="text-[11px] text-gray-400">{t.scopeNote}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {mode === 'investor' && <p className="text-[11px] text-gray-400">{t.scopeNote}</p>}
+        {loadedAt && (
+          <button type="button" onClick={() => void load(true)} disabled={refreshing} title={t.liveNote}
+            className="ml-auto inline-flex items-center gap-1.5 text-[11px] text-gray-400 hover:text-gray-700 disabled:opacity-60">
+            <span className="relative flex w-1.5 h-1.5"><span className="absolute inline-flex w-full h-full rounded-full bg-emerald-300 animate-ping opacity-60" /><span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-emerald-400" /></span>
+            {t.updatedAt.replace('{time}', loadedAt.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }))}
+            <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} />
+          </button>
+        )}
+      </div>
       {notice && <div role={notice.ok ? 'status' : 'alert'} className={cn('text-xs rounded-xl px-3 py-2', notice.ok ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600')}>{notice.message}</div>}
 
       {series.length === 0 && reports.length === 0 ? (

@@ -1774,6 +1774,8 @@ const ja: TranslationKeys = {
     discardConfirm: '保存していない変更を破棄しますか？',
     revisingNote: 'このレポートを修正しています。{name} からのフィードバック:',
     csvFile: 'finance-updates',
+    updatedAt: 'ライブ · {time} 更新',
+    liveNote: '1分ごと、およびこのタブに戻ったときに更新されます。クリックで今すぐ更新します。',
     pageNoProfileTitle: 'まず会社情報を登録してください',
     pageNoProfile: '財務レポートは会社プロフィールに紐づきます。会社ページで保存してから、こちらに戻ってください。',
     openCompany: '会社ページへ',

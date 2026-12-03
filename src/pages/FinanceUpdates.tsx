@@ -19,6 +19,7 @@ import {
 } from '../lib/financeReports';
 import { formatDate, toCsv } from '../lib/portfolioFormat';
 import { cn } from '../lib/cn';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 import FinanceSubmitModal, { type SubmitValues } from '../components/finance/FinanceSubmitModal';
 import FinanceReportDrawer from '../components/finance/FinanceReportDrawer';
 import FinanceTrends from '../components/finance/FinanceTrends';
@@ -75,14 +76,18 @@ function FinanceUpdatesPage() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
-    try { setReports(await fetchReportsForFounder()); }
-    catch (err) { setError(err instanceof Error && err.message ? err.message : t.loadFailed); }
-    finally { setLoading(false); }
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
+  /** `silent` = background refresh: keep what is on screen, never swap it for a skeleton or an error. */
+  const load = useCallback(async (silent = false) => {
+    if (!silent) { setLoading(true); setError(''); }
+    try { setReports(await fetchReportsForFounder()); setLoadedAt(new Date()); if (silent) setError(''); }
+    catch (err) { if (!silent) setError(err instanceof Error && err.message ? err.message : t.loadFailed); }
+    finally { if (!silent) setLoading(false); }
   }, [t.loadFailed]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load from CRM
   useEffect(() => { void load(); }, [load]);
+  // An investor's review shows up without a reload: every minute and when the founder returns to the tab.
+  useLiveRefresh(() => { if (!saving) void load(true); }, 60_000);
   useEffect(() => { void fetchFieldPicklists(FINANCE_MODULE, true).then(setPicklists); }, []);
 
   const frequencies = useMemo<Frequency[]>(() => {
@@ -192,7 +197,16 @@ function FinanceUpdatesPage() {
       {notice && <div role="status" className="text-sm rounded-2xl px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-100">{notice}</div>}
 
       <section aria-label={t.flowTitle}>
-        <h2 className="text-sm font-semibold text-gray-900 mb-2.5">{t.flowTitle}</h2>
+        <div className="flex items-center justify-between gap-3 mb-2.5">
+          <h2 className="text-sm font-semibold text-gray-900">{t.flowTitle}</h2>
+          {loadedAt && (
+            <button type="button" onClick={() => void load(true)} title={t.liveNote} className="inline-flex items-center gap-1.5 text-[11px] text-gray-400 hover:text-gray-700">
+              <span className="relative flex w-1.5 h-1.5"><span className="absolute inline-flex w-full h-full rounded-full bg-emerald-300 animate-ping opacity-60" /><span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-emerald-400" /></span>
+              {t.updatedAt.replace('{time}', loadedAt.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }))}
+              <RefreshCw size={11} />
+            </button>
+          )}
+        </div>
         <StatusFlow t={t} counts={counts} active={statusFilter} onPick={s => { setStatusFilter(s); setTab('reports'); }} />
       </section>
 
