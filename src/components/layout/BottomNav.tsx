@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, PieChart, User, LayoutDashboard, Inbox, FileText, Rss, Home, MoreHorizontal, Users, ChevronRight, Briefcase, Landmark, BarChart3, GitPullRequestArrow, Gavel } from 'lucide-react';
+import { Building2, PieChart, User, LayoutDashboard, Inbox, FileText, Rss, Home, MoreHorizontal, Users, ChevronRight, Briefcase, Landmark, BarChart3, GitPullRequestArrow, Gavel, CalendarCheck } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
 import { useAuth } from '../../context/AuthContext';
@@ -51,16 +51,19 @@ export function BottomNav() {
   ];
 
   const investorMoreItems = [
-    { label: t.nav.documents,  path: '/documents',  icon: FileText, desc: '' },
     ...(isReviewer ? [] : [
-      { label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase, desc: '' },
       { label: t.nav.dealFlowPipeline, path: '/deal-flow', icon: GitPullRequestArrow, desc: '' },
       { label: t.nav.investmentCommittee, path: '/investment-committee', icon: Gavel, desc: '' },
       { label: t.nav.investments, path: '/investments', icon: Landmark, desc: '' },
-      { label: t.nav.reportsAnalytics, path: '/reports', icon: BarChart3, desc: '' },
-      { label: t.nav.founders,   path: '/founders',   icon: Building2, desc: '' },
+      { label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase, desc: '' },
       { label: t.nav.applicants, path: '/applicants', icon: Users,     desc: '' },
     ]),
+    { label: t.nav.documents,  path: '/documents',  icon: FileText, desc: '' },
+    ...(isReviewer ? [] : [
+      { label: t.nav.reportsAnalytics, path: '/reports', icon: BarChart3, desc: '' },
+      { label: t.nav.founders,   path: '/founders',   icon: Building2, desc: '' },
+    ]),
+    { label: t.nav.tasksCalendar, path: '/tasks', icon: CalendarCheck, desc: '' },
     { label: t.nav.profile,    path: '/profile',     icon: User,     desc: '' },
   ];
 

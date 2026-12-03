@@ -4,6 +4,7 @@ import { BottomNav } from './BottomNav';
 import { MobileHeader } from './MobileHeader';
 import { DesktopHeader } from './DesktopHeader';
 import { PageTitleProvider, usePageTitle } from '../../context/PageTitleContext';
+import { TaskAlertsProvider } from '../../context/TaskAlertsContext';
 
 function DesktopLayout() {
   const { title, subtitle } = usePageTitle();
@@ -23,6 +24,7 @@ function DesktopLayout() {
 export function AppLayout() {
   return (
     <PageTitleProvider>
+      <TaskAlertsProvider>
       <div className="min-h-screen bg-gray-50">
         <DesktopLayout />
         <div className="md:hidden min-h-screen flex flex-col bg-white">
@@ -33,6 +35,7 @@ export function AppLayout() {
           <BottomNav />
         </div>
       </div>
+      </TaskAlertsProvider>
     </PageTitleProvider>
   );
 }

@@ -34,6 +34,10 @@ interface AuthContextValue {
   reviewerLevel: 1 | 2 | 3 | null;
   /** True for a level reviewer (not the investor, not a founder). */
   isReviewer: boolean;
+  /** The signed-in CRM user's Zoho profile name ("Administrator", "Investor"…); '' until loaded or for founders. */
+  crmProfileName: string;
+  /** Holds the CRM "Administrator" profile. */
+  isCrmAdmin: boolean;
   /** Single value to pass to the application service for visibility + gating. */
   viewerRole: ViewerRole;
   isLoggedIn: boolean;
@@ -121,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const session = loadPortalSession();
     return session?.email || null;
   });
+  const [crmProfileName, setCrmProfileName] = useState('');
   const [zohoProfile, setZohoProfile] = useState<ZohoProfile>({
     email: null, phone: null, mobile: null, state: null, country: null, jobTitle: null,
   });
@@ -195,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // lp_user_role / lp_reviewer_level are only a render-time cache; Zoho is
       // the authority, so a hand-edited localStorage value is corrected here.
       if (user?.profile?.name) {
+        setCrmProfileName(user.profile.name);
         const identity = identityFromProfile(user.profile.name);
         if (identity.reviewerLevel !== reviewerLevel) {
           setReviewerLevel(identity.reviewerLevel);
@@ -480,6 +486,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearRole();
     clearReviewerLevel();
     setReviewerLevel(null);
+    setCrmProfileName('');
     clearUserName();
     clearCachedRecordId();
     clearModuleStatusCache();
@@ -549,6 +556,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isFounder: role === 'founder',
         reviewerLevel,
         isReviewer: role === 'investor' && reviewerLevel !== null,
+        crmProfileName,
+        isCrmAdmin: role === 'investor' && crmProfileName.trim().toLowerCase() === 'administrator',
         viewerRole: (role === 'founder'
           ? 'founder'
           : reviewerLevel === 1 ? 'reviewer_l1'

@@ -16,16 +16,20 @@ import {
   BarChart3,
   GitPullRequestArrow,
   Gavel,
+  CalendarCheck,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTaskAlerts } from '../../context/TaskAlertsContext';
 
 interface NavItem {
   label: string;
   path: string;
   icon: ElementType;
+  /** Red count bubble (overdue items). */
+  badge?: number;
 }
 
 export function Sidebar() {
@@ -33,6 +37,7 @@ export function Sidebar() {
   const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
+  const { overdueCount } = useTaskAlerts();
 
   // Reviewers (Level 1/2/3) never get Companies or Portal Users — those
   // expose the CEO's portfolio/financial data and portal-invite management,
@@ -41,14 +46,18 @@ export function Sidebar() {
     { label: t.nav.dashboard,     path: '/',             icon: LayoutDashboard },
     { label: t.nav.myActivities,  path: '/activities',   icon: Rss },
     ...(isReviewer ? [] : [{ label: t.nav.company,      path: '/portfolio',    icon: PieChart }]),
-    ...(isReviewer ? [] : [{ label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase }]),
-    ...(isReviewer ? [] : [{ label: t.nav.dealFlowPipeline, path: '/deal-flow', icon: GitPullRequestArrow }]),
-    ...(isReviewer ? [] : [{ label: t.nav.investmentCommittee, path: '/investment-committee', icon: Gavel }]),
-    ...(isReviewer ? [] : [{ label: t.nav.investments, path: '/investments', icon: Landmark }]),
-    ...(isReviewer ? [] : [{ label: t.nav.reportsAnalytics, path: '/reports', icon: BarChart3 }]),
     { label: t.nav.applications,  path: '/applications', icon: Inbox },
-    ...(isReviewer ? [] : [{ label: t.nav.applicants,   path: '/applicants',   icon: Users }]),
+    // Investment lifecycle order: screen → decide → invest → manage.
+    ...(isReviewer ? [] : [
+      { label: t.nav.dealFlowPipeline,    path: '/deal-flow',            icon: GitPullRequestArrow },
+      { label: t.nav.investmentCommittee, path: '/investment-committee', icon: Gavel },
+      { label: t.nav.investments,         path: '/investments',          icon: Landmark },
+      { label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase },
+      { label: t.nav.applicants,          path: '/applicants',           icon: Users },
+    ]),
     { label: t.nav.documents,     path: '/documents',    icon: FileText },
+    ...(isReviewer ? [] : [{ label: t.nav.reportsAnalytics, path: '/reports', icon: BarChart3 }]),
+    { label: t.nav.tasksCalendar, path: '/tasks',        icon: CalendarCheck, badge: overdueCount ?? 0 },
   ];
 
   const founderNav: NavItem[] = [
@@ -97,7 +106,13 @@ export function Sidebar() {
               )}
             >
               <Icon size={17} className="flex-shrink-0" />
-              {item.label}
+              <span className="flex-1 min-w-0 truncate">{item.label}</span>
+              {!!item.badge && (
+                <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center"
+                  title={t.tasks.overdueBadge.replace('{n}', String(item.badge))}>
+                  {item.badge > 99 ? '99+' : item.badge}
+                </span>
+              )}
             </NavLink>
           );
         })}
