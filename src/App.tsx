@@ -90,6 +90,7 @@ import DealFlowDetail from './pages/DealFlowDetail';
 import InvestmentCommittee from './pages/InvestmentCommittee';
 import InvestmentCommitteeDetail from './pages/InvestmentCommitteeDetail';
 import TasksCalendar from './pages/TasksCalendar';
+import FinanceUpdates from './pages/FinanceUpdates';
 
 export default function App() {
   return (
@@ -136,6 +137,7 @@ export default function App() {
             <Route path="/investment-committee" element={<BlockedForReviewers><InvestmentCommittee /></BlockedForReviewers>} />
             <Route path="/investment-committee/:id" element={<BlockedForReviewers><InvestmentCommitteeDetail /></BlockedForReviewers>} />
             <Route path="/tasks" element={<TasksCalendar />} />
+            <Route path="/finance-updates" element={<FinanceUpdates />} />
             <Route path="/applicants" element={<BlockedForReviewers><Applicants /></BlockedForReviewers>} />
             <Route path="/applicants/:id" element={<BlockedForReviewers><ApplicantDetail /></BlockedForReviewers>} />
             <Route path="/funds" element={<Funds />} />

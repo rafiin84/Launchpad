@@ -17,6 +17,7 @@ import {
   GitPullRequestArrow,
   Gavel,
   CalendarCheck,
+  TrendingUp,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
@@ -65,6 +66,7 @@ export function Sidebar() {
     { label: t.nav.myActivities,  path: '/activities',         icon: Rss },
     { label: t.nav.applications,  path: '/applications/track', icon: Inbox },
     { label: t.nav.myCompany,     path: '/company',            icon: Building2 },
+    { label: t.nav.financeUpdates, path: '/finance-updates',   icon: TrendingUp },
     { label: t.nav.documents,     path: '/documents',          icon: FileText },
   ];
 

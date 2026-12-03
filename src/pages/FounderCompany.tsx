@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Building2, Globe, MapPin, Users, DollarSign, TrendingUp,
   Lightbulb, Target, Edit3, Check, X, ExternalLink,
@@ -7,7 +7,6 @@ import {
 import { cn } from '../lib/cn';
 import { percent, withUnit } from '../lib/units';
 import { useAuth } from '../context/AuthContext';
-import FinanceReportsPanel from '../components/finance/FinanceReportsPanel';
 import FounderActivitiesTab from '../components/company/FounderActivitiesTab';
 import DocumentsTab from '../components/company/DocumentsTab';
 import MilestonesTab from '../components/company/MilestonesTab';
@@ -884,8 +883,15 @@ export default function FounderCompany() {
             (one record per version). Investors read them on the company's
             Finance Update tab; Zoho decides which investors may see which. */}
         {activeTab === 'finance' && (
-          <FinanceReportsPanel mode="founder" founderCompanyId={portfolioId} companyName={data.name || ''}
-            user={{ name: currentUser.name, email: userEmail }} t={t.finance} locale={language === 'ja' ? 'ja-JP' : 'en-US'} />
+          <div className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-6">
+            <span aria-hidden className="absolute -top-12 -right-10 w-40 h-40 rounded-full bg-violet-100/70" />
+            <div className="relative">
+              <span className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-500 inline-flex items-center justify-center mb-3"><TrendingUp size={18} /></span>
+              <p className="text-base font-semibold text-gray-900">{t.finance.movedTitle}</p>
+              <p className="text-sm text-gray-500 mt-1 max-w-lg">{t.finance.movedText}</p>
+              <Link to="/finance-updates" className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-xl hover:bg-gray-800">{t.finance.openFinanceUpdates} →</Link>
+            </div>
+          </div>
         )}
 
         {/* ── Activities / Documents / Milestones ──

@@ -15,10 +15,40 @@ export const FREQUENCY_MONTHS = { Monthly: 1, Quarterly: 3, 'Half-yearly': 6, Ye
 export type Frequency = keyof typeof FREQUENCY_MONTHS;
 export const isFrequency = (v: string): v is Frequency => v in FREQUENCY_MONTHS;
 
-/** The review states the workflow reasons about. */
+/**
+ * The review states the workflow reasons about — the CRM picklist's actual values.
+ * They are shown as Draft / Submitted / Under Review / Accepted / Changes Requested
+ * (the picklist's display values, and the i18n labels); a picklist actual value
+ * can never be renamed in Zoho, so "Approved" and "Needs Changes" stay the stored
+ * values and `normalizeStatus` folds either spelling back onto them.
+ */
 export const STATUS = {
   draft: 'Draft', submitted: 'Submitted', underReview: 'Under Review', approved: 'Approved', needsChanges: 'Needs Changes',
 } as const;
+
+const STATUS_ALIASES: Record<string, string> = {
+  accepted: STATUS.approved, approved: STATUS.approved,
+  'changes requested': STATUS.needsChanges, 'needs changes': STATUS.needsChanges,
+  draft: STATUS.draft, submitted: STATUS.submitted, 'under review': STATUS.underReview,
+};
+
+/** A status as read from CRM (actual or display value) → one of STATUS. Empty = Submitted (records saved before the field existed). */
+export const normalizeStatus = (raw: string): string => {
+  const v = raw.trim();
+  return v ? STATUS_ALIASES[v.toLowerCase()] ?? v : STATUS.submitted;
+};
+
+/** Order of the states, for the status flow and the status filter. */
+export const STATUS_ORDER = [STATUS.draft, STATUS.submitted, STATUS.underReview, STATUS.approved, STATUS.needsChanges] as const;
+
+/** Metrics grouped the way a founder thinks about them; every metric appears in exactly one group. */
+export const METRIC_GROUPS: Array<{ id: 'revenue' | 'profit' | 'cash' | 'growth' | 'team'; keys: MetricKey[] }> = [
+  { id: 'revenue', keys: ['revenue', 'mrr', 'arr'] },
+  { id: 'profit', keys: ['expenses', 'netProfit'] },
+  { id: 'cash', keys: ['cash', 'burn', 'runway'] },
+  { id: 'growth', keys: ['customers', 'mom', 'yoy'] },
+  { id: 'team', keys: ['employees'] },
+];
 
 export interface Metrics {
   revenue: number | null; mrr: number | null; arr: number | null; expenses: number | null;
@@ -209,6 +239,27 @@ export function toMetrics(input: MetricInput): Metrics {
 export const suggestNetProfit = (revenue: number | null, expenses: number | null): number | null =>
   revenue === null || expenses === null ? null : revenue - expenses;
 
+/** Runway in months from cash ÷ monthly burn. No burn (or none given) = no suggestion. */
+export const suggestRunway = (cash: number | null, burn: number | null): number | null =>
+  cash === null || burn === null || burn <= 0 ? null : Math.round((cash / burn) * 10) / 10;
+
+/** ARR from MRR × 12. */
+export const suggestArr = (mrr: number | null): number | null => (mrr === null ? null : mrr * 12);
+
+/**
+ * Metrics that moved more than `threshold` % against the previous submitted period.
+ * Only a hint to double-check a typo — never blocks a save.
+ */
+export function bigChanges(current: Metrics, previous: Metrics | null | undefined, threshold = 50): MetricKey[] {
+  if (!previous) return [];
+  return compareReports(previous, current)
+    .filter(d => d.pct !== null && Math.abs(d.pct) > threshold && !['mom', 'yoy'].includes(d.key))
+    .map(d => d.key);
+}
+
+/** The metrics whose value differs between two versions. */
+export const changedMetrics = (a: Metrics, b: Metrics): MetricKey[] => METRICS.filter(m => a[m.key] !== b[m.key]).map(m => m.key);
+
 /**
  * Growth worked out from the founder's own earlier reports: month-over-month
  * (monthly reporting only) against the prior period's revenue, and year-over-year
@@ -236,4 +287,46 @@ export function compareReports(a: Metrics, b: Metrics): MetricDelta[] {
     const pct = delta === null || x === null || x === 0 ? null : (delta / Math.abs(x)) * 100;
     return { key, a: x, b: y, delta, pct };
   });
+}
+
+// ─── What the founder should do next ────────────────────────────────────────
+
+export type NextAction =
+  | { kind: 'changes'; report: FinanceReport }
+  | { kind: 'overdue'; year: number; number: number; count: number }
+  | { kind: 'draft'; report: FinanceReport }
+  | { kind: 'current'; year: number; number: number; end: string }
+  | { kind: 'clear' };
+
+/**
+ * The one thing that most needs the founder: an investor asking for changes
+ * first, then the most recent period that ended unreported, then an unsent
+ * draft, then the period now running if it hasn't been started.
+ */
+export function nextAction(f: Frequency, reports: FinanceReport[], today: string, count = 8): NextAction {
+  const rows = reportingStatus(f, reports, today, count);
+  const changes = rows.find(r => r.state === 'submitted' && r.report?.status === STATUS.needsChanges && isNewest(r.report, reports));
+  if (changes?.report) return { kind: 'changes', report: changes.report };
+  const overdue = rows.filter(r => r.state === 'overdue');
+  if (overdue.length) return { kind: 'overdue', year: overdue[0].year, number: overdue[0].number, count: overdue.length };
+  const draft = rows.find(r => r.state === 'draft');
+  if (draft?.report) return { kind: 'draft', report: draft.report };
+  const current = rows[0];
+  if (current && current.state === 'inProgress') return { kind: 'current', year: current.year, number: current.number, end: current.end };
+  return { kind: 'clear' };
+}
+
+/** True when no later version (draft or sent) exists for the report's period. */
+function isNewest(r: FinanceReport, all: FinanceReport[]): boolean {
+  return !all.some(o => periodKey(o) === periodKey(r) && o.version > r.version);
+}
+
+/** How many periods currently sit in each state (newest version of each period). */
+export function statusCounts(reports: FinanceReport[]): Record<string, number> {
+  const out: Record<string, number> = Object.fromEntries(STATUS_ORDER.map(s => [s, 0]));
+  for (const versions of groupByPeriod(reports).values()) {
+    const s = versions[0].status;
+    out[s] = (out[s] ?? 0) + 1;
+  }
+  return out;
 }

@@ -1,30 +1,25 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, Pencil, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { Select, Textarea } from '../ui/Input';
+import { Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
-import { Card, Kpi, Pill, Table } from '../reports/reportUi';
+import { Card, Pill, Table } from '../reports/reportUi';
 import { fetchFieldPicklists, type PicklistOption } from '../../services/zohoApi';
 import {
   FINANCE_MODULE, REVIEW_STATUSES, fetchReportsForFounder, fetchReportsForInvestor, reviewReport, saveFounderReport,
 } from '../../services/crmFinanceReports';
 import { isPermissionError } from '../../services/crmInvestments';
 import {
-  FREQUENCY_MONTHS, METRICS, STATUS, compareReports, groupByPeriod, isFrequency, latestPerPeriod, periodKey, periodLabel,
-  reportingStatus, type FinanceReport, type Frequency, type MetricDef, type PeriodStatus,
+  FREQUENCY_MONTHS, METRICS, STATUS, groupByPeriod, isFrequency, latestPerPeriod, periodLabel,
+  reportingStatus, type FinanceReport, type Frequency, type PeriodStatus,
 } from '../../lib/financeReports';
-import { formatAmount } from '../../lib/investmentCalc';
 import { formatDate } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
-import { AreaLines, CountLines, GroupedBars, type SeriesRow } from './FinanceCharts';
+import FinanceTrends from './FinanceTrends';
 import FinanceSubmitModal, { type SubmitValues } from './FinanceSubmitModal';
-import { formatMetric, metricLabel, type FinText } from './financeText';
+import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
 
 const today = () => new Date().toISOString().slice(0, 10);
-const STATUS_TONE: Record<string, 'emerald' | 'rose' | 'gray' | 'indigo' | 'amber' | 'sky'> = {
-  [STATUS.approved]: 'emerald', [STATUS.needsChanges]: 'rose', [STATUS.underReview]: 'sky',
-  [STATUS.submitted]: 'indigo', [STATUS.draft]: 'gray',
-};
 
 interface Props {
   /** investor: reads (and reviews) one company's reports. founder: reads and submits their own. */
@@ -50,8 +45,6 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
   const [formError, setFormError] = useState('');
   const [review, setReview] = useState<null | FinanceReport>(null);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
-  const [cmpA, setCmpA] = useState('');
-  const [cmpB, setCmpB] = useState('');
 
   const load = useCallback(async () => {
     if (mode === 'investor' && !founderCompanyId) { setLoading(false); return; }
@@ -77,7 +70,7 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
     const fromCrm = picklists?.['Report_Currency']?.map(o => o.actual);
     return fromCrm && fromCrm.length ? fromCrm : [...new Set(reports.map(r => r.currency).filter(Boolean))];
   }, [picklists, reports]);
-  const statusLabel = useCallback((actual: string) => picklists?.['Review_Status']?.find(o => o.actual === actual)?.display ?? actual, [picklists]);
+  const statusLabel = useCallback((actual: string) => statusText(t, actual), [t]);
   const reviewChoices = useMemo(() => {
     const fromCrm = picklists?.['Review_Status']?.map(o => o.actual).filter(a => (REVIEW_STATUSES as readonly string[]).includes(a));
     return fromCrm && fromCrm.length ? fromCrm : [...REVIEW_STATUSES];
@@ -89,18 +82,8 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
   const byPeriod = useMemo(() => groupByPeriod(reports.filter(r => r.frequency === activeFreq)), [reports, activeFreq]);
   const statusRows = useMemo(() => (activeFreq ? reportingStatus(activeFreq, reports, today(), 8) : []), [reports, activeFreq]);
   const latest = series[series.length - 1];
-  const previous = series[series.length - 2];
 
   const label = (r: { frequency: string; year: number; number: number }) => periodLabel(r.frequency as Frequency, r.year, r.number, locale);
-  const money = (n: number) => formatAmount(n, latest?.currency ?? '', locale);
-  const chartData = useMemo<SeriesRow[]>(() => series.slice(-12).map(r => ({
-    label: periodLabel(r.frequency as Frequency, r.year, r.number, locale),
-    revenue: r.revenue, expenses: r.expenses, netProfit: r.netProfit, cash: r.cash, burn: r.burn, customers: r.customers, employees: r.employees,
-  })), [series, locale]);
-
-  const a = series.find(r => periodKey(r) === cmpA) ?? previous;
-  const b = series.find(r => periodKey(r) === cmpB) ?? latest;
-  const deltas = useMemo(() => (a && b ? compareReports(a, b) : []), [a, b]);
 
   const failText = (err: unknown, fallback: string, perm: string) =>
     isPermissionError(err) ? perm : err instanceof Error && err.message ? err.message : fallback;
@@ -161,17 +144,11 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
   }
 
   const openForm = (f: Frequency, year: number, number: number) => { setFormError(''); setForm({ frequency: f, year, number }); };
-  const pill = (status: string) => <Pill tone={STATUS_TONE[status] ?? 'gray'}>{statusLabel(status)}</Pill>;
+  const pill = (status: string) => <Pill tone={statusTone(status)}>{statusLabel(status)}</Pill>;
   const stateCell = (s: PeriodStatus) => {
     if (s.state === 'submitted' && s.report) return pill(s.report.status);
     if (s.state === 'draft') return <Pill tone="gray">{t.stateDraft}</Pill>;
     return <Pill tone={s.state === 'overdue' ? 'rose' : 'gray'}>{s.state === 'overdue' ? t.stateOverdue : t.stateInProgress}</Pill>;
-  };
-  const kpiDefs: MetricDef[] = METRICS.filter(m => ['revenue', 'netProfit', 'cash', 'burn', 'runway', 'customers', 'employees'].includes(m.key));
-  const delta = (def: MetricDef) => {
-    if (!latest || !previous || def.kind === 'percent') return undefined;
-    const d = compareReports(previous, latest).find(x => x.key === def.key);
-    return d?.pct == null ? undefined : `${d.pct >= 0 ? '+' : ''}${d.pct.toFixed(0)}% ${t.vsPrevious.replace('{period}', label(previous))}`;
   };
   const metricCols = METRICS.filter(m => ['revenue', 'expenses', 'netProfit', 'cash'].includes(m.key));
 
@@ -201,28 +178,7 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
         </div>
       ) : null}
 
-      {latest && (
-        <>
-          <div>
-            <p className="text-xs font-medium text-gray-500 mb-2">{t.latestReport.replace('{period}', label(latest))}</p>
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-              {kpiDefs.map((def, i) => (
-                <Kpi key={def.key} icon={TrendingUp} tone={(['emerald', 'sky', 'violet', 'amber', 'indigo', 'rose', 'sky'] as const)[i % 7]}
-                  label={metricLabel(t, def.key)} value={formatMetric(t, def, latest[def.key], latest.currency, locale)} sub={delta(def)} />
-              ))}
-            </div>
-          </div>
-
-          {series.length >= 2 ? (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <Card title={t.chartRevenueExpenses}><GroupedBars data={chartData} format={money} series={[{ key: 'revenue', name: metricLabel(t, 'revenue') }, { key: 'expenses', name: metricLabel(t, 'expenses') }]} /></Card>
-              <Card title={t.chartProfit}><AreaLines data={chartData} format={money} series={[{ key: 'netProfit', name: metricLabel(t, 'netProfit') }]} /></Card>
-              <Card title={t.chartCash}><AreaLines data={chartData} format={money} series={[{ key: 'cash', name: metricLabel(t, 'cash') }, { key: 'burn', name: metricLabel(t, 'burn') }]} /></Card>
-              <Card title={t.chartPeople}><CountLines data={chartData} format={n => n.toLocaleString(locale)} series={[{ key: 'customers', name: metricLabel(t, 'customers') }, { key: 'employees', name: metricLabel(t, 'employees') }]} /></Card>
-            </div>
-          ) : <p className="text-xs text-gray-400">{t.chartNeedTwo}</p>}
-        </>
-      )}
+      {latest && <FinanceTrends series={series} t={t} locale={locale} />}
 
       {activeFreq && (
         <Card title={t.sectionStatus}>
@@ -245,30 +201,6 @@ export default function FinanceReportsPanel({ mode, founderCompanyId, companyNam
           </ul>
         </Card>
       )}
-
-      {series.length >= 2 ? (
-        <Card title={t.sectionCompare}>
-          <div className="grid grid-cols-2 gap-3 max-w-md mb-4">
-            <Select label={t.compareA} value={a ? periodKey(a) : ''} onChange={e => setCmpA(e.target.value)} options={series.map(r => ({ value: periodKey(r), label: label(r) }))} />
-            <Select label={t.compareB} value={b ? periodKey(b) : ''} onChange={e => setCmpB(e.target.value)} options={series.map(r => ({ value: periodKey(r), label: label(r) }))} />
-          </div>
-          {a && b && (
-            <Table head={['', label(a), label(b), t.compareChange]}>
-              {METRICS.map(def => {
-                const d = deltas.find(x => x.key === def.key);
-                return (
-                  <tr key={def.key} className="border-b border-gray-50 last:border-0">
-                    <td className="px-4 py-2.5 text-gray-600">{metricLabel(t, def.key)}</td>
-                    <td className="px-4 py-2.5 tabular-nums">{formatMetric(t, def, a[def.key], a.currency, locale)}</td>
-                    <td className="px-4 py-2.5 tabular-nums">{formatMetric(t, def, b[def.key], b.currency, locale)}</td>
-                    <td className="px-4 py-2.5">{d?.pct == null ? '—' : <Pill tone={d.pct >= 0 ? 'emerald' : 'rose'}>{d.pct >= 0 ? '+' : ''}{d.pct.toFixed(1)}%</Pill>}</td>
-                  </tr>
-                );
-              })}
-            </Table>
-          )}
-        </Card>
-      ) : series.length > 0 ? <p className="text-xs text-gray-400">{t.compareNeedTwo}</p> : null}
 
       {byPeriod.size > 0 && (
         <div>

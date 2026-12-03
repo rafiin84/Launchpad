@@ -21,7 +21,7 @@ import {
   zohoList, zohoUpdate, portalCreate, portalList, portalUpdate, type ZohoRecord,
 } from './zohoApi';
 import {
-  METRICS, STATUS, nextVersion, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
+  METRICS, STATUS, nextVersion, normalizeStatus, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
   type FinanceReport, type Frequency, type Metrics,
 } from '../lib/financeReports';
 
@@ -55,7 +55,7 @@ function fromRecord(r: ZohoRecord): FinanceReport {
     periodStart: str(r['Period_Start']),
     periodEnd: str(r['Period_End']),
     currency: str(r['Report_Currency']),
-    status: str(r['Review_Status']) || STATUS.submitted,
+    status: normalizeStatus(str(r['Review_Status'])),
     submittedOn: str(r['Submitted_On']),
     submittedBy: str(r['Submitted_By']),
     submittedByEmail: str(r['Submitted_By_Email']),
