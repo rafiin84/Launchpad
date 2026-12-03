@@ -177,8 +177,8 @@ export default function PortfolioCompanyDetail() {
           founderPhotoUrl={founderPhotoUrl} locale={locale} t={t} />
       )}
       {activeTab === 'finance' && (
-        <FinanceReportsPanel mode="investor" founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
-          companyName={record.companyName} user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.finance} locale={locale} />
+        <FinanceReportsPanel founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
+          user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.finance} locale={locale} />
       )}
       {activeTab === 'activities' && <ActivitiesTab companyId={record.id} companyNames={companyNames} locale={locale} t={t} />}
       {activeTab === 'documents' && <DocumentsTab companyNames={companyNames} mode="investor" locale={locale} t={t} />}

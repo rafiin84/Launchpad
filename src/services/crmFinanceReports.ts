@@ -21,12 +21,13 @@
  *    approving their own report; the app also never sends them from a founder.
  */
 import {
-  zohoList, zohoUpdate, portalCreate, portalList, portalUpdate, type ZohoRecord,
+  zohoGetById, zohoList, zohoUpdate, portalCreate, portalGetById, portalList, portalUpdate, type ZohoRecord,
 } from './zohoApi';
 import { addNotification } from './notifications';
+import { loadRole } from './oauth';
 import {
-  METRICS, STATUS, nextVersion, normalizeStatus, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
-  type FinanceReport, type Frequency, type Metrics,
+  METRICS, STATUS, AGREED_VALUE, nextVersion, normalizeStatus, parseAgreed, parseAgreedSnapshot, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
+  type FinanceReport, type Frequency, type MetricKey, type Metrics,
 } from '../lib/financeReports';
 
 export const FINANCE_MODULE = 'Finance_Updates';
@@ -34,7 +35,7 @@ export const FINANCE_MODULE = 'Finance_Updates';
 const FIELDS = [
   'Name', 'Founder_Company', 'Frequency', 'Period_Year', 'Period_Number', 'Period_Start', 'Period_End',
   'Report_Currency', ...METRICS.map(m => m.field), 'Review_Status', 'Submitted_On', 'Submitted_By',
-  'Submitted_By_Email', 'Reviewed_By', 'Reviewed_On', 'Review_Notes', 'Version', 'Founder_Notes', 'Modified_Time',
+  'Submitted_By_Email', 'Reviewed_By', 'Reviewed_On', 'Review_Notes', 'Version', 'Founder_Notes', 'Agreed_Metrics', 'Modified_Time',
 ].join(',');
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
@@ -69,6 +70,7 @@ function fromRecord(r: ZohoRecord): FinanceReport {
     version: num(r['Version']) ?? 1,
     founderNotes: str(r['Founder_Notes']),
     modifiedTime: str(r['Modified_Time']),
+    agreedMetrics: parseAgreedSnapshot(r['Agreed_Metrics']),
   };
 }
 
@@ -112,6 +114,8 @@ export interface SubmitInput {
   asDraft: boolean;
   /** Every version this founder already has for any period (used to number the new one). */
   existing: FinanceReport[];
+  /** The company's agreed metrics at the time of saving (null = standard set) — kept on the version. */
+  agreed: MetricKey[] | null;
 }
 
 /**
@@ -133,6 +137,7 @@ export async function saveFounderReport(i: SubmitInput): Promise<string> {
     Submitted_By: i.submitter.name, Submitted_By_Email: i.submitter.email,
     Review_Status: i.asDraft ? STATUS.draft : STATUS.submitted,
     Submitted_On: i.asDraft ? null : zohoNow(),
+    Agreed_Metrics: i.agreed && i.agreed.length ? i.agreed.join(',') : null,
   };
   for (const def of METRICS) payload[def.field] = i.metrics[def.key];
 
@@ -184,4 +189,26 @@ export async function reviewReport(report: FinanceReport, status: string, notes:
       actor: reviewerName, actorRole: 'investor', targetRole: 'founder', targetEmail: report.submittedByEmail, link: '/finance-updates',
     });
   }
+}
+
+// ─── Agreed metrics (on the company's Founder_Companies record) ─────────────
+
+const COMPANY_MODULE = 'Founder_Companies';
+const AGREED_FIELD = 'Agreed_Finance_Metrics';
+
+/**
+ * Which metrics this company has agreed to report (null = no agreement recorded:
+ * the standard set). Read with whichever token the user has — a founder needs
+ * Read on this field in the portal's Field Permissions; if the founder can't
+ * read it, it comes back empty and the form falls back to the standard set.
+ */
+export async function fetchAgreedMetrics(founderCompanyId: string): Promise<MetricKey[] | null> {
+  const founder = loadRole() === 'founder';
+  const r = founder ? await portalGetById(COMPANY_MODULE, founderCompanyId, AGREED_FIELD) : await zohoGetById(COMPANY_MODULE, founderCompanyId, AGREED_FIELD);
+  return parseAgreed(r?.[AGREED_FIELD]);
+}
+
+/** Investors only: record the agreed metrics (null or [] = back to the standard set). */
+export async function saveAgreedMetrics(founderCompanyId: string, keys: MetricKey[] | null): Promise<void> {
+  await zohoUpdate(COMPANY_MODULE, founderCompanyId, { [AGREED_FIELD]: keys && keys.length ? keys.map(k => AGREED_VALUE[k]) : [] });
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
-  AlertCircle, AlertTriangle, BarChart3, Building2, CalendarClock, ChevronRight, Download, FilePen, LineChart,
+  AlertCircle, AlertTriangle, BarChart3, Building2, CalendarClock, ChevronRight, Download, FilePen, LineChart, ListChecks,
   MessageSquareWarning, PartyPopper, Plus, RefreshCw, RotateCcw, Wallet,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -10,12 +10,12 @@ import { usePageTitle } from '../context/PageTitleContext';
 import { Button } from '../components/ui/Button';
 import { Pill } from '../components/reports/reportUi';
 import { fetchFieldPicklists, type PicklistOption } from '../services/zohoApi';
-import { FINANCE_MODULE, fetchReportsForFounder, saveFounderReport } from '../services/crmFinanceReports';
+import { FINANCE_MODULE, fetchAgreedMetrics, fetchReportsForFounder, saveFounderReport } from '../services/crmFinanceReports';
 import { isPermissionError } from '../services/crmInvestments';
 import { findCompanyRecordIdForEmail } from '../services/founderCompanyLookup';
 import {
   FREQUENCY_MONTHS, METRICS, STATUS, groupByPeriod, isFrequency, latestPerPeriod, nextAction, periodLabel,
-  reportingStatus, statusCounts, type FinanceReport, type Frequency, type NextAction, type PeriodStatus,
+  reportingStatus, statusCounts, type FinanceReport, type Frequency, type MetricKey, type NextAction, type PeriodStatus,
 } from '../lib/financeReports';
 import { formatDate, toCsv } from '../lib/portfolioFormat';
 import { cn } from '../lib/cn';
@@ -75,6 +75,14 @@ function FinanceUpdatesPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
+  /** The company's agreed metrics: undefined = still reading, null = no agreement (standard set). */
+  const [agreed, setAgreed] = useState<MetricKey[] | null | undefined>(undefined);
+  useEffect(() => {
+    if (!companyId) return;
+    let cancelled = false;
+    void fetchAgreedMetrics(companyId).catch(() => null).then(a => { if (!cancelled) setAgreed(a); });
+    return () => { cancelled = true; };
+  }, [companyId]);
 
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   /** `silent` = background refresh: keep what is on screen, never swap it for a skeleton or an error. */
@@ -129,7 +137,7 @@ function FinanceUpdatesPage() {
       await saveFounderReport({
         founderCompanyId: companyId, companyName: founderCompanyName || currentUser.name, frequency: values.frequency,
         year: values.year, number: values.number, currency: values.currency, metrics: values.metrics,
-        founderNotes: values.notes, submitter: { name: currentUser.name, email: userEmail }, asDraft, existing: reports,
+        founderNotes: values.notes, submitter: { name: currentUser.name, email: userEmail }, asDraft, existing: reports, agreed: agreed ?? null,
       });
       setForm(null); setDrawerKey(''); setFreq(values.frequency);
       setNotice(asDraft ? t.savedDraft : t.submitted);
@@ -153,7 +161,7 @@ function FinanceUpdatesPage() {
     URL.revokeObjectURL(url);
   }
 
-  if (companyId === undefined || (loading && !error)) {
+  if (companyId === undefined || (loading && !error) || (companyId && agreed === undefined)) {
     return (
       <div className="space-y-4" aria-busy="true" aria-label={t.loading}>
         <div className="h-44 rounded-3xl bg-gradient-to-br from-indigo-50 to-violet-50 animate-pulse" />
@@ -193,6 +201,8 @@ function FinanceUpdatesPage() {
     <div className="space-y-6">
       <Hero action={action} freq={activeFreq} latest={series[series.length - 1]} t={t} locale={locale}
         onAct={(f, y, n) => openForm(f, y, n)} onNew={() => openForm(activeFreq, calendar[0].year, calendar[0].number)} />
+
+      <AgreedStrip agreed={agreed} t={t} />
 
       {notice && <div role="status" className="text-sm rounded-2xl px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-100">{notice}</div>}
 
@@ -282,7 +292,7 @@ function FinanceUpdatesPage() {
           onEdit={() => { const v = drawerVersions[0]; openForm(v.frequency as Frequency, v.year, v.number); }} />
       )}
       {form && (
-        <FinanceSubmitModal frequencies={frequencies} currencies={currencies} existing={reports} initial={form}
+        <FinanceSubmitModal frequencies={frequencies} currencies={currencies} existing={reports} initial={form} agreed={agreed ?? null}
           today={today()} locale={locale} saving={saving} error={formError} t={t}
           onSave={(v, d) => void save(v, d)} onClose={() => { if (!saving) setForm(null); }} />
       )}
@@ -372,6 +382,21 @@ function Hero({ action, freq, latest, t, locale, onAct, onNew }: {
           </div>
         )}
       </div>
+    </section>
+  );
+}
+
+function AgreedStrip({ agreed, t }: { agreed: MetricKey[] | null | undefined; t: FinText }) {
+  if (agreed === undefined) return null;
+  return (
+    <section className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-white border border-gray-100 rounded-2xl px-4 py-3">
+      <p className="flex items-center gap-2 text-sm font-semibold text-gray-900"><ListChecks size={15} className="text-violet-400" />{t.agreedFounderTitle}</p>
+      <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
+        {agreed ? agreed.map(k => (
+          <span key={k} className="text-[11px] font-medium text-violet-700 bg-violet-50 rounded-full px-2 py-0.5">{metricLabel(t, k)}</span>
+        )) : <span className="text-[11px] text-gray-500">{t.agreedFounderStandard}</span>}
+      </div>
+      <p className="text-[11px] text-gray-400 w-full sm:w-auto">{t.agreedFounderNote}</p>
     </section>
   );
 }

@@ -102,6 +102,8 @@ export interface FinanceReport extends Metrics {
   version: number;
   founderNotes: string;
   modifiedTime: string;
+  /** The metrics the company had agreed to report when this version was saved; null = standard set (or saved before agreements existed). */
+  agreedMetrics: MetricKey[] | null;
 }
 
 // ─── Calendar periods ────────────────────────────────────────────────────────
@@ -213,10 +215,15 @@ export function metricInputFrom(r: Metrics): MetricInput {
 
 export type MetricErrors = Partial<Record<MetricKey, 'required' | 'number' | 'negative'>>;
 
-/** Required metrics must be present; every given value must be a number; counts, runway and money-out can't be negative. */
-export function validateMetrics(input: MetricInput): MetricErrors {
+/**
+ * Required metrics must be present; every given value must be a number; counts,
+ * runway and money-out can't be negative. With an agreement, only the agreed
+ * metrics are checked — and each of them is required, since that is what the
+ * company committed to report.
+ */
+export function validateMetrics(input: MetricInput, agreed: MetricKey[] | null = null): MetricErrors {
   const errors: MetricErrors = {};
-  for (const m of METRICS) {
+  for (const m of activeMetrics(agreed)) {
     const raw = input[m.key].trim();
     if (raw === '') { if (m.required) errors[m.key] = 'required'; continue; }
     const n = Number(raw);
@@ -227,13 +234,50 @@ export function validateMetrics(input: MetricInput): MetricErrors {
   return errors;
 }
 
-export function toMetrics(input: MetricInput): Metrics {
+/** The form's values as numbers. A metric outside the agreement is never captured — it is always null. */
+export function toMetrics(input: MetricInput, agreed: MetricKey[] | null = null): Metrics {
+  const keep = new Set(activeMetrics(agreed).map(m => m.key));
   const out = {} as Metrics;
   for (const m of METRICS) {
     const raw = input[m.key].trim();
-    out[m.key] = raw === '' ? null : Number(raw);
+    out[m.key] = raw === '' || !keep.has(m.key) ? null : Number(raw);
   }
   return out;
+}
+
+// ─── Agreed metrics ──────────────────────────────────────────────────────────
+
+/**
+ * The values of the `Agreed_Finance_Metrics` multi-select on Founder_Companies,
+ * per metric. The investor team records there which metrics a company has
+ * agreed to report; the founder's form then captures only those.
+ */
+export const AGREED_VALUE: Record<MetricKey, string> = {
+  revenue: 'Revenue', mrr: 'MRR', arr: 'ARR', expenses: 'Expenses', netProfit: 'Net Profit / Loss', cash: 'Cash Balance',
+  burn: 'Burn Rate', runway: 'Runway', customers: 'Customers', mom: 'MoM Growth', yoy: 'YoY Growth', employees: 'Employees',
+};
+
+/** CRM multi-select value → metric keys in METRICS order. Empty/absent = null (no agreement: the standard set). */
+export function parseAgreed(value: unknown): MetricKey[] | null {
+  const raw = Array.isArray(value) ? value.map(String) : typeof value === 'string' && value ? value.split(';') : [];
+  const wanted = new Set(raw.map(v => v.trim().toLowerCase()));
+  const keys = METRICS.map(m => m.key).filter(k => wanted.has(AGREED_VALUE[k].toLowerCase()));
+  return keys.length ? keys : null;
+}
+
+/** The per-version snapshot (`Agreed_Metrics`, comma-separated keys) → keys, or null. */
+export function parseAgreedSnapshot(value: unknown): MetricKey[] | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const keys = new Set(value.split(',').map(v => v.trim()));
+  const out = METRICS.map(m => m.key).filter(k => keys.has(k));
+  return out.length ? out : null;
+}
+
+/** The metrics a report captures: the agreed ones (all required), else the standard set with its own required flags. */
+export function activeMetrics(agreed: MetricKey[] | null): Array<MetricDef> {
+  if (!agreed || agreed.length === 0) return METRICS;
+  const set = new Set(agreed);
+  return METRICS.filter(m => set.has(m.key)).map(m => ({ ...m, required: true }));
 }
 
 /** Net profit/loss from the two numbers the founder already gave. */

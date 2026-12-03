@@ -4,7 +4,7 @@ import { Input, Select, Textarea } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { ModalFrame } from '../portfolio/portfolioUi';
 import {
-  METRICS, METRIC_GROUPS, bigChanges, compareReports, emptyMetricInput, groupByPeriod, latestPerPeriod, metricInputFrom,
+  METRIC_GROUPS, activeMetrics, bigChanges, compareReports, emptyMetricInput, groupByPeriod, latestPerPeriod, metricInputFrom,
   nextVersion, periodBounds, periodKey, periodLabel, periodsPerYear, previousPeriod, suggestArr, suggestGrowth,
   suggestNetProfit, suggestRunway, toMetrics, validateMetrics, STATUS,
   type FinanceReport, type Frequency, type Metrics, type MetricErrors, type MetricInput, type MetricKey,
@@ -31,13 +31,15 @@ const GROUP_TINT: Record<(typeof METRIC_GROUPS)[number]['id'], string> = {
  * the check step is where a typo gets caught. Saving a draft skips the check.
  */
 export default function FinanceSubmitModal({
-  frequencies, currencies, existing, initial, today, locale, saving, error, t, onSave, onClose,
+  frequencies, currencies, existing, initial, agreed, today, locale, saving, error, t, onSave, onClose,
 }: {
   frequencies: Frequency[];
   currencies: string[];
   /** Every report this founder has, all versions — used to prefill and to number the new version. */
   existing: FinanceReport[];
   initial: { frequency: Frequency; year: number; number: number };
+  /** The metrics this company agreed to report (null = the standard set). Only these are captured. */
+  agreed: MetricKey[] | null;
   today: string;
   locale: string;
   saving: boolean;
@@ -78,7 +80,10 @@ export default function FinanceSubmitModal({
     if (errors[key]) setErrors(er => ({ ...er, [key]: undefined }));
   };
 
-  const parsed = toMetrics(metrics);
+  const active = activeMetrics(agreed);
+  const defOf = (k: MetricKey) => active.find(m => m.key === k)!;
+  const groups = METRIC_GROUPS.map(g => ({ ...g, keys: g.keys.filter(k => active.some(m => m.key === k)) })).filter(g => g.keys.length > 0);
+  const parsed = toMetrics(metrics, agreed);
   const growth = suggestGrowth(latest, frequency, year, number, parsed.revenue);
   const suggestions: Partial<Record<MetricKey, { value: number; text: keyof FinText }>> = {};
   const add = (k: MetricKey, v: number | null, text: keyof FinText) => { if (v !== null && metrics[k].trim() === '') suggestions[k] = { value: v, text }; };
@@ -93,17 +98,17 @@ export default function FinanceSubmitModal({
 
   function check(asDraft: boolean): boolean {
     if (!asDraft) {
-      const next = validateMetrics(metrics);
+      const next = validateMetrics(metrics, agreed);
       setErrors(next);
       if (periodBounds(frequency, year, number).start > today) { setPeriodError(true); return false; }
       return Object.keys(next).length === 0;
     }
     // A draft may be incomplete, but whatever is entered must still be a number.
-    const next = Object.fromEntries(Object.entries(validateMetrics(metrics)).filter(([, v]) => v !== 'required')) as MetricErrors;
+    const next = Object.fromEntries(Object.entries(validateMetrics(metrics, agreed)).filter(([, v]) => v !== 'required')) as MetricErrors;
     setErrors(next);
     return Object.keys(next).length === 0;
   }
-  const save = (asDraft: boolean) => onSave({ frequency, year, number, currency, metrics: toMetrics(metrics), notes }, asDraft);
+  const save = (asDraft: boolean) => onSave({ frequency, year, number, currency, metrics: toMetrics(metrics, agreed), notes }, asDraft);
   const close = () => { if (saving) return; if (dirty && !window.confirm(t.discardConfirm)) return; onClose(); };
 
   const errText = (e?: string) => (e === 'required' ? t.errRequired : e === 'number' ? t.errNumber : e === 'negative' ? t.errNegative : undefined);
@@ -172,16 +177,19 @@ export default function FinanceSubmitModal({
           </div>
           {periodError && <p className="text-xs text-red-600">{t.errFuturePeriod}</p>}
           {sent.length > 0 && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">{t.willBeVersion.replace('{n}', String(version))}</p>}
-          <p className="text-[11px] text-gray-400">{t.requiredNote}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[11px] text-gray-400">{t.requiredNote}</p>
+            {agreed && <span className="text-[11px] font-medium text-violet-700 bg-violet-50 rounded-full px-2 py-0.5">{t.agreedInForm.replace('{n}', String(agreed.length))}</span>}
+          </div>
 
-          {METRIC_GROUPS.map(g => (
+          {groups.map(g => (
             <fieldset key={g.id} className="rounded-2xl border border-gray-100 p-4">
               <legend className="px-1.5 -ml-1.5 flex items-center gap-2 text-xs font-semibold text-gray-700">
                 <span className={cn('w-2 h-2 rounded-full', GROUP_TINT[g.id])} />{t[GROUP_LABEL[g.id]] as string}
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-1">
                 {g.keys.map(k => {
-                  const def = METRICS.find(m => m.key === k)!;
+                  const def = defOf(k);
                   const sug = suggestions[k];
                   const pct = flagged.has(k) ? changeOf(k) : null;
                   return (
@@ -219,14 +227,14 @@ export default function FinanceSubmitModal({
             )}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {METRIC_GROUPS.map(g => (
+            {groups.map(g => (
               <div key={g.id} className="rounded-2xl border border-gray-100 p-4">
                 <p className="flex items-center gap-2 text-xs font-semibold text-gray-700 mb-2">
                   <span className={cn('w-2 h-2 rounded-full', GROUP_TINT[g.id])} />{t[GROUP_LABEL[g.id]] as string}
                 </p>
                 <dl className="space-y-1.5">
                   {g.keys.map(k => {
-                    const def = METRICS.find(m => m.key === k)!;
+                    const def = defOf(k);
                     const pct = flagged.has(k) ? changeOf(k) : null;
                     return (
                       <div key={k} className="flex items-baseline justify-between gap-3 text-sm">

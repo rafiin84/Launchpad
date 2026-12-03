@@ -109,11 +109,11 @@ export default function FinanceReportDrawer({ versions, t, locale, onClose, onEd
 
           <section>
             <div className="flex items-baseline justify-between mb-2">
-              <h3 className="text-sm font-semibold text-gray-900">{t.metricsTitle}</h3>
+              <h3 className="text-sm font-semibold text-gray-900">{t.metricsTitle}{v.agreedMetrics && <span className="ml-2 text-[11px] font-medium text-violet-600">{t.agreedInForm.replace('{n}', String(v.agreedMetrics.length))}</span>}</h3>
               {older && <p className="text-[11px] text-gray-400">{changed.size ? `${t.changedFrom.replace('{n}', String(older.version))}: ${changed.size}` : t.noChanges.replace('{n}', String(older.version))}</p>}
             </div>
             <div className="space-y-3">
-              {METRIC_GROUPS.map(g => (
+              {METRIC_GROUPS.map(g => ({ ...g, keys: g.keys.filter(k => !v.agreedMetrics || v.agreedMetrics.includes(k)) })).filter(g => g.keys.length > 0).map(g => (
                 <div key={g.id} className="rounded-2xl border border-gray-100 p-3.5">
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">{t[GROUP_LABEL[g.id]]}</p>
                   <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5">
