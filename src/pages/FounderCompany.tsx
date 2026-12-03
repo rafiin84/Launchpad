@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Building2, Globe, MapPin, Users, DollarSign, TrendingUp,
   Lightbulb, Target, Edit3, Check, X, ExternalLink,
@@ -19,7 +19,7 @@ import {
   uploadCompanyLogo,
 } from '../services/companyProfile';
 
-type CompanyTab = 'overview' | 'finance' | 'activities' | 'documents' | 'milestones';
+type CompanyTab = 'overview' | 'activities' | 'documents' | 'milestones';
 
 const STAGES = ['Idea', 'Pre-Seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Growth', 'Profitable'];
 const INDUSTRIES = ['SaaS', 'Fintech', 'Healthtech', 'Edtech', 'E-commerce', 'Marketplace', 'AI/ML', 'Hardware', 'Deep Tech', 'Consumer', 'Enterprise', 'Other'];
@@ -140,10 +140,9 @@ export default function FounderCompany() {
     return () => { cancelled = true; };
   }, [userEmail]);
   /**
-   * Two tabs, not two pages: the profile and the quarterly figures are the same
-   * company seen two ways, and the founder switches between them constantly
-   * while putting an update together. Overview stays the default because that
-   * is what a founder arriving here without a task in mind expects to see.
+   * Overview stays the default because that is what a founder arriving here
+   * without a task in mind expects to see. Finance reports are not a tab here:
+   * founders submit them on their own Finance Updates page (/finance-updates).
    */
   const [activeTab, setActiveTab] = useState<CompanyTab>('overview');
   const [data, setData]       = useState<CompanyData>(EMPTY);
@@ -385,7 +384,6 @@ export default function FounderCompany() {
         <div className="flex gap-1 -mb-px overflow-x-auto">
           {([
             { id: 'overview' as const, label: t.companyProfile.companyOverview, icon: Building2 },
-            { id: 'finance' as const, label: t.companyDetail.tabFinance, icon: TrendingUp },
             // Founders keep their company's activity, documents and milestones here too; an investor
             // browsing a founder's page (?email=) does not get write tabs.
             ...(isInvestor ? [] : [
@@ -876,22 +874,6 @@ export default function FounderCompany() {
 
           </div>
         </div>
-        )}
-
-        {/* ── Finance Update ──
-            The founder submits periodic reports to the Finance Reports module
-            (one record per version). Investors read them on the company's
-            Finance Update tab; Zoho decides which investors may see which. */}
-        {activeTab === 'finance' && (
-          <div className="relative overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-6">
-            <span aria-hidden className="absolute -top-12 -right-10 w-40 h-40 rounded-full bg-violet-100/70" />
-            <div className="relative">
-              <span className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-500 inline-flex items-center justify-center mb-3"><TrendingUp size={18} /></span>
-              <p className="text-base font-semibold text-gray-900">{t.finance.movedTitle}</p>
-              <p className="text-sm text-gray-500 mt-1 max-w-lg">{t.finance.movedText}</p>
-              <Link to="/finance-updates" className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-xl hover:bg-gray-800">{t.finance.openFinanceUpdates} →</Link>
-            </div>
-          </div>
         )}
 
         {/* ── Activities / Documents / Milestones ──
