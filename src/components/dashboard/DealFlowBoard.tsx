@@ -338,7 +338,7 @@ export default function DealFlowBoard({ logoFor, websiteFor }: {
                     <button type="button" onClick={() => toggleCollapsed(stage)} title={t.expand} aria-label={`${t.expand}: ${stage}`}
                       className="w-7 h-7 rounded-full hover:bg-white flex items-center justify-center text-gray-600"><ChevronRight size={16} /></button>
                     <span className="w-6 h-6 rounded-full ring-1 ring-gray-900 text-[10px] font-semibold text-gray-900 flex items-center justify-center tabular-nums">{items.length}</span>
-                    <h3 className="font-serif text-base font-semibold text-gray-900 [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">{stage}</h3>
+                    <h3 className="text-sm font-bold tracking-tight text-gray-900 [writing-mode:vertical-rl] rotate-180 whitespace-nowrap">{stage}</h3>
                   </section>
                 );
               }
@@ -349,7 +349,7 @@ export default function DealFlowBoard({ logoFor, websiteFor }: {
                     'shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_12px_30px_-22px_rgba(16,24,40,0.25)]',
                     isOver ? 'bg-indigo-50/70 ring-indigo-200' : 'bg-gray-50/90 ring-gray-100')}>
                   <header className="relative px-10 pt-5 pb-4 text-center border-b border-gray-200/70">
-                    <h3 className="font-serif text-xl font-semibold text-gray-900 truncate" title={stage}>{stage}</h3>
+                    <h3 className="text-lg font-bold tracking-tight text-gray-900 truncate" title={stage}>{stage}</h3>
                     <button type="button" onClick={() => toggleCollapsed(stage)} title={t.collapse} aria-label={`${t.collapse}: ${stage}`}
                       className="absolute right-3 top-5 w-7 h-7 rounded-full hover:bg-white flex items-center justify-center text-gray-700">
                       <ChevronDown size={16} />
