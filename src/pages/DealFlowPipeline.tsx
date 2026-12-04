@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, AlertTriangle, Columns3, Download, Flame, GitPullRequestArrow, List, Loader2, Lock, Plus,
   RefreshCw, Search, TrendingUp, Trophy,
@@ -93,6 +93,17 @@ function DealFlowPage() {
   }, [t.loadFailed]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // ?new=1 — "Add a new company" on the dashboard board opens the Add Deal form here once the pipeline has loaded.
+  const [params, setParams] = useSearchParams();
+  const wantsNew = params.get('new') === '1';
+  useEffect(() => {
+    if (!wantsNew || loading || error || !options) return;
+    setParams(p => { p.delete('new'); return p; }, { replace: true });
+    if (access.canCreate !== false) void openAdd();
+    // openAdd reads the loaded deals; run once per ?new=1.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsNew, loading, error, options]);
 
   function changeView(v: View) {
     setView(v);

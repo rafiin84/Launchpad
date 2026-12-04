@@ -3,7 +3,7 @@ import {
   DollarSign, Building2, Inbox, Users,
   ArrowUpRight, TrendingUp, AlertCircle, Plus, BarChart2,
   Percent, Layers, PieChart, Target, Award,
-  Sparkles, Lightbulb, AlertTriangle, CheckCircle, Zap, ArrowRight,
+  Sparkles, Lightbulb, AlertTriangle, CheckCircle, Zap, ArrowRight, Columns3, LayoutDashboard,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { generateInvestorInsights, type AIInsight } from '../services/aiEngine';
@@ -21,6 +21,7 @@ import { fetchZohoOrgName } from '../services/zohoApi';
 import { cn } from '../lib/cn';
 import FounderDashboard from './FounderDashboard';
 import ReviewerDashboard from './ReviewerDashboard';
+import DealFlowBoard from '../components/dashboard/DealFlowBoard';
 import {
   PieChart as RePieChart, Pie, Cell, Tooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -272,6 +273,11 @@ export default function Home() {
   const [logoMap, setLogoMap] = useState<Record<string, string>>({});
 
   const [orgName, setOrgName] = useState<string | null>(null);
+  // Investor dashboard view: the deal-flow board (default) or the portfolio overview. Remembered per browser.
+  const [view, setView] = useState<'board' | 'overview'>(() => {
+    try { return localStorage.getItem('lp_home_view') === 'overview' ? 'overview' : 'board'; } catch { return 'board'; }
+  });
+  const pickView = (v: 'board' | 'overview') => { setView(v); try { localStorage.setItem('lp_home_view', v); } catch { /* per-browser only */ } };
   useEffect(() => {
     if (isFounder || !isConnected) {
       setLoadingPortfolio(false);
@@ -369,7 +375,32 @@ export default function Home() {
             <span className="sm:hidden">{new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
           </p>
         </div>
+        {isConnected && (
+          <div className="hidden sm:inline-flex items-center rounded-full bg-white ring-1 ring-gray-200 p-1 shadow-sm flex-shrink-0" role="group" aria-label={t.dealBoard.viewSwitch}>
+            {([['board', t.dealBoard.viewBoard, Columns3], ['overview', t.dealBoard.viewOverview, LayoutDashboard]] as const).map(([id, label, Icon]) => (
+              <button key={id} type="button" onClick={() => pickView(id)} aria-pressed={view === id}
+                className={cn('inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                  view === id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-900')}>
+                <Icon size={13} /> {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+      {isConnected && (
+        <div className="sm:hidden mb-4 grid grid-cols-2 rounded-full bg-white ring-1 ring-gray-200 p-1" role="group" aria-label={t.dealBoard.viewSwitch}>
+          {([['board', t.dealBoard.viewBoard], ['overview', t.dealBoard.viewOverview]] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => pickView(id)} aria-pressed={view === id}
+              className={cn('rounded-full py-1.5 text-xs font-semibold', view === id ? 'bg-gray-900 text-white' : 'text-gray-500')}>{label}</button>
+          ))}
+        </div>
+      )}
+
+      {isConnected && view === 'board' && (
+        <DealFlowBoard
+          logoFor={name => logoMap[name.toLowerCase()]}
+          websiteFor={id => portfolio.find(c => c.id === id)?.website} />
+      )}
 
       {/* Not-connected banner */}
       {!isConnected && (
@@ -385,6 +416,7 @@ export default function Home() {
         </div>
       )}
 
+      {(view === 'overview' || !isConnected) && (<>
       {/* Combined KPI chips row — top-4 summary cards merged with portfolio KPIs */}
       {(() => {
         const totalDeployed = portfolio.reduce((s, c) => s + (parseFloat(c.investmentAmount) || 0), 0);
@@ -593,6 +625,7 @@ export default function Home() {
 
         {/* Weekly Summary removed */}
       </div>
+      </>)}
     </div>
   );
 }
