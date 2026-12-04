@@ -19,7 +19,7 @@ import { fetchCRMFounders, fetchAllPortalUserStatuses } from '../services/crmFou
 import { loadToken } from '../services/oauth';
 import { fetchZohoOrgName } from '../services/zohoApi';
 import { cn } from '../lib/cn';
-import FounderDashboard from './FounderDashboard';
+import FounderHome from './FounderHome';
 import ReviewerDashboard from './ReviewerDashboard';
 import DealFlowBoard from '../components/dashboard/DealFlowBoard';
 import {
@@ -331,7 +331,7 @@ export default function Home() {
   })();
 
   // Founders get their own dedicated dashboard
-  if (isFounder) return <FounderDashboard />;
+  if (isFounder) return <FounderHome />;
   // Reviewers (Level 1/2/3) get their own review-stats dashboard, never the
   // CEO's portfolio/financial data.
   if (isReviewer) return <ReviewerDashboard />;
