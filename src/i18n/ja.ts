@@ -245,6 +245,7 @@ const ja: TranslationKeys = {
     layoutList: 'リスト',
     clear: 'クリア',
     total: '合計: {value}',
+    totalLabel: '合計',
     totalNone: '合計: —',
     countDeals: 'このステージのディール {n} 件',
     countOverdue: '次のタスクが期限切れ {n} 件',

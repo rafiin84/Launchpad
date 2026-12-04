@@ -246,6 +246,7 @@ const en = {
     layoutList: 'List',
     clear: 'Clear',
     total: 'Total: {value}',
+    totalLabel: 'Total',
     totalNone: 'Total: —',
     countDeals: '{n} deals in this stage',
     countOverdue: '{n} with an overdue next task',

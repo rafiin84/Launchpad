@@ -354,8 +354,11 @@ export default function DealFlowBoard({ logoFor, websiteFor }: {
                       className="absolute right-3 top-5 w-7 h-7 rounded-full hover:bg-white flex items-center justify-center text-gray-700">
                       <ChevronDown size={16} />
                     </button>
-                    <p className="mt-1 text-[11px] text-gray-600 tabular-nums truncate">
-                      {totals.length ? t.total.replace('{value}', compactTotal(totals, locale)) : t.totalNone}
+                    <p className="mt-1.5 flex items-baseline justify-center gap-1.5 min-w-0" title={totals.length ? t.total.replace('{value}', compactTotal(totals, locale)) : t.totalNone}>
+                      <span className="text-xs font-medium text-gray-500">{t.totalLabel}</span>
+                      <span className={cn('text-base font-bold tabular-nums truncate', totals.length ? 'text-gray-900' : 'text-gray-300')}>
+                        {totals.length ? compactTotal(totals, locale) : '—'}
+                      </span>
                     </p>
                     <div className="mt-3 flex items-center justify-center gap-1.5">
                       <span title={t.countDeals.replace('{n}', String(items.length))}
