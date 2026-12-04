@@ -11,7 +11,8 @@ import { label, reminderLabel, typeStyle, type TaskText } from './taskFormat';
 import { safeUrl } from './taskView';
 
 export interface Choice { id: string; label: string }
-export type LinkChoices = Partial<Record<LinkKind, Choice[]>>;
+/** Link choices per kind, plus (investors) the founder companies an item can be shared with. */
+export type LinkChoices = Partial<Record<LinkKind, Choice[]>> & { shareCompanies?: Choice[] };
 
 type Errors = Partial<Record<keyof TaskInput, string>>;
 
@@ -19,9 +20,11 @@ type Errors = Partial<Record<keyof TaskInput, string>>;
 const WEEK_ORDER = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
 export default function TaskFormModal({
-  mode, initial, users, linkChoices, linksLoading, saving, error, t, onSave, onClose,
+  mode, initial, users, linkChoices, linksLoading, saving, error, t, onSave, onClose, role = 'Investor',
 }: {
   mode: 'add' | 'edit';
+  /** Founder: no CRM-user assignee or investor links; a text assignee and "share with investors" instead. */
+  role?: 'Investor' | 'Founder';
   initial: TaskInput;
   users: CrmUserLite[];
   linkChoices: LinkChoices;
@@ -85,6 +88,7 @@ export default function TaskFormModal({
     e.preventDefault();
     const next: Errors = {};
     if (!form.subject.trim()) next.subject = t.errRequired;
+    if (role === 'Investor' && form.shareWithFounder && !form.founderCompanyId) next.founderCompanyId = t.errRequired;
     if (timed) {
       if (!form.startDate) next.startDate = t.errRequired;
       if (!parseTime(form.startTime)) next.startTime = t.errTime;
@@ -203,10 +207,32 @@ export default function TaskFormModal({
         {section(t.sectionPeople)}
         <Select label={t.fPriority} value={form.priority} onChange={set('priority')} options={opts(PRIORITIES, t.priorities)} />
         <Select label={t.fStatus} value={form.status} onChange={set('status')} options={opts(STATUSES, t.statuses)} />
-        <div className="col-span-full">
-          <Select label={t.fAssignee} value={form.assignedId} onChange={set('assignedId')} options={userOptions} />
-          <p className="mt-1 text-xs text-gray-400">{t.fAssigneeHelp}</p>
-        </div>
+        {role === 'Founder' ? (
+          <div className="col-span-full"><Input label={t.fFounderAssignee} placeholder={t.fFounderAssigneePh} value={form.founderAssignee} onChange={set('founderAssignee')} maxLength={150} /></div>
+        ) : (
+          <div className="col-span-full">
+            <Select label={t.fAssignee} value={form.assignedId} onChange={set('assignedId')} options={userOptions} />
+            <p className="mt-1 text-xs text-gray-400">{t.fAssigneeHelp}</p>
+          </div>
+        )}
+
+        {role === 'Founder' ? (
+          <label className="col-span-full flex items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50/60 px-3 py-2.5 cursor-pointer">
+            <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithInvestors} onChange={e => update('shareWithInvestors', e.target.checked)} />
+            <span><span className="block text-sm font-medium text-gray-800">{t.fShareWithInvestors}</span><span className="block text-xs text-gray-500">{t.fShareInvestorsHelp}</span></span>
+          </label>
+        ) : linkChoices.shareCompanies && (
+          <div className="col-span-full rounded-xl border border-indigo-100 bg-indigo-50/40 px-3 py-2.5 space-y-2">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithFounder} onChange={e => update('shareWithFounder', e.target.checked)} />
+              <span><span className="block text-sm font-medium text-gray-800">{t.fShareWithFounder}</span><span className="block text-xs text-gray-500">{t.fShareHelp}</span></span>
+            </label>
+            {form.shareWithFounder && (
+              <Select label={t.fShareCompany} value={form.founderCompanyId} onChange={set('founderCompanyId')} error={errors.founderCompanyId}
+                options={[{ value: '', label: '—' }, ...linkChoices.shareCompanies.map(c => ({ value: c.id, label: c.label }))]} />
+            )}
+          </div>
+        )}
 
         {timed && (
           <div className="col-span-full">
@@ -222,11 +248,11 @@ export default function TaskFormModal({
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Select aria-label={t.fAddAttendee} value="" onChange={e => {
+            <div className={cn('grid grid-cols-1 gap-2', role === 'Investor' && 'sm:grid-cols-2')}>
+              {role === 'Investor' && <Select aria-label={t.fAddAttendee} value="" onChange={e => {
                 const u = users.find(x => x.id === e.target.value);
                 if (u) addAttendee({ id: u.id, name: u.full_name, email: u.email });
-              }} options={[{ value: '', label: t.fAddAttendee }, ...users.filter(u => !form.attendees.some(a => a.email.toLowerCase() === u.email.toLowerCase())).map(u => ({ value: u.id, label: u.full_name }))]} />
+              }} options={[{ value: '', label: t.fAddAttendee }, ...users.filter(u => !form.attendees.some(a => a.email.toLowerCase() === u.email.toLowerCase())).map(u => ({ value: u.id, label: u.full_name }))]} />}
               <div className="flex gap-2">
                 <Input aria-label={t.fGuestEmail} placeholder={t.fGuestEmail} value={guest} onChange={e => setGuest(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addGuest(); } }} />
@@ -243,13 +269,13 @@ export default function TaskFormModal({
           </>
         )}
 
-        <div className="col-span-full">
+        {role === 'Investor' && <div className="col-span-full">
           <button type="button" onClick={() => setShowLinks(v => !v)} aria-expanded={showLinks}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-800 mt-2">
             <Link2 size={13} /> {t.sectionLinks}{linkCount > 0 ? ` (${linkCount})` : ''}
           </button>
-        </div>
-        {showLinks && (
+        </div>}
+        {role === 'Investor' && showLinks && (
           <div className="col-span-full grid grid-cols-1 sm:grid-cols-2 gap-3">
             {linksLoading && <p className="col-span-full text-xs text-gray-400">{t.loadingLinks}</p>}
             {LINK_KINDS.map(kind => {

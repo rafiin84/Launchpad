@@ -8,7 +8,7 @@ import { Button } from '../ui/Button';
 import { Select, Textarea } from '../ui/Input';
 import { cn } from '../../lib/cn';
 import {
-  COMPLETED, STATUSES, addDays, isRecurring, isTimed, markFor, newId, occurrencesBetween, startOfDay,
+  AUDIENCE, COMPLETED, STATUSES, addDays, isFounderAuthored, isRecurring, isTimed, markFor, newId, occurrencesBetween, startOfDay,
   type ChecklistItem, type OccurrenceMark, type TaskRole,
 } from '../../lib/tasksCalendar';
 import { LINK_KINDS } from '../../services/crmTasksCalendar';
@@ -29,8 +29,10 @@ export interface DrawerActions {
 }
 
 export default function TaskDrawer({
-  view, detailLoading, busy, notice, isReviewer, t, locale, actions,
+  view, detailLoading, busy, notice, isReviewer, t, locale, actions, isFounder = false,
 }: {
+  /** The viewer is a founder — changes how the item's audience is described. */
+  isFounder?: boolean;
   view: TaskView;
   detailLoading: boolean;
   busy: boolean;
@@ -109,6 +111,16 @@ export default function TaskDrawer({
   );
 
   const linked = LINK_KINDS.filter(k => task.links[k]);
+  // Who the item belongs to, worded from the viewer's side.
+  const company = task.founderCompanyName ? ` · ${task.founderCompanyName}` : '';
+  const [audienceText, audienceTone] = isFounder
+    ? task.audience === AUDIENCE.founderOnly ? [t.audFounderOnly, 'bg-gray-100 text-gray-600']
+      : task.audience === AUDIENCE.sharedByFounder ? [t.audSharedByFounder, 'bg-emerald-50 text-emerald-700']
+        : task.audience === AUDIENCE.sharedWithFounder ? [t.audFromInvestors, 'bg-indigo-50 text-indigo-700'] : ['', '']
+    : task.audience === AUDIENCE.sharedWithFounder ? [t.audSharedWithFounder + company, 'bg-indigo-50 text-indigo-700']
+      : task.audience === AUDIENCE.sharedByFounder ? [t.audFromFounder + company, 'bg-emerald-50 text-emerald-700'] : ['', ''];
+  // A founder's item is "owned" by whoever wrote it (CRM's Owner there is just the portal's default owner).
+  const ownerShown = isFounderAuthored(task) ? task.authorName : task.ownerName;
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="presentation">
@@ -122,6 +134,7 @@ export default function TaskDrawer({
                 <TypeBadge type={task.type} t={t} />
                 <PriorityBadge priority={task.priority} t={t} />
                 {recurring && <span className="inline-flex items-center gap-1 text-[11px] text-gray-500"><Repeat size={11} /> {t.recurring}</span>}
+                {audienceText && <span className={cn('inline-flex items-center gap-1 text-[11px] font-medium rounded-full px-2 py-0.5', audienceTone)}><Lock size={10} />{audienceText}</span>}
               </div>
               <h2 className={cn('text-lg font-bold text-gray-900 break-words leading-snug', task.status === 'Cancelled' && 'line-through text-gray-400')}>
                 {task.subject || t.untitled}
@@ -194,10 +207,10 @@ export default function TaskDrawer({
               {row(<CalendarDays size={14} />, timed ? t.dWhen : t.dDue, when())}
               {recurring && row(<Repeat size={14} />, t.dRepeats, recurrenceText(task, t, locale))}
               {task.reminderMinutes !== null && row(<AlarmClock size={14} />, t.fReminder, reminderLabel(task.reminderMinutes, t))}
-              {row(<UserRound size={14} />, t.dAssignee, task.assignedName
-                ? <span className="inline-flex items-center gap-2"><Avatar name={task.assignedName} /> {task.assignedName}</span>
+              {row(<UserRound size={14} />, t.dAssignee, (task.assignedName || task.founderAssignee)
+                ? <span className="inline-flex items-center gap-2"><Avatar name={task.assignedName || task.founderAssignee} /> {task.assignedName || task.founderAssignee}</span>
                 : <span className="text-gray-400 font-normal">{t.fUnassigned}</span>)}
-              {row(<UserRound size={14} />, t.dOwner, <span className="inline-flex items-center gap-2"><Avatar name={task.ownerName || '?'} /> {task.ownerName || '—'}</span>)}
+              {row(<UserRound size={14} />, t.dOwner, <span className="inline-flex items-center gap-2"><Avatar name={ownerShown || '?'} /> {ownerShown || '—'}</span>)}
               {timed && task.attendees.length > 0 && row(<Users size={14} />, t.fAttendees, (
                 <div className="flex flex-wrap gap-1.5 mt-0.5">
                   {task.attendees.map(a => (

@@ -45,12 +45,12 @@ function saveShown(s: Set<string>) {
 }
 
 export function TaskAlertsProvider({ children }: { children: ReactNode }) {
-  const { isInvestor, isLoggedIn, currentUser } = useAuth();
+  const { isInvestor, isFounder, isLoggedIn, currentUser } = useAuth();
   const { t: all, language } = useLanguage();
   const t = all.tasks;
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
   const navigate = useNavigate();
-  const enabled = isLoggedIn && isInvestor;
+  const enabled = isLoggedIn && (isInvestor || isFounder);
   const email = currentUser.email;
 
   const [tasks, setTasks] = useState<TaskItem[] | null>(null);
@@ -73,9 +73,10 @@ export function TaskAlertsProvider({ children }: { children: ReactNode }) {
     return () => { window.clearInterval(id); window.removeEventListener('focus', onFocus); };
   }, [enabled, refresh]);
 
-  // Signed out (or a founder): whatever was loaded before no longer counts.
+  // Signed out: whatever was loaded before no longer counts.
   const loaded = enabled ? tasks : null;
-  const mine = useMemo(() => (loaded ?? []).filter(x => isMine(x, email)), [loaded, email]);
+  // A founder only ever receives their own items and ones shared with them, so all of them are "theirs".
+  const mine = useMemo(() => (loaded ?? []).filter(x => isFounder || isMine(x, email)), [loaded, email, isFounder]);
 
   useEffect(() => {
     if (!loaded) return;

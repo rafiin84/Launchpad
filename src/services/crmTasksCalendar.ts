@@ -19,10 +19,12 @@
  */
 import {
   zohoList, zohoCreate, zohoUpdate, zohoGetById, zohoDelete, zohoGetSettings, fetchCrmUserDirectory,
+  portalList, portalCreate, portalUpdate, portalGetById, portalDelete,
   ZohoApiError, type ZohoRecord, type CrmUserLite,
 } from './zohoApi';
+import { loadRole } from './oauth';
 import {
-  COMPLETED, TaskPermissionError, describeChanges, historyEntry, isTimed, parseChecklist, parseComments,
+  AUDIENCE, COMPLETED, TaskPermissionError, founderMaySee, investorMaySee, isFounderAuthored, describeChanges, historyEntry, isTimed, parseChecklist, parseComments,
   parseDateKey, parseHistory, parseOccurrenceLog, parsePeople, parseTime, newId, stringifyGuarded,
   stringifyHistory, taskPermissions,
   type Actor, type ChecklistItem, type HistoryEntry, type ModuleAccess, type OccurrenceMark, type Person,
@@ -68,15 +70,42 @@ export interface TaskItem extends TaskCore {
   links: Partial<Record<LinkKind, RecordLink>>;
   createdTime: string;
   modifiedTime: string;
+  /** Who the item belongs to — see AUDIENCE in lib/tasksCalendar.ts. */
+  audience: string;
+  /** The person who wrote it (founder items: the founder; Owner is the portal's default owner there). */
+  authorName: string;
+  authorEmail: string;
+  /** A founder's own items name their assignee as text (founders can't pick CRM users). */
+  founderAssignee: string;
+  founderCompanyId: string;
+  founderCompanyName: string;
+  /** Read-only deadlines from other founder modules: where the item opens. */
+  externalPath?: string;
 }
 
 const LIST_FIELDS = [
   'Name', 'Item_Type', 'Status', 'Priority', 'Due_Date', 'Due_Time', 'Starts_At', 'Ends_At', 'Assigned_To', 'Owner',
   'Created_By', 'Location', 'Meeting_Link', 'Reminder_Minutes', 'Repeats', 'Repeat_Every', 'Repeat_On', 'Repeat_Until',
   'Completed_On', 'Completed_By', 'Attendees', 'Checklist', 'Occurrence_Log', ...Object.values(LINK_FIELDS),
+  'Founder_Company', 'Founder_Contact', 'Audience', 'Author_Name', 'Author_Email', 'Founder_Assignee',
   'Created_Time', 'Modified_Time',
 ];
+/** A founder's portal profile never gets the investor-only link fields. */
+const FOUNDER_LIST_FIELDS = LIST_FIELDS.filter(f => !Object.values(LINK_FIELDS).includes(f) && f !== 'Assigned_To' && f !== 'Owner' && f !== 'Created_By');
+
+const isFounder = () => loadRole() === 'founder';
+/** The same calls, through the founder's portal token or the CRM user's token. */
+const api = {
+  list: (params: Record<string, string>) => (isFounder() ? portalList(TASK_MODULE, params) : zohoList(TASK_MODULE, params)),
+  get: (id: string, fields: string) => (isFounder() ? portalGetById(TASK_MODULE, id, fields) : zohoGetById(TASK_MODULE, id, fields)),
+  create: (data: Record<string, unknown>) => (isFounder() ? portalCreate(TASK_MODULE, data) : zohoCreate(TASK_MODULE, data)),
+  update: (id: string, data: Record<string, unknown>) => (isFounder() ? portalUpdate(TASK_MODULE, id, data) : zohoUpdate(TASK_MODULE, id, data)),
+  del: (id: string) => (isFounder() ? portalDelete(TASK_MODULE, id) : zohoDelete(TASK_MODULE, id)),
+};
+/** Founders receive only founder-visible items; investors never see a founder's private ones. */
+const visibleToMe = (t: TaskItem) => (isFounder() ? founderMaySee(t) : investorMaySee(t));
 const DETAIL_FIELDS = [...LIST_FIELDS, 'Description', 'Task_Comments', 'Task_History'].join(',');
+const FOUNDER_DETAIL_FIELDS = [...FOUNDER_LIST_FIELDS, 'Description', 'Task_Comments', 'Task_History'].join(',');
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
 const num = (v: unknown): number | null => {
@@ -140,10 +169,17 @@ function fromRecord(r: ZohoRecord, users: Map<string, CrmUserLite>): TaskItem {
     links,
     createdTime: str(r['Created_Time']),
     modifiedTime: str(r['Modified_Time']),
+    audience: str(r['Audience']) || AUDIENCE.internal,
+    authorName: str(r['Author_Name']),
+    authorEmail: str(r['Author_Email']),
+    founderAssignee: str(r['Founder_Assignee']),
+    founderCompanyId: lookup(r['Founder_Company'], 'id'),
+    founderCompanyName: lookup(r['Founder_Company'], 'name'),
   };
 }
 
 async function userMap(): Promise<Map<string, CrmUserLite>> {
+  if (isFounder()) return new Map(); // a portal token can't read the CRM user list
   const users = await fetchCrmUserDirectory().catch(() => [] as CrmUserLite[]);
   return new Map(users.map(u => [u.id, u]));
 }
@@ -153,20 +189,22 @@ export async function fetchTasks(): Promise<TaskItem[]> {
   const [users, records] = await Promise.all([userMap(), (async () => {
     const all: ZohoRecord[] = [];
     for (let page = 1; page <= 10; page++) {
-      const batch = await zohoList(TASK_MODULE, {
-        per_page: '200', page: String(page), sort_by: 'Modified_Time', sort_order: 'desc', fields: LIST_FIELDS.join(','),
+      const batch = await api.list({
+        per_page: '200', page: String(page), ...(isFounder() ? {} : { sort_by: 'Modified_Time', sort_order: 'desc' }),
+        fields: (isFounder() ? FOUNDER_LIST_FIELDS : LIST_FIELDS).join(','),
       });
       all.push(...batch);
       if (batch.length < 200) break;
     }
     return all;
   })()]);
-  return records.map(r => fromRecord(r, users));
+  return records.map(r => fromRecord(r, users)).filter(visibleToMe);
 }
 
 export async function fetchTask(id: string): Promise<TaskItem | null> {
-  const [users, r] = await Promise.all([userMap(), zohoGetById(TASK_MODULE, id, DETAIL_FIELDS)]);
-  return r ? fromRecord(r, users) : null;
+  const [users, r] = await Promise.all([userMap(), api.get(id, isFounder() ? FOUNDER_DETAIL_FIELDS : DETAIL_FIELDS)]);
+  const t = r ? fromRecord(r, users) : null;
+  return t && visibleToMe(t) ? t : null;
 }
 
 async function fetchOne(id: string): Promise<TaskItem> {
@@ -183,7 +221,7 @@ export async function fetchTasksLinkedTo(kind: LinkKind, recordId: string): Prom
 // ─── Access ─────────────────────────────────────────────────────────────────
 
 export async function fetchTaskAccess(): Promise<ModuleAccess> {
-  const res = await zohoGetSettings<{ modules?: Array<Record<string, unknown>> }>(`/crm/v2/settings/modules/${TASK_MODULE}`);
+  const res = await zohoGetSettings<{ modules?: Array<Record<string, unknown>> }>(`/crm/v2/settings/modules/${TASK_MODULE}`, isFounder());
   const m = res?.modules?.[0];
   const flag = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
   return {
@@ -199,7 +237,11 @@ export function isTaskPermissionError(err: unknown): boolean {
   return /NO_PERMISSION|NOT_ALLOWED|INSUFFICIENT|PERMISSION/i.test(err.code) || err.status === 403;
 }
 
-export interface WriteContext { actor: Actor; viewer: Viewer; access: ModuleAccess }
+export interface WriteContext {
+  actor: Actor; viewer: Viewer; access: ModuleAccess;
+  /** Founders: their company record and their own Contact (the portal link). */
+  founder?: { companyId: string; contactId: string };
+}
 
 /** Fresh read + permission check. Throws TaskPermissionError when the action isn't allowed. */
 async function guard(id: string, ctx: WriteContext, need: keyof Omit<TaskPermissions, 'roles'>): Promise<TaskItem> {
@@ -234,6 +276,12 @@ export interface TaskInput {
   repeatUntil: string;
   attendees: Person[];
   links: Partial<Record<LinkKind, string>>;
+  /** Investor: put this item in one founder's calendar (that company's Founder_Companies id). */
+  shareWithFounder: boolean;
+  founderCompanyId: string;
+  /** Founder: show their own item to the investor team (otherwise it stays private). */
+  shareWithInvestors: boolean;
+  founderAssignee: string;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -245,7 +293,7 @@ export function emptyTaskInput(defaults: Partial<TaskInput> = {}): TaskInput {
     subject: '', type: 'Task', status: 'Not Started', priority: 'Medium', dueDate: '', dueTime: '',
     startDate: '', startTime: '', endDate: '', endTime: '', assignedId: '', description: '', location: '',
     meetingLink: '', reminderMinutes: '', repeats: 'None', repeatEvery: '1', repeatOn: [], repeatUntil: '',
-    attendees: [], links: {}, ...defaults,
+    attendees: [], links: {}, shareWithFounder: false, founderCompanyId: '', shareWithInvestors: false, founderAssignee: '', ...defaults,
   };
 }
 
@@ -263,6 +311,8 @@ export function inputFromTask(t: TaskItem): TaskInput {
     repeatEvery: t.repeatEvery === null ? '1' : String(t.repeatEvery),
     repeatOn: t.repeatOn ? t.repeatOn.split(',').filter(Boolean) : [], repeatUntil: t.repeatUntil,
     attendees: t.attendees, links,
+    shareWithFounder: t.audience === AUDIENCE.sharedWithFounder, founderCompanyId: t.founderCompanyId,
+    shareWithInvestors: t.audience === AUDIENCE.sharedByFounder, founderAssignee: t.founderAssignee,
   };
 }
 
@@ -300,8 +350,35 @@ function toPayload(input: TaskInput): Record<string, unknown> {
     Repeat_Until: recurring && input.repeatUntil ? input.repeatUntil : null,
     Attendees: input.attendees.length ? stringifyGuarded(input.attendees) : null,
   };
+  if (isFounder()) {
+    // A founder's own item: no CRM-user assignee, no investor-module links; who does it is plain text.
+    delete p.Assigned_To;
+    p.Founder_Assignee = input.founderAssignee.trim() || null;
+    p.Audience = input.shareWithInvestors ? AUDIENCE.sharedByFounder : AUDIENCE.founderOnly;
+    return p;
+  }
   for (const k of LINK_KINDS) p[LINK_FIELDS[k]] = input.links[k] ? { id: input.links[k] } : null;
   return p;
+}
+
+/**
+ * Investor sharing. Ticking "Share with founder" sets the company AND the
+ * founder's own Contact (read from that company's record) — the Contact is what
+ * puts it in the founder's portal. Unticking clears both, so it leaves the
+ * founder's calendar. Related_Founder is never used for this: it marks
+ * internal items about a founder, which must stay internal.
+ */
+async function sharingFields(input: TaskInput): Promise<Record<string, unknown>> {
+  if (!input.shareWithFounder || !input.founderCompanyId) return { Audience: AUDIENCE.internal, Founder_Company: null, Founder_Contact: null };
+  const company = await zohoGetById('Founder_Companies', input.founderCompanyId, 'Contact');
+  const contactId = lookup(company?.['Contact'], 'id');
+  if (!contactId) throw new NoFounderContactError();
+  return { Audience: AUDIENCE.sharedWithFounder, Founder_Company: { id: input.founderCompanyId }, Founder_Contact: { id: contactId } };
+}
+
+/** The chosen company's founder profile has no Contact, so a shared item could never reach the founder. */
+export class NoFounderContactError extends Error {
+  constructor() { super('NO_FOUNDER_CONTACT'); this.name = 'NoFounderContactError'; }
 }
 
 /** Keys compared for the history tab, with the payload key they come from. */
@@ -311,6 +388,7 @@ const TRACKED: Array<[keyof TaskInput, string]> = [
   ['endDate', 'endDate'], ['endTime', 'endTime'], ['location', 'location'], ['meetingLink', 'meetingLink'],
   ['reminderMinutes', 'reminderMinutes'], ['repeats', 'repeats'], ['repeatEvery', 'repeatEvery'],
   ['repeatOn', 'repeatOn'], ['repeatUntil', 'repeatUntil'], ['attendees', 'attendees'],
+  ['shareWithFounder', 'shareWithFounder'], ['shareWithInvestors', 'shareWithInvestors'], ['founderAssignee', 'founderAssignee'],
 ];
 
 function completionFields(status: string, prev: string, actor: Actor, now: Date): Record<string, unknown> {
@@ -327,8 +405,17 @@ export async function createTask(input: TaskInput, ctx: WriteContext, assigneeNa
   if (input.assignedId) history.push(historyEntry(ctx.actor, 'assigned', assigneeName, now));
   const payload = toPayload(input);
   payload['Task_History'] = stringifyHistory(history);
+  payload['Author_Name'] = ctx.actor.name; payload['Author_Email'] = ctx.actor.email;
   Object.assign(payload, completionFields(input.status, '', ctx.actor, now));
-  return zohoCreate(TASK_MODULE, payload);
+  if (isFounder()) {
+    if (!ctx.founder) throw new TaskPermissionError();
+    payload['Founder_Company'] = { id: ctx.founder.companyId };
+    if (ctx.founder.contactId) payload['Founder_Contact'] = { id: ctx.founder.contactId };
+    for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
+  } else {
+    Object.assign(payload, await sharingFields(input));
+  }
+  return api.create(payload);
 }
 
 /**
@@ -350,7 +437,11 @@ export async function updateTask(id: string, input: TaskInput, ctx: WriteContext
   const payload = toPayload(input);
   payload['Task_History'] = stringifyHistory(history);
   Object.assign(payload, completionFields(input.status, fresh.status, ctx.actor, now));
-  await zohoUpdate(TASK_MODULE, id, payload);
+  if (!isFounder()) {
+    if (isFounderAuthored(fresh)) throw new TaskPermissionError();
+    Object.assign(payload, await sharingFields(input));
+  }
+  await api.update(id, payload);
   return fetchOne(id);
 }
 
@@ -359,7 +450,7 @@ export async function setTaskStatus(id: string, status: string, ctx: WriteContex
   const fresh = await guard(id, ctx, 'progress');
   if (fresh.status === status) return fresh;
   const history = [...fresh.history, historyEntry(ctx.actor, 'status', `${fresh.status} → ${status}`, now)];
-  await zohoUpdate(TASK_MODULE, id, {
+  await api.update(id, {
     Status: status, Task_History: stringifyHistory(history), ...completionFields(status, fresh.status, ctx.actor, now),
   });
   return fetchOne(id);
@@ -375,7 +466,7 @@ export async function markOccurrence(id: string, key: string, status: Occurrence
   if (status) log.push({ date: key, status, by: ctx.actor.name || ctx.actor.email, at: now.toISOString() });
   log.sort((a, b) => a.date.localeCompare(b.date));
   const history = [...fresh.history, historyEntry(ctx.actor, status ? `occurrence_${status}` : 'occurrence_reopened', key, now)];
-  await zohoUpdate(TASK_MODULE, id, { Occurrence_Log: stringifyGuarded(log), Task_History: stringifyHistory(history) });
+  await api.update(id, { Occurrence_Log: stringifyGuarded(log), Task_History: stringifyHistory(history) });
   return fetchOne(id);
 }
 
@@ -400,14 +491,14 @@ export async function saveChecklist(id: string, items: ChecklistItem[], ctx: Wri
   });
   const done = stamped.filter(i => i.done).length;
   const history = [...fresh.history, historyEntry(ctx.actor, 'checklist', `${done}/${stamped.length}`, now)];
-  await zohoUpdate(TASK_MODULE, id, { Checklist: stamped.length ? stringifyGuarded(stamped) : null, Task_History: stringifyHistory(history) });
+  await api.update(id, { Checklist: stamped.length ? stringifyGuarded(stamped) : null, Task_History: stringifyHistory(history) });
   return fetchOne(id);
 }
 
 export async function addComment(id: string, text: string, ctx: WriteContext, now = new Date()): Promise<TaskItem> {
   const fresh = await guard(id, ctx, 'comment');
   const comment: TaskComment = { id: newId(), by: ctx.actor.name, byEmail: ctx.actor.email, at: now.toISOString(), text: text.trim() };
-  await zohoUpdate(TASK_MODULE, id, { Task_Comments: stringifyGuarded([...fresh.comments, comment]) });
+  await api.update(id, { Task_Comments: stringifyGuarded([...fresh.comments, comment]) });
   return fetchOne(id);
 }
 
@@ -438,12 +529,12 @@ export async function rescheduleTask(id: string, toDay: string, ctx: WriteContex
   }
   if (from === toDay) return fresh;
   payload['Task_History'] = stringifyHistory([...fresh.history, historyEntry(ctx.actor, 'rescheduled', `${from || '—'} → ${toDay}`, now)]);
-  await zohoUpdate(TASK_MODULE, id, payload);
+  await api.update(id, payload);
   return fetchOne(id);
 }
 
 /** Moves the record to Zoho's recycle bin (recoverable there). Owner/admin only. */
 export async function deleteTask(id: string, ctx: WriteContext): Promise<void> {
   await guard(id, ctx, 'delete');
-  await zohoDelete(TASK_MODULE, id);
+  await api.del(id);
 }

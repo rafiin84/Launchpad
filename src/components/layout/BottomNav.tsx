@@ -49,6 +49,7 @@ export function BottomNav() {
     { label: t.nav.fundraising, path: '/fundraising', icon: HandCoins, desc: '' },
     { label: t.nav.investorRelations, path: '/investor-relations', icon: Handshake, desc: '' },
     { label: t.nav.milestonesNav, path: '/milestones', icon: Flag, desc: '' },
+    { label: t.nav.tasksCalendar, path: '/tasks', icon: CalendarCheck, desc: '' },
     { label: t.nav.documents,      path: '/documents',      icon: FileText, desc: '' },
     { label: t.nav.notifications,  path: '/notifications',  icon: Inbox,    desc: '' },
     { label: t.nav.profile,        path: '/profile',        icon: User,     desc: '' },

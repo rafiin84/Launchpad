@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, AlertTriangle, CalendarCheck, CalendarDays, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight,
   Clock, Download, List, Lock, Plus, RefreshCw, Search, Users, X,
@@ -13,14 +13,16 @@ import { Input, Select } from '../components/ui/Input';
 import { cn } from '../lib/cn';
 import {
   COMPLETED, ITEM_TYPES, PRIORITIES, STATUSES, TaskFieldFullError, addDays, dateKey, isClosed, isRecurring,
-  startOfDay, startOfWeek, taskPermissions, type ChecklistItem, type ModuleAccess, type OccurrenceMark, type Viewer,
+  AUDIENCE, isFounderAuthored, startOfDay, startOfWeek, taskPermissions, type ChecklistItem, type ModuleAccess, type OccurrenceMark, type Viewer,
 } from '../lib/tasksCalendar';
 import {
   LINK_KINDS, addComment, createTask, deleteTask, emptyTaskInput, fetchTask, fetchTaskAccess, fetchTasks, inputFromTask,
-  isTaskPermissionError, markOccurrence, rescheduleTask, saveChecklist, setTaskStatus, updateTask,
+  NoFounderContactError, isTaskPermissionError, markOccurrence, rescheduleTask, saveChecklist, setTaskStatus, updateTask,
   type LinkKind, type TaskInput, type TaskItem, type WriteContext,
 } from '../services/crmTasksCalendar';
-import { fetchCrmUserDirectory, type CrmUserLite } from '../services/zohoApi';
+import { fetchCrmUserDirectory, portalGetById, zohoList, type CrmUserLite } from '../services/zohoApi';
+import { findCompanyRecordIdForEmail } from '../services/founderCompanyLookup';
+import { fetchFounderDeadlines } from '../services/founderDeadlines';
 import { getApplications } from '../services/investmentApplications';
 import { fetchCRMPortfolio } from '../services/crmPortfolio';
 import { fetchPipelineDeals } from '../services/crmDealPipeline';
@@ -51,7 +53,10 @@ function TasksCalendarPage() {
   const { t: all, language } = useLanguage();
   const t = all.tasks;
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
-  const { currentUser, isReviewer, isCrmAdmin, viewerRole } = useAuth();
+  const { currentUser, isReviewer, isCrmAdmin, viewerRole, isFounder, zohoEmail, portalSession } = useAuth();
+  const navigate = useNavigate();
+  // A founder's identity is their portal login email (see CLAUDE.md "Portal restrictions").
+  const myEmail = isFounder ? (zohoEmail || portalSession?.email || currentUser.email || '') : currentUser.email;
   const { setPageTitle } = usePageTitle();
   const alerts = useTaskAlerts();
   const [params, setParams] = useSearchParams();
@@ -92,8 +97,28 @@ function TasksCalendarPage() {
   const [linksLoading, setLinksLoading] = useState(false);
   const [linksLoaded, setLinksLoaded] = useState(false);
 
-  const viewer: Viewer = useMemo(() => ({ email: currentUser.email, isAdmin: isCrmAdmin, isReviewer }), [currentUser.email, isCrmAdmin, isReviewer]);
-  const ctx: WriteContext = { actor: { name: currentUser.name, email: currentUser.email }, viewer, access };
+  const viewer: Viewer = useMemo(() => ({ email: myEmail, isAdmin: !isFounder && isCrmAdmin, isReviewer, isFounder }), [myEmail, isCrmAdmin, isReviewer, isFounder]);
+
+  // Founders: their company record and own Contact (the portal link), plus read-only deadlines from their other modules.
+  const [founderLink, setFounderLink] = useState<{ companyId: string; contactId: string } | null>(null);
+  const [deadlines, setDeadlines] = useState<TaskItem[]>([]);
+  useEffect(() => {
+    if (!isFounder || !myEmail) return;
+    let live = true;
+    void (async () => {
+      const companyId = await findCompanyRecordIdForEmail(myEmail);
+      if (!companyId || !live) return;
+      const rec = await portalGetById('Founder_Companies', companyId, 'Contact').catch(() => null);
+      const contact = rec?.['Contact'];
+      const contactId = contact && typeof contact === 'object' ? String((contact as Record<string, unknown>).id ?? '') : '';
+      if (live) setFounderLink({ companyId, contactId });
+      const extra = await fetchFounderDeadlines(companyId, { request: t.dlRequest, milestone: t.dlMilestone, roundClose: t.dlRoundClose, financeDue: t.dlFinance }, locale, dateKey(new Date())).catch(() => []);
+      if (live) setDeadlines(extra);
+    })();
+    return () => { live = false; };
+  }, [isFounder, myEmail, t.dlRequest, t.dlMilestone, t.dlRoundClose, t.dlFinance, locale]);
+
+  const ctx: WriteContext = { actor: { name: currentUser.name, email: myEmail }, viewer, access, founder: founderLink ?? undefined };
   const canCreate = access.canCreate !== false;
   const selectedId = params.get('item');
 
@@ -103,7 +128,7 @@ function TasksCalendarPage() {
   const load = useCallback(async (): Promise<CrmUserLite[]> => {
     setLoading(true); setError('');
     try {
-      const [list, acc, us] = await Promise.all([fetchTasks(), fetchTaskAccess(), fetchCrmUserDirectory().catch(() => [] as CrmUserLite[])]);
+      const [list, acc, us] = await Promise.all([fetchTasks(), fetchTaskAccess(), isFounder ? Promise.resolve([] as CrmUserLite[]) : fetchCrmUserDirectory().catch(() => [] as CrmUserLite[])]);
       const sorted = [...us].sort((a, b) => a.full_name.localeCompare(b.full_name));
       setTasks(list); setAccess(acc); setUsers(sorted);
       return sorted;
@@ -113,12 +138,12 @@ function TasksCalendarPage() {
     } finally {
       setLoading(false);
     }
-  }, [t.loadFailed]);
+  }, [t.loadFailed, isFounder]);
 
 
   // ?item= opens the drawer; fetch the full record for it.
   useEffect(() => {
-    if (!selectedId) return;
+    if (!selectedId || selectedId.startsWith('ext:')) return;
     let live = true;
     fetchTask(selectedId)
       .then(item => { if (live) setDetail({ id: selectedId, item, failed: false }); })
@@ -130,15 +155,17 @@ function TasksCalendarPage() {
 
   const loadLinks = useCallback(async () => {
     if (linksLoaded || linksLoading) return;
+    if (isFounder) { setLinksLoaded(true); return; }
     setLinksLoading(true);
     const safe = <T,>(p: Promise<T>) => p.catch(() => undefined);
-    const [apps, companies, deals, investments, meetings, founders] = await Promise.all([
+    const [apps, companies, deals, investments, meetings, founders, founderCompanies] = await Promise.all([
       safe(getApplications(true, undefined, viewerRole)),
       isReviewer ? undefined : safe(fetchCRMPortfolio()),
       isReviewer ? undefined : safe(fetchPipelineDeals()),
       isReviewer ? undefined : safe(fetchInvestments()),
       isReviewer ? undefined : safe(fetchMeetings()),
       safe(fetchCRMFounders()),
+      isReviewer ? undefined : safe(zohoList('Founder_Companies', { per_page: '200', fields: 'Name,Contact' })),
     ]);
     const by = (a: { label: string }, b: { label: string }) => a.label.localeCompare(b.label);
     const c: LinkChoices = {};
@@ -148,8 +175,10 @@ function TasksCalendarPage() {
     if (investments) c.investment = investments.map(x => ({ id: x.id, label: [x.reference, x.companyName].filter(Boolean).join(' · ') || x.id })).sort(by);
     if (meetings) c.icMeeting = meetings.map(x => ({ id: x.id, label: [x.title, x.date].filter(Boolean).join(' · ') || x.id })).sort(by);
     if (founders) c.founder = founders.map(x => ({ id: x.id, label: `${x.firstName} ${x.lastName}`.trim() || x.email || x.id })).sort(by);
+    // Companies a shared item can be sent to: only founder profiles linked to a founder Contact can receive it.
+    if (founderCompanies) c.shareCompanies = founderCompanies.filter(x => x['Contact']).map(x => ({ id: x.id, label: String(x['Name'] ?? x.id) })).sort(by);
     setLinkChoices(c); setLinksLoaded(true); setLinksLoading(false);
-  }, [linksLoaded, linksLoading, isReviewer, viewerRole]);
+  }, [linksLoaded, linksLoading, isReviewer, viewerRole, isFounder]);
 
   function openAdd(defaults: Partial<TaskInput> = {}, userList = users) {
     setFormError('');
@@ -176,10 +205,14 @@ function TasksCalendarPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
   useEffect(() => { void load().then(openFromUrl); }, []);
 
-  const views: TaskView[] = useMemo(() => tasks.map(x => toView(x, viewer, access, now)).filter(v => v.perms.view), [tasks, viewer, access, now]);
+  const views: TaskView[] = useMemo(() => [...tasks, ...deadlines].map(x => toView(x, viewer, access, now)).filter(v => v.perms.view), [tasks, deadlines, viewer, access, now]);
 
-  const scoped = useMemo(() => views.filter(v =>
-    scope === 'all' || (scope === 'mine' ? isMine(v.task, viewer.email) : isDelegated(v.task, viewer.email))), [views, scope, viewer.email]);
+  // Founders: "mine" = their own items and their modules' deadlines; the middle tab = items investors shared with them.
+  const scoped = useMemo(() => views.filter(v => {
+    if (scope === 'all') return true;
+    if (isFounder) return scope === 'mine' ? isFounderAuthored(v.task) || v.task.audience === AUDIENCE.external : v.task.audience === AUDIENCE.sharedWithFounder;
+    return scope === 'mine' ? isMine(v.task, viewer.email) : isDelegated(v.task, viewer.email);
+  }), [views, scope, viewer.email, isFounder]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -193,7 +226,7 @@ function TasksCalendarPage() {
       // Closed items stay out of the calendar and list unless asked for (or the status filter picks one).
       if (!showDone && !status && isClosed(x) && mode === 'list') return false;
       if (!showDone && !status && x.status === 'Cancelled') return false;
-      if (q && ![x.subject, x.description, x.location, x.assignedName, x.ownerName, ...LINK_KINDS.map(k => x.links[k]?.name ?? '')]
+      if (q && ![x.subject, x.description, x.location, x.assignedName, x.founderAssignee, x.ownerName, ...LINK_KINDS.map(k => x.links[k]?.name ?? '')]
         .some(s => s.toLowerCase().includes(q))) return false;
       return true;
     });
@@ -224,11 +257,17 @@ function TasksCalendarPage() {
 
   function changeMode(m: ViewMode) { setMode(m); savePref(VIEW_KEY, m); }
   function changeScope(s: Scope) { setScope(s); savePref(SCOPE_KEY, s); }
-  const open = (id: string) => { setDrawerNotice(null); const next = new URLSearchParams(params); next.set('item', id); setParams(next); };
+  const open = (id: string) => {
+    // A deadline from another module opens that module's page.
+    const external = deadlines.find(d => d.id === id);
+    if (external?.externalPath) { navigate(external.externalPath); return; }
+    setDrawerNotice(null); const next = new URLSearchParams(params); next.set('item', id); setParams(next);
+  };
   const close = () => { const next = new URLSearchParams(params); next.delete('item'); setParams(next); };
 
   const errorText = (err: unknown): string =>
     err instanceof TaskFieldFullError ? t.fieldFull
+      : err instanceof NoFounderContactError ? t.noFounderContact
       : isTaskPermissionError(err) ? t.noPermission
         : err instanceof Error && err.message === 'RECURRING' ? t.recurringDrag
           : err instanceof Error && err.message ? err.message : t.actionFailed;
@@ -261,7 +300,7 @@ function TasksCalendarPage() {
   async function save(input: TaskInput) {
     if (!form) return;
     setSaving(true); setFormError('');
-    const assigneeName = users.find(u => u.id === input.assignedId)?.full_name ?? '';
+    const assigneeName = isFounder ? input.founderAssignee : users.find(u => u.id === input.assignedId)?.full_name ?? '';
     try {
       if (form.mode === 'add') {
         const id = await createTask(input, ctx, assigneeName);
@@ -285,6 +324,7 @@ function TasksCalendarPage() {
   }
 
   async function toggleComplete(v: TaskView) {
+    if (!v.perms.progress) return;
     const next = v.task.status === COMPLETED ? 'Not Started' : COMPLETED;
     try {
       applyUpdated(await setTaskStatus(v.task.id, next, ctx));
@@ -364,7 +404,7 @@ function TasksCalendarPage() {
           ))}
         </div>
         <div className="inline-flex bg-gray-100 rounded-xl p-1" role="group" aria-label={t.scopeLabel}>
-          {([['mine', t.scopeMine], ['delegated', t.scopeDelegated], ['all', t.scopeAll]] as const).map(([s, text]) => (
+          {(isFounder ? [['mine', t.scopeMineFounder], ['delegated', t.scopeShared], ['all', t.scopeAll]] as const : [['mine', t.scopeMine], ['delegated', t.scopeDelegated], ['all', t.scopeAll]] as const).map(([s, text]) => (
             <button key={s} onClick={() => changeScope(s)} aria-pressed={scope === s}
               className={cn('px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
                 scope === s ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
@@ -384,6 +424,9 @@ function TasksCalendarPage() {
         </div>
       </div>
 
+      {isFounder && !loading && !error && (
+        <p className="flex items-start gap-2 text-xs text-gray-500 mb-4"><Lock size={12} className="mt-0.5 shrink-0" />{t.founderPrivacyNote}</p>
+      )}
       {!loading && !error && access.canEdit === false && (
         <p role="status" className="flex items-center gap-2 text-xs text-gray-500 mb-4"><Lock size={12} /> {t.readOnlyNote}</p>
       )}
@@ -443,15 +486,15 @@ function TasksCalendarPage() {
             <div className="flex-1 xl:max-w-xs">
               <Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} icon={<Search size={15} />} />
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 xl:w-[36rem]">
+            <div className={cn('grid grid-cols-2 gap-2', isFounder ? 'sm:grid-cols-3 xl:w-[27rem]' : 'sm:grid-cols-4 xl:w-[36rem]')}>
               <Select value={type} onChange={e => setType(e.target.value)} aria-label={t.fType}
                 options={[{ value: '', label: t.allTypes }, ...ITEM_TYPES.map(v => ({ value: v, label: label(t.types, v) }))]} />
               <Select value={status} onChange={e => setStatus(e.target.value)} aria-label={t.fStatus}
                 options={[{ value: '', label: t.allStatuses }, ...STATUSES.map(v => ({ value: v, label: label(t.statuses, v) }))]} />
               <Select value={priority} onChange={e => setPriority(e.target.value)} aria-label={t.fPriority}
                 options={[{ value: '', label: t.allPriorities }, ...PRIORITIES.map(v => ({ value: v, label: label(t.priorities, v) }))]} />
-              <Select value={assignee} onChange={e => setAssignee(e.target.value)} aria-label={t.fAssignee}
-                options={[{ value: '', label: t.allAssignees }, { value: '__none', label: t.fUnassigned }, ...users.map(u => ({ value: u.id, label: u.full_name }))]} />
+              {!isFounder && <Select value={assignee} onChange={e => setAssignee(e.target.value)} aria-label={t.fAssignee}
+                options={[{ value: '', label: t.allAssignees }, { value: '__none', label: t.fUnassigned }, ...users.map(u => ({ value: u.id, label: u.full_name }))]} />}
             </div>
             <div className="flex items-center gap-3 xl:ml-2">
               <label className="inline-flex items-center gap-2 text-xs text-gray-600 whitespace-nowrap">
@@ -480,7 +523,7 @@ function TasksCalendarPage() {
             </div>
           )}
 
-          {tasks.length === 0 ? (
+          {tasks.length === 0 && deadlines.length === 0 ? (
             <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl bg-white">
               <CalendarCheck size={28} className="text-gray-200 mx-auto mb-3" />
               <p className="text-sm font-medium text-gray-700 mb-1">{t.emptyTitle}</p>
@@ -509,7 +552,7 @@ function TasksCalendarPage() {
 
       {selectedView && (
         <TaskDrawer key={selectedView.task.id} view={selectedView} detailLoading={detailLoading} busy={busy}
-          notice={drawerNotice ?? (detail?.id === selectedId && detail.failed ? { ok: false, message: t.detailFailed } : null)} isReviewer={isReviewer} t={t} locale={locale}
+          notice={drawerNotice ?? (detail?.id === selectedId && detail.failed ? { ok: false, message: t.detailFailed } : null)} isReviewer={isReviewer} isFounder={isFounder} t={t} locale={locale}
           actions={{
             onClose: close,
             onEdit: () => { setFormError(''); setForm({ mode: 'edit', id: selectedView.task.id, initial: inputFromTask(selectedView.task) }); void loadLinks(); },
@@ -529,7 +572,7 @@ function TasksCalendarPage() {
       )}
 
       {form && (
-        <TaskFormModal mode={form.mode} initial={form.initial} users={users} linkChoices={linkChoices}
+        <TaskFormModal mode={form.mode} initial={form.initial} users={users} linkChoices={linkChoices} role={isFounder ? 'Founder' : 'Investor'}
           linksLoading={linksLoading} saving={saving} error={formError} t={t}
           onSave={input => void save(input)} onClose={() => { if (!saving) setForm(null); }} />
       )}
@@ -537,9 +580,10 @@ function TasksCalendarPage() {
   );
 }
 
-// CRM users only (investors and reviewers). Founders' portal tokens can't reach the module.
+// Investors, reviewers and founders. A founder reads and writes through their portal token and
+// only ever receives their own items and the ones investors shared with them (see crmTasksCalendar.ts).
 export default function TasksCalendar() {
-  const { isInvestor } = useAuth();
-  if (!isInvestor) return <Navigate to="/" replace />;
+  const { isInvestor, isFounder } = useAuth();
+  if (!isInvestor && !isFounder) return <Navigate to="/" replace />;
   return <TasksCalendarPage />;
 }

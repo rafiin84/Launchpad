@@ -385,13 +385,31 @@ export interface Viewer {
   /** Holds the CRM "Administrator" profile. */
   isAdmin: boolean;
   isReviewer: boolean;
+  /** A founder (Client Portal user) — see the founder rules in taskPermissions. */
+  isFounder?: boolean;
 }
+
+/**
+ * Who an item belongs to (the `Audience` picklist):
+ *  - Internal: the investor team's own item — never reaches a founder.
+ *  - Shared with Founder: an investor item put in one founder's calendar.
+ *  - Founder Only: the founder's own item — never shown on investor screens.
+ *  - Shared by Founder: the founder's own item they chose to show the investor team.
+ * Empty (items saved before founders had the module) = Internal.
+ */
+export const AUDIENCE = { internal: 'Internal', sharedWithFounder: 'Shared with Founder', founderOnly: 'Founder Only', sharedByFounder: 'Shared by Founder', external: 'External' } as const;
+export const isFounderAuthored = (t: { audience?: string }) => t.audience === AUDIENCE.founderOnly || t.audience === AUDIENCE.sharedByFounder;
+/** What a founder may ever receive. Internal items never qualify, whatever CRM returns. */
+export const founderMaySee = (t: { audience?: string }) => isFounderAuthored(t) || t.audience === AUDIENCE.sharedWithFounder || t.audience === AUDIENCE.external;
+/** What investor screens may show: everything except a founder's private items. */
+export const investorMaySee = (t: { audience?: string }) => t.audience !== AUDIENCE.founderOnly && t.audience !== AUDIENCE.external;
 
 export interface TaskPeople {
   ownerEmail: string;
   createdByEmail: string;
   assignedEmail: string;
   attendees: Person[];
+  audience?: string;
 }
 
 export interface ModuleAccess { canCreate: boolean | null; canEdit: boolean | null; canDelete: boolean | null }
@@ -440,10 +458,22 @@ export function rolesFor(task: TaskPeople, viewer: Viewer): TaskRole[] {
  * (set it to Private so users only receive records they own or are shared).
  */
 export function taskPermissions(task: TaskPeople, viewer: Viewer, access: ModuleAccess): TaskPermissions {
+  const none: TaskPermissions = { roles: [], view: false, edit: false, progress: false, comment: false, reassign: false, delete: false };
+  const canEdit = access.canEdit !== false;
+  // Read-only deadlines pulled from the founder's other modules.
+  if (task.audience === AUDIENCE.external) return { ...none, view: !!viewer.isFounder };
+  if (viewer.isFounder) {
+    if (!founderMaySee(task)) return none;
+    // The founder's own items: everything. Items an investor shared: progress and comment only.
+    if (isFounderAuthored(task)) return { roles: ['owner'], view: true, edit: canEdit, progress: canEdit, comment: canEdit, reassign: canEdit, delete: access.canDelete !== false };
+    return { roles: ['assignee'], view: true, edit: false, progress: canEdit, comment: canEdit, reassign: false, delete: false };
+  }
+  if (!investorMaySee(task)) return none;
+  // A founder's item shared with the investor team: investors read and comment, never edit it.
+  if (task.audience === AUDIENCE.sharedByFounder) return { ...none, view: !viewer.isReviewer, comment: canEdit && !viewer.isReviewer };
   const roles = rolesFor(task, viewer);
   const has = (r: TaskRole) => roles.includes(r);
   const full = has('owner') || has('admin');
-  const canEdit = access.canEdit !== false;
   return {
     roles,
     view: !viewer.isReviewer || roles.length > 0,
