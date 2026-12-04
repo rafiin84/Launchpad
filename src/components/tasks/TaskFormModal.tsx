@@ -4,7 +4,7 @@ import { Input, Select, Textarea } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { ModalFrame } from '../portfolio/portfolioUi';
 import { cn } from '../../lib/cn';
-import { ITEM_TYPES, PRIORITIES, REMINDER_CHOICES, REPEATS, STATUSES, TIMED_TYPES, parseTime, type Person } from '../../lib/tasksCalendar';
+import { ASSIGNEE, ITEM_TYPES, PRIORITIES, REMINDER_CHOICES, REPEATS, STATUSES, TIMED_TYPES, parseTime, type Person } from '../../lib/tasksCalendar';
 import { LINK_KINDS, type LinkKind, type TaskInput } from '../../services/crmTasksCalendar';
 import type { CrmUserLite } from '../../services/zohoApi';
 import { label, reminderLabel, typeStyle, type TaskText } from './taskFormat';
@@ -20,8 +20,10 @@ type Errors = Partial<Record<keyof TaskInput, string>>;
 const WEEK_ORDER = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 
 export default function TaskFormModal({
-  mode, initial, users, linkChoices, linksLoading, saving, error, t, onSave, onClose, role = 'Investor',
+  mode, initial, users, linkChoices, linksLoading, saving, error, t, onSave, onClose, role = 'Investor', investorContacts = [],
 }: {
+  /** Founder: the investor team shown on Investor Relations — people a founder can assign to. */
+  investorContacts?: Array<{ name: string; email: string; title: string }>;
   mode: 'add' | 'edit';
   /** Founder: no CRM-user assignee or investor links; a text assignee and "share with investors" instead. */
   role?: 'Investor' | 'Founder';
@@ -52,7 +54,33 @@ export default function TaskFormModal({
   const userOptions = useMemo(() => [
     { value: '', label: t.fUnassigned },
     ...users.map(u => ({ value: u.id, label: u.full_name })),
-  ], [users, t.fUnassigned]);
+    ...(linkChoices.shareCompanies ? [{ value: '__founder', label: t.fAssignFounder }] : []),
+  ], [users, t.fUnassigned, t.fAssignFounder, linkChoices.shareCompanies]);
+
+  // Founder: their own team (a typed name) or someone on the investor team (by email).
+  const founderOptions = useMemo(() => [
+    { value: '', label: t.fUnassigned },
+    { value: '__team', label: t.fAssignMyTeam },
+    ...investorContacts.filter(c => c.email).map(c => ({ value: `inv:${c.email}`, label: `${c.name}${c.title ? ` · ${c.title}` : ''} — ${t.fInvestorTeam}` })),
+  ], [investorContacts, t.fUnassigned, t.fAssignMyTeam, t.fInvestorTeam]);
+  const founderChoice = form.assigneeKind === ASSIGNEE.investorContact && form.assigneeEmail ? `inv:${form.assigneeEmail}`
+    : form.assigneeKind === ASSIGNEE.founderTeam || (!form.assigneeKind && form.founderAssignee) ? '__team' : '';
+  function pickFounderAssignee(v: string) {
+    if (v.startsWith('inv:')) {
+      const c = investorContacts.find(x => `inv:${x.email}` === v);
+      setForm(prev => ({ ...prev, assigneeKind: ASSIGNEE.investorContact, assigneeEmail: c?.email ?? '', founderAssignee: c?.name ?? '' }));
+    } else if (v === '__team') {
+      setForm(prev => ({ ...prev, assigneeKind: ASSIGNEE.founderTeam, assigneeEmail: '', founderAssignee: prev.assigneeKind === ASSIGNEE.investorContact ? '' : prev.founderAssignee }));
+    } else {
+      setForm(prev => ({ ...prev, assigneeKind: '', assigneeEmail: '', founderAssignee: '' }));
+    }
+  }
+  function pickInvestorAssignee(v: string) {
+    if (v === '__founder') setForm(prev => ({ ...prev, assignedId: '', assigneeKind: ASSIGNEE.founder, shareWithFounder: true }));
+    else setForm(prev => ({ ...prev, assignedId: v, assigneeKind: v ? ASSIGNEE.crmUser : '' }));
+  }
+  const toFounder = form.assigneeKind === ASSIGNEE.founder;
+  const toInvestor = form.assigneeKind === ASSIGNEE.investorContact;
 
   function pickType(type: string) {
     setForm(prev => {
@@ -88,7 +116,8 @@ export default function TaskFormModal({
     e.preventDefault();
     const next: Errors = {};
     if (!form.subject.trim()) next.subject = t.errRequired;
-    if (role === 'Investor' && form.shareWithFounder && !form.founderCompanyId) next.founderCompanyId = t.errRequired;
+    if (role === 'Investor' && (form.shareWithFounder || form.assigneeKind === ASSIGNEE.founder) && !form.founderCompanyId) next.founderCompanyId = t.errRequired;
+    if (role === 'Founder' && founderChoice === '__team' && !form.founderAssignee.trim()) next.founderAssignee = t.errRequired;
     if (timed) {
       if (!form.startDate) next.startDate = t.errRequired;
       if (!parseTime(form.startTime)) next.startTime = t.errTime;
@@ -208,26 +237,32 @@ export default function TaskFormModal({
         <Select label={t.fPriority} value={form.priority} onChange={set('priority')} options={opts(PRIORITIES, t.priorities)} />
         <Select label={t.fStatus} value={form.status} onChange={set('status')} options={opts(STATUSES, t.statuses)} />
         {role === 'Founder' ? (
-          <div className="col-span-full"><Input label={t.fFounderAssignee} placeholder={t.fFounderAssigneePh} value={form.founderAssignee} onChange={set('founderAssignee')} maxLength={150} /></div>
+          <div className="col-span-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <Select label={t.fAssignee} value={founderChoice} onChange={e => pickFounderAssignee(e.target.value)} options={founderOptions} />
+              <p className="mt-1 text-xs text-gray-400">{investorContacts.length ? t.fAssignFounderHelp : t.fNoInvestorTeam}</p>
+            </div>
+            {founderChoice === '__team' && <Input label={t.fFounderAssignee} placeholder={t.fFounderAssigneePh} value={form.founderAssignee} onChange={set('founderAssignee')} maxLength={150} error={errors.founderAssignee} />}
+          </div>
         ) : (
           <div className="col-span-full">
-            <Select label={t.fAssignee} value={form.assignedId} onChange={set('assignedId')} options={userOptions} />
-            <p className="mt-1 text-xs text-gray-400">{t.fAssigneeHelp}</p>
+            <Select label={t.fAssignee} value={toFounder ? '__founder' : form.assignedId} onChange={e => pickInvestorAssignee(e.target.value)} options={userOptions} />
+            <p className="mt-1 text-xs text-gray-400">{toFounder ? t.fAssignFounderNote : t.fAssigneeHelp}</p>
           </div>
         )}
 
         {role === 'Founder' ? (
           <label className="col-span-full flex items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50/60 px-3 py-2.5 cursor-pointer">
-            <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithInvestors} onChange={e => update('shareWithInvestors', e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithInvestors || toInvestor} disabled={toInvestor} onChange={e => update('shareWithInvestors', e.target.checked)} />
             <span><span className="block text-sm font-medium text-gray-800">{t.fShareWithInvestors}</span><span className="block text-xs text-gray-500">{t.fShareInvestorsHelp}</span></span>
           </label>
         ) : linkChoices.shareCompanies && (
           <div className="col-span-full rounded-xl border border-indigo-100 bg-indigo-50/40 px-3 py-2.5 space-y-2">
             <label className="flex items-start gap-2.5 cursor-pointer">
-              <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithFounder} onChange={e => update('shareWithFounder', e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithFounder || toFounder} disabled={toFounder} onChange={e => update('shareWithFounder', e.target.checked)} />
               <span><span className="block text-sm font-medium text-gray-800">{t.fShareWithFounder}</span><span className="block text-xs text-gray-500">{t.fShareHelp}</span></span>
             </label>
-            {form.shareWithFounder && (
+            {(form.shareWithFounder || toFounder) && (
               <Select label={t.fShareCompany} value={form.founderCompanyId} onChange={set('founderCompanyId')} error={errors.founderCompanyId}
                 options={[{ value: '', label: '—' }, ...linkChoices.shareCompanies.map(c => ({ value: c.id, label: c.label }))]} />
             )}

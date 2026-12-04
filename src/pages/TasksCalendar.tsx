@@ -23,6 +23,7 @@ import {
 import { fetchCrmUserDirectory, portalGetById, zohoList, type CrmUserLite } from '../services/zohoApi';
 import { findCompanyRecordIdForEmail } from '../services/founderCompanyLookup';
 import { fetchFounderDeadlines } from '../services/founderDeadlines';
+import { fetchTeam } from '../services/crmInvestorRelations';
 import { getApplications } from '../services/investmentApplications';
 import { fetchCRMPortfolio } from '../services/crmPortfolio';
 import { fetchPipelineDeals } from '../services/crmDealPipeline';
@@ -102,6 +103,8 @@ function TasksCalendarPage() {
   // Founders: their company record and own Contact (the portal link), plus read-only deadlines from their other modules.
   const [founderLink, setFounderLink] = useState<{ companyId: string; contactId: string } | null>(null);
   const [deadlines, setDeadlines] = useState<TaskItem[]>([]);
+  /** The investor team the founder may assign items to (from Investor Relations). */
+  const [investorContacts, setInvestorContacts] = useState<Array<{ name: string; email: string; title: string }>>([]);
   useEffect(() => {
     if (!isFounder || !myEmail) return;
     let live = true;
@@ -112,6 +115,7 @@ function TasksCalendarPage() {
       const contact = rec?.['Contact'];
       const contactId = contact && typeof contact === 'object' ? String((contact as Record<string, unknown>).id ?? '') : '';
       if (live) setFounderLink({ companyId, contactId });
+      void fetchTeam(companyId).then(team => { if (live) setInvestorContacts(team.map(c => ({ name: c.name, email: c.email, title: c.title }))); }).catch(() => undefined);
       const extra = await fetchFounderDeadlines(companyId, { request: t.dlRequest, milestone: t.dlMilestone, roundClose: t.dlRoundClose, financeDue: t.dlFinance }, locale, dateKey(new Date())).catch(() => []);
       if (live) setDeadlines(extra);
     })();
@@ -572,7 +576,7 @@ function TasksCalendarPage() {
       )}
 
       {form && (
-        <TaskFormModal mode={form.mode} initial={form.initial} users={users} linkChoices={linkChoices} role={isFounder ? 'Founder' : 'Investor'}
+        <TaskFormModal mode={form.mode} initial={form.initial} users={users} linkChoices={linkChoices} role={isFounder ? 'Founder' : 'Investor'} investorContacts={investorContacts}
           linksLoading={linksLoading} saving={saving} error={formError} t={t}
           onSave={input => void save(input)} onClose={() => { if (!saving) setForm(null); }} />
       )}

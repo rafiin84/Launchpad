@@ -23,8 +23,9 @@ import {
   ZohoApiError, type ZohoRecord, type CrmUserLite,
 } from './zohoApi';
 import { loadRole } from './oauth';
+import { addNotification } from './notifications';
 import {
-  AUDIENCE, COMPLETED, TaskPermissionError, founderMaySee, investorMaySee, isFounderAuthored, describeChanges, historyEntry, isTimed, parseChecklist, parseComments,
+  ASSIGNEE, AUDIENCE, COMPLETED, TaskPermissionError, founderMaySee, investorMaySee, isFounderAuthored, describeChanges, historyEntry, isTimed, parseChecklist, parseComments,
   parseDateKey, parseHistory, parseOccurrenceLog, parsePeople, parseTime, newId, stringifyGuarded,
   stringifyHistory, taskPermissions,
   type Actor, type ChecklistItem, type HistoryEntry, type ModuleAccess, type OccurrenceMark, type Person,
@@ -79,6 +80,8 @@ export interface TaskItem extends TaskCore {
   founderAssignee: string;
   founderCompanyId: string;
   founderCompanyName: string;
+  /** Who it is assigned to — see ASSIGNEE. '' = unassigned (or an older record). */
+  assigneeKind: string;
   /** Read-only deadlines from other founder modules: where the item opens. */
   externalPath?: string;
 }
@@ -87,7 +90,7 @@ const LIST_FIELDS = [
   'Name', 'Item_Type', 'Status', 'Priority', 'Due_Date', 'Due_Time', 'Starts_At', 'Ends_At', 'Assigned_To', 'Owner',
   'Created_By', 'Location', 'Meeting_Link', 'Reminder_Minutes', 'Repeats', 'Repeat_Every', 'Repeat_On', 'Repeat_Until',
   'Completed_On', 'Completed_By', 'Attendees', 'Checklist', 'Occurrence_Log', ...Object.values(LINK_FIELDS),
-  'Founder_Company', 'Founder_Contact', 'Audience', 'Author_Name', 'Author_Email', 'Founder_Assignee',
+  'Founder_Company', 'Founder_Contact', 'Audience', 'Author_Name', 'Author_Email', 'Founder_Assignee', 'Assignee_Kind', 'Assignee_Email',
   'Created_Time', 'Modified_Time',
 ];
 /** A founder's portal profile never gets the investor-only link fields. */
@@ -127,6 +130,9 @@ export function toZohoDateTime(d: Date): string {
 
 function fromRecord(r: ZohoRecord, users: Map<string, CrmUserLite>): TaskItem {
   const assignedId = lookup(r['Assigned_To'], 'id');
+  const kind = str(r['Assignee_Kind']) || (assignedId ? ASSIGNEE.crmUser : str(r['Founder_Assignee']) ? ASSIGNEE.founderTeam : '');
+  // Assigned across sides: the person is a name + email on the record (no CRM-user lookup).
+  const crossSide = kind === ASSIGNEE.founder || kind === ASSIGNEE.investorContact;
   const links: Partial<Record<LinkKind, RecordLink>> = {};
   for (const k of LINK_KINDS) {
     const id = lookup(r[LINK_FIELDS[k]], 'id');
@@ -152,9 +158,9 @@ function fromRecord(r: ZohoRecord, users: Map<string, CrmUserLite>): TaskItem {
     location: str(r['Location']),
     meetingLink: str(r['Meeting_Link']),
     assignedId,
-    assignedName: lookup(r['Assigned_To'], 'name') || users.get(assignedId)?.full_name || '',
+    assignedName: crossSide ? str(r['Founder_Assignee']) : lookup(r['Assigned_To'], 'name') || users.get(assignedId)?.full_name || '',
     // A user-lookup value carries no email; the CRM user list supplies it.
-    assignedEmail: lookup(r['Assigned_To'], 'email') || users.get(assignedId)?.email || '',
+    assignedEmail: crossSide ? str(r['Assignee_Email']) : lookup(r['Assigned_To'], 'email') || users.get(assignedId)?.email || '',
     ownerId: lookup(r['Owner'], 'id'),
     ownerName: users.get(lookup(r['Owner'], 'id'))?.full_name || lookup(r['Owner'], 'name'),
     ownerEmail: lookup(r['Owner'], 'email') || users.get(lookup(r['Owner'], 'id'))?.email || '',
@@ -172,7 +178,8 @@ function fromRecord(r: ZohoRecord, users: Map<string, CrmUserLite>): TaskItem {
     audience: str(r['Audience']) || AUDIENCE.internal,
     authorName: str(r['Author_Name']),
     authorEmail: str(r['Author_Email']),
-    founderAssignee: str(r['Founder_Assignee']),
+    founderAssignee: kind === ASSIGNEE.founderTeam ? str(r['Founder_Assignee']) : '',
+    assigneeKind: kind,
     founderCompanyId: lookup(r['Founder_Company'], 'id'),
     founderCompanyName: lookup(r['Founder_Company'], 'name'),
   };
@@ -282,6 +289,14 @@ export interface TaskInput {
   /** Founder: show their own item to the investor team (otherwise it stays private). */
   shareWithInvestors: boolean;
   founderAssignee: string;
+  /**
+   * Who it is assigned to across sides (ASSIGNEE): investors pick a CRM user
+   * (`assignedId`) or "Founder" (the founder of `founderCompanyId`); founders
+   * pick a team member (`founderAssignee`, a name) or an investor-team contact
+   * (`assigneeEmail` + `founderAssignee` as the name).
+   */
+  assigneeKind: string;
+  assigneeEmail: string;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -293,7 +308,7 @@ export function emptyTaskInput(defaults: Partial<TaskInput> = {}): TaskInput {
     subject: '', type: 'Task', status: 'Not Started', priority: 'Medium', dueDate: '', dueTime: '',
     startDate: '', startTime: '', endDate: '', endTime: '', assignedId: '', description: '', location: '',
     meetingLink: '', reminderMinutes: '', repeats: 'None', repeatEvery: '1', repeatOn: [], repeatUntil: '',
-    attendees: [], links: {}, shareWithFounder: false, founderCompanyId: '', shareWithInvestors: false, founderAssignee: '', ...defaults,
+    attendees: [], links: {}, shareWithFounder: false, founderCompanyId: '', shareWithInvestors: false, founderAssignee: '', assigneeKind: '', assigneeEmail: '', ...defaults,
   };
 }
 
@@ -312,7 +327,9 @@ export function inputFromTask(t: TaskItem): TaskInput {
     repeatOn: t.repeatOn ? t.repeatOn.split(',').filter(Boolean) : [], repeatUntil: t.repeatUntil,
     attendees: t.attendees, links,
     shareWithFounder: t.audience === AUDIENCE.sharedWithFounder, founderCompanyId: t.founderCompanyId,
-    shareWithInvestors: t.audience === AUDIENCE.sharedByFounder, founderAssignee: t.founderAssignee,
+    shareWithInvestors: t.audience === AUDIENCE.sharedByFounder,
+    founderAssignee: t.assigneeKind === ASSIGNEE.investorContact ? t.assignedName : t.founderAssignee,
+    assigneeKind: t.assigneeKind, assigneeEmail: t.assigneeKind === ASSIGNEE.investorContact ? t.assignedEmail : '',
   };
 }
 
@@ -351,12 +368,21 @@ function toPayload(input: TaskInput): Record<string, unknown> {
     Attendees: input.attendees.length ? stringifyGuarded(input.attendees) : null,
   };
   if (isFounder()) {
-    // A founder's own item: no CRM-user assignee, no investor-module links; who does it is plain text.
+    // A founder's own item: no CRM-user lookup, no investor-module links. Assigned to one of their own
+    // team (a name) or to an investor-team contact — which shares it with the investor team.
     delete p.Assigned_To;
-    p.Founder_Assignee = input.founderAssignee.trim() || null;
-    p.Audience = input.shareWithInvestors ? AUDIENCE.sharedByFounder : AUDIENCE.founderOnly;
+    const toInvestor = input.assigneeKind === ASSIGNEE.investorContact && !!input.assigneeEmail.trim();
+    const name = input.founderAssignee.trim();
+    p.Assignee_Kind = toInvestor ? ASSIGNEE.investorContact : name ? ASSIGNEE.founderTeam : null;
+    p.Assignee_Email = toInvestor ? input.assigneeEmail.trim() : null;
+    p.Founder_Assignee = name || null;
+    p.Audience = input.shareWithInvestors || toInvestor ? AUDIENCE.sharedByFounder : AUDIENCE.founderOnly;
     return p;
   }
+  // Investor: a CRM user, or the founder of the company it is shared with (filled in by sharingFields).
+  p.Assignee_Kind = input.assigneeKind === ASSIGNEE.founder ? ASSIGNEE.founder : input.assignedId ? ASSIGNEE.crmUser : null;
+  if (input.assigneeKind === ASSIGNEE.founder) p.Assigned_To = null;
+  if (input.assigneeKind !== ASSIGNEE.founder) { p.Founder_Assignee = null; p.Assignee_Email = null; }
   for (const k of LINK_KINDS) p[LINK_FIELDS[k]] = input.links[k] ? { id: input.links[k] } : null;
   return p;
 }
@@ -369,11 +395,32 @@ function toPayload(input: TaskInput): Record<string, unknown> {
  * internal items about a founder, which must stay internal.
  */
 async function sharingFields(input: TaskInput): Promise<Record<string, unknown>> {
-  if (!input.shareWithFounder || !input.founderCompanyId) return { Audience: AUDIENCE.internal, Founder_Company: null, Founder_Contact: null };
-  const company = await zohoGetById('Founder_Companies', input.founderCompanyId, 'Contact');
+  // Assigning to the founder always shares it with them.
+  const share = (input.shareWithFounder || input.assigneeKind === ASSIGNEE.founder) && !!input.founderCompanyId;
+  if (!share) return { Audience: AUDIENCE.internal, Founder_Company: null, Founder_Contact: null };
+  const company = await zohoGetById('Founder_Companies', input.founderCompanyId, 'Contact,Email');
   const contactId = lookup(company?.['Contact'], 'id');
   if (!contactId) throw new NoFounderContactError();
-  return { Audience: AUDIENCE.sharedWithFounder, Founder_Company: { id: input.founderCompanyId }, Founder_Contact: { id: contactId } };
+  const out: Record<string, unknown> = { Audience: AUDIENCE.sharedWithFounder, Founder_Company: { id: input.founderCompanyId }, Founder_Contact: { id: contactId } };
+  if (input.assigneeKind === ASSIGNEE.founder) {
+    out.Founder_Assignee = lookup(company?.['Contact'], 'name') || null;
+    out.Assignee_Email = str(company?.['Email']) || null;
+  }
+  return out;
+}
+
+/** Tell the person an item was just assigned to, across sides. Never blocks the save. */
+function notifyAssigned(payload: Record<string, unknown>, subject: string, actor: Actor): void {
+  const kind = payload['Assignee_Kind'];
+  const email = str(payload['Assignee_Email']);
+  const text = `${actor.name} assigned you: ${subject.trim()}`;
+  const send = (n: Parameters<typeof addNotification>[0]) =>
+    void addNotification(n).then(() => window.dispatchEvent(new Event('notifications-updated'))).catch(() => undefined);
+  if (kind === ASSIGNEE.founder && email) {
+    send({ type: 'company_update', title: 'Task assigned to you', message: text, actor: actor.name, actorRole: 'investor', targetRole: 'founder', targetEmail: email, link: '/tasks' });
+  } else if (kind === ASSIGNEE.investorContact) {
+    send({ type: 'company_update', title: 'A founder assigned you a task', message: `${text} (${str(payload['Founder_Assignee']) || email})`, actor: actor.name, actorRole: 'founder', targetRole: 'investor', link: '/tasks' });
+  }
 }
 
 /** The chosen company's founder profile has no Contact, so a shared item could never reach the founder. */
@@ -389,6 +436,7 @@ const TRACKED: Array<[keyof TaskInput, string]> = [
   ['reminderMinutes', 'reminderMinutes'], ['repeats', 'repeats'], ['repeatEvery', 'repeatEvery'],
   ['repeatOn', 'repeatOn'], ['repeatUntil', 'repeatUntil'], ['attendees', 'attendees'],
   ['shareWithFounder', 'shareWithFounder'], ['shareWithInvestors', 'shareWithInvestors'], ['founderAssignee', 'founderAssignee'],
+  ['assigneeKind', 'assigneeKind'], ['assigneeEmail', 'assigneeEmail'],
 ];
 
 function completionFields(status: string, prev: string, actor: Actor, now: Date): Record<string, unknown> {
@@ -415,7 +463,9 @@ export async function createTask(input: TaskInput, ctx: WriteContext, assigneeNa
   } else {
     Object.assign(payload, await sharingFields(input));
   }
-  return api.create(payload);
+  const id = await api.create(payload);
+  notifyAssigned(payload, input.subject, ctx.actor);
+  return id;
 }
 
 /**
@@ -442,6 +492,8 @@ export async function updateTask(id: string, input: TaskInput, ctx: WriteContext
     Object.assign(payload, await sharingFields(input));
   }
   await api.update(id, payload);
+  const reassigned = before.assigneeKind !== input.assigneeKind || before.assigneeEmail !== input.assigneeEmail || (input.assigneeKind === ASSIGNEE.founder && before.founderCompanyId !== input.founderCompanyId);
+  if (reassigned) notifyAssigned(payload, input.subject, ctx.actor);
   return fetchOne(id);
 }
 

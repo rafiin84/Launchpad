@@ -28,7 +28,7 @@ function deadline(id: string, subject: string, dueDate: string, done: boolean, d
     reminderMinutes: null, occurrenceLog: [], description, location: '', meetingLink: '', assignedId: '', assignedName: '',
     assignedEmail: '', ownerId: '', ownerName: '', ownerEmail: '', createdByName: '', createdByEmail: '', completedOn: '',
     completedBy: '', attendees: [], checklist: [], comments: [], history: [], links: {}, createdTime: '', modifiedTime: '',
-    audience: AUDIENCE.external, authorName: '', authorEmail: '', founderAssignee: '', founderCompanyId: '', founderCompanyName: '',
+    audience: AUDIENCE.external, authorName: '', authorEmail: '', founderAssignee: '', founderCompanyId: '', founderCompanyName: '', assigneeKind: '',
     externalPath: path,
   };
 }

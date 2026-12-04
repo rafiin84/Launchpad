@@ -398,6 +398,14 @@ export interface Viewer {
  * Empty (items saved before founders had the module) = Internal.
  */
 export const AUDIENCE = { internal: 'Internal', sharedWithFounder: 'Shared with Founder', founderOnly: 'Founder Only', sharedByFounder: 'Shared by Founder', external: 'External' } as const;
+/**
+ * Who an item is assigned to (`Assignee_Kind`): a CRM user (`Assigned_To`), the
+ * founder of the company it is shared with, a member of the founder's own team
+ * (a name only), or an investor-team contact the founder picked (matched to a
+ * CRM user by `Assignee_Email`). Assigning across sides always shares the item.
+ */
+export const ASSIGNEE = { crmUser: 'CRM User', founder: 'Founder', founderTeam: 'Founder Team', investorContact: 'Investor Contact' } as const;
+
 export const isFounderAuthored = (t: { audience?: string }) => t.audience === AUDIENCE.founderOnly || t.audience === AUDIENCE.sharedByFounder;
 /** What a founder may ever receive. Internal items never qualify, whatever CRM returns. */
 export const founderMaySee = (t: { audience?: string }) => isFounderAuthored(t) || t.audience === AUDIENCE.sharedWithFounder || t.audience === AUDIENCE.external;
@@ -469,8 +477,13 @@ export function taskPermissions(task: TaskPeople, viewer: Viewer, access: Module
     return { roles: ['assignee'], view: true, edit: false, progress: canEdit, comment: canEdit, reassign: false, delete: false };
   }
   if (!investorMaySee(task)) return none;
-  // A founder's item shared with the investor team: investors read and comment, never edit it.
-  if (task.audience === AUDIENCE.sharedByFounder) return { ...none, view: !viewer.isReviewer, comment: canEdit && !viewer.isReviewer };
+  // A founder's item shared with the investor team: investors read and comment, never edit it —
+  // except the investor the founder assigned it to, who may also progress it.
+  if (task.audience === AUDIENCE.sharedByFounder) {
+    if (viewer.isReviewer) return none;
+    const assignedToMe = !!viewer.email && task.assignedEmail.trim().toLowerCase() === viewer.email.trim().toLowerCase();
+    return { ...none, roles: assignedToMe ? ['assignee'] : [], view: true, progress: canEdit && assignedToMe, comment: canEdit };
+  }
   const roles = rolesFor(task, viewer);
   const has = (r: TaskRole) => roles.includes(r);
   const full = has('owner') || has('admin');

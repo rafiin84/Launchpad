@@ -8,7 +8,7 @@ import { Button } from '../ui/Button';
 import { Select, Textarea } from '../ui/Input';
 import { cn } from '../../lib/cn';
 import {
-  AUDIENCE, COMPLETED, STATUSES, addDays, isFounderAuthored, isRecurring, isTimed, markFor, newId, occurrencesBetween, startOfDay,
+  ASSIGNEE, AUDIENCE, COMPLETED, STATUSES, addDays, isFounderAuthored, isRecurring, isTimed, markFor, newId, occurrencesBetween, startOfDay,
   type ChecklistItem, type OccurrenceMark, type TaskRole,
 } from '../../lib/tasksCalendar';
 import { LINK_KINDS } from '../../services/crmTasksCalendar';
@@ -208,7 +208,9 @@ export default function TaskDrawer({
               {recurring && row(<Repeat size={14} />, t.dRepeats, recurrenceText(task, t, locale))}
               {task.reminderMinutes !== null && row(<AlarmClock size={14} />, t.fReminder, reminderLabel(task.reminderMinutes, t))}
               {row(<UserRound size={14} />, t.dAssignee, (task.assignedName || task.founderAssignee)
-                ? <span className="inline-flex items-center gap-2"><Avatar name={task.assignedName || task.founderAssignee} /> {task.assignedName || task.founderAssignee}</span>
+                ? <span className="inline-flex items-center gap-2"><Avatar name={task.assignedName || task.founderAssignee} /> {task.assignedName || task.founderAssignee}
+                    {task.assigneeKind === ASSIGNEE.investorContact && <span className="text-[11px] font-normal text-emerald-700 bg-emerald-50 rounded-full px-1.5">{t.fInvestorTeam}</span>}
+                    {task.assigneeKind === ASSIGNEE.founder && <span className="text-[11px] font-normal text-indigo-700 bg-indigo-50 rounded-full px-1.5">{task.founderCompanyName || t.audSharedWithFounder}</span>}</span>
                 : <span className="text-gray-400 font-normal">{t.fUnassigned}</span>)}
               {row(<UserRound size={14} />, t.dOwner, <span className="inline-flex items-center gap-2"><Avatar name={ownerShown || '?'} /> {ownerShown || '—'}</span>)}
               {timed && task.attendees.length > 0 && row(<Users size={14} />, t.fAttendees, (
