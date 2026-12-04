@@ -20,6 +20,7 @@ import {
   TrendingUp,
   HandCoins,
   Handshake,
+  Flag,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
@@ -71,6 +72,7 @@ export function Sidebar() {
     { label: t.nav.financeUpdates, path: '/finance-updates',   icon: TrendingUp },
     { label: t.nav.fundraising,   path: '/fundraising',        icon: HandCoins },
     { label: t.nav.investorRelations, path: '/investor-relations', icon: Handshake },
+    { label: t.nav.milestonesNav, path: '/milestones',         icon: Flag },
     { label: t.nav.documents,     path: '/documents',          icon: FileText },
   ];
 

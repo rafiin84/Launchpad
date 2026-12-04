@@ -3,14 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import {
   Building2, Globe, MapPin, Users, DollarSign, TrendingUp,
   Lightbulb, Target, Edit3, Check, X, ExternalLink,
-  Calendar, Shield, Loader2, CheckCircle, AlertCircle, Camera, MessageSquare, FileText, Flag } from 'lucide-react';
+  Calendar, Shield, Loader2, CheckCircle, AlertCircle, Camera, MessageSquare, FileText } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { percent, withUnit } from '../lib/units';
 import { useAuth } from '../context/AuthContext';
 import FounderActivitiesTab from '../components/company/FounderActivitiesTab';
 import DocumentsTab from '../components/company/DocumentsTab';
-import MilestonesTab from '../components/company/MilestonesTab';
-import { findCompanyRecordIdForEmail } from '../services/founderCompanyLookup';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
 import {
@@ -19,7 +17,7 @@ import {
   uploadCompanyLogo,
 } from '../services/companyProfile';
 
-type CompanyTab = 'overview' | 'activities' | 'documents' | 'milestones';
+type CompanyTab = 'overview' | 'activities' | 'documents';
 
 const STAGES = ['Idea', 'Pre-Seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Growth', 'Profitable'];
 const INDUSTRIES = ['SaaS', 'Fintech', 'Healthtech', 'Edtech', 'E-commerce', 'Marketplace', 'AI/ML', 'Hardware', 'Deep Tech', 'Consumer', 'Enterprise', 'Other'];
@@ -126,23 +124,11 @@ export default function FounderCompany() {
   const queryEmail = searchParams.get('email');
   const userEmail = zohoEmail || portalSession?.email || currentUser.email || '';
 
-  // undefined = still looking, null = no Founder_Companies record yet.
-  // The "no email" case is derived rather than set in the effect, so nothing
-  // updates state synchronously from the effect body.
-  const [portfolioLookup, setPortfolioLookup] = useState<string | null | undefined>(undefined);
-  const portfolioId = userEmail ? portfolioLookup : null;
-  useEffect(() => {
-    if (!userEmail) return;
-    let cancelled = false;
-    void findCompanyRecordIdForEmail(userEmail).then(id => {
-      if (!cancelled) setPortfolioLookup(id);
-    });
-    return () => { cancelled = true; };
-  }, [userEmail]);
   /**
    * Overview stays the default because that is what a founder arriving here
-   * without a task in mind expects to see. Finance reports are not a tab here:
-   * founders submit them on their own Finance Updates page (/finance-updates).
+   * without a task in mind expects to see. Finance reports and milestones are
+   * not tabs here: founders work on them on their own pages (/finance-updates,
+   * /milestones).
    */
   const [activeTab, setActiveTab] = useState<CompanyTab>('overview');
   const [data, setData]       = useState<CompanyData>(EMPTY);
@@ -389,7 +375,6 @@ export default function FounderCompany() {
             ...(isInvestor ? [] : [
               { id: 'activities' as const, label: t.companyDetail.tabActivities, icon: MessageSquare },
               { id: 'documents' as const, label: t.companyDetail.tabDocuments, icon: FileText },
-              { id: 'milestones' as const, label: t.companyDetail.tabMilestones, icon: Flag },
             ]),
           ]).map(tab => {
             const Icon = tab.icon;
@@ -885,9 +870,6 @@ export default function FounderCompany() {
         )}
         {!isInvestor && activeTab === 'documents' && (
           <DocumentsTab companyNames={[data.name || ''].filter(Boolean)} mode="founder" authorName={currentUser.name} locale={language === 'ja' ? 'ja-JP' : 'en-US'} t={t.companyDetail} />
-        )}
-        {!isInvestor && activeTab === 'milestones' && (
-          <MilestonesTab founderCompanyId={portfolioId} founderOutlook="" locale={language === 'ja' ? 'ja-JP' : 'en-US'} t={t.companyDetail} />
         )}
       </div>
     </div>

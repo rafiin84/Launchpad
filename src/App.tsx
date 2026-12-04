@@ -93,6 +93,7 @@ import TasksCalendar from './pages/TasksCalendar';
 import FinanceUpdates from './pages/FinanceUpdates';
 import Fundraising from './pages/Fundraising';
 import InvestorRelations from './pages/InvestorRelations';
+import Milestones from './pages/Milestones';
 
 export default function App() {
   return (
@@ -142,6 +143,7 @@ export default function App() {
             <Route path="/finance-updates" element={<FinanceUpdates />} />
             <Route path="/fundraising" element={<Fundraising />} />
             <Route path="/investor-relations" element={<InvestorRelations />} />
+            <Route path="/milestones" element={<Milestones />} />
             <Route path="/applicants" element={<BlockedForReviewers><Applicants /></BlockedForReviewers>} />
             <Route path="/applicants/:id" element={<BlockedForReviewers><ApplicantDetail /></BlockedForReviewers>} />
             <Route path="/funds" element={<Funds />} />

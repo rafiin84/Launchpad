@@ -9,7 +9,7 @@ import { CompanyLogo } from '../components/ui/CompanyLogo';
 import OverviewTab from '../components/company/OverviewTab';
 import ActivitiesTab from '../components/company/ActivitiesTab';
 import DocumentsTab from '../components/company/DocumentsTab';
-import MilestonesTab from '../components/company/MilestonesTab';
+import InvestorMilestonesTab from '../components/milestones/InvestorMilestonesTab';
 import FinanceReportsPanel from '../components/finance/FinanceReportsPanel';
 import LatestFinanceCard from '../components/finance/LatestFinanceCard';
 import InvestorFundraisingTab from '../components/fundraising/InvestorFundraisingTab';
@@ -193,8 +193,8 @@ export default function PortfolioCompanyDetail() {
       {activeTab === 'activities' && <ActivitiesTab companyId={record.id} companyNames={companyNames} locale={locale} t={t} />}
       {activeTab === 'documents' && <DocumentsTab companyNames={companyNames} mode="investor" locale={locale} t={t} />}
       {activeTab === 'milestones' && (
-        <MilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
-          founderOutlook={profile?.data?.nextMilestones ?? ''} locale={locale} t={t} />
+        <InvestorMilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
+          reviewerName={currentUser?.name ?? ''} t={all.milestonesHub} relT={all.relations} locale={locale} />
       )}
     </div>
   );
