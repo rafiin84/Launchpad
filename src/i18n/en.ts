@@ -906,6 +906,16 @@ const en = {
 
   // ─── Portfolio Page ──────────────────────────────────────────────────────────
   portfolioPage: {
+    pfKeywords: 'Keywords',
+    pfIndustry: 'Industry',
+    pfStage: 'Stage',
+    pfStatus: 'Status',
+    pfKpiCompanies: 'Companies',
+    pfKpiInvested: 'Total invested',
+    pfKpiActive: 'Active companies',
+    pfKpiOwnership: 'Average ownership',
+    pfClear: 'Clear filters',
+    pfNoMatches: 'No companies match these filters.',
     description: 'Your invested companies and portfolio performance',
     portfolioCompanies: 'Portfolio Companies',
     refresh: 'Refresh',

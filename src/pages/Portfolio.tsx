@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import {
-  TrendingUp,
   Building2,
   Plus,
   MapPin,
@@ -14,6 +13,7 @@ import {
   LayoutGrid,
   List,
   Search,
+  ChevronDown,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
@@ -26,6 +26,31 @@ import { cn } from '../lib/cn';
 import { useLanguage } from '../context/LanguageContext';
 import { usePortfolioOptions, optionLabel } from '../lib/usePortfolioOptions';
 import { formatDate } from '../lib/portfolioFormat';
+import { avatarTone } from '../lib/dealBoard';
+import { initials } from '../components/dealflow/dealHelpers';
+
+const STATUS_DOT: Record<string, string> = {
+  active: 'bg-emerald-500', exited: 'bg-indigo-500', 'written-off': 'bg-rose-500', 'follow-on': 'bg-amber-500',
+};
+const statusKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '-');
+
+function fmtAmount(val: string | number) {
+  const amount = typeof val === 'number' ? val : parseFloat(val) || 0;
+  if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
+  if (amount >= 1000) return `$${(amount / 1000).toFixed(0)}K`;
+  return amount ? `$${amount}` : '—';
+}
+
+function StatusDot({ status, label }: { status: string; label: string }) {
+  if (!status) return <span className="text-xs text-gray-400">—</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm text-gray-700 whitespace-nowrap">
+      <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_DOT[statusKey(status)] ?? 'bg-gray-300')} />{label}
+    </span>
+  );
+}
+
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
 // ─── CRM Company Card ────────────────────────────────────────────────────────
 
@@ -33,71 +58,47 @@ function CRMCompanyCard({ c, onDelete, logoUrl }: { c: CRMPortfolioRecord; onDel
   const { t, language } = useLanguage();
   const options = usePortfolioOptions();
   const amount = parseFloat(c.investmentAmount) || 0;
-  const statusColors: Record<string, string> = {
-    active: 'bg-emerald-50 text-emerald-700',
-    exited: 'bg-indigo-50 text-indigo-700',
-    'written-off': 'bg-red-50 text-red-600',
-    'follow-on': 'bg-amber-50 text-amber-700',
-  };
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-5 hover:border-gray-200 transition-all">
-      <div className="flex items-start gap-3 mb-3">
-        <Link to={`/portfolio/${c.id}`} className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer">
-          <CompanyLogo name={c.companyName || '?'} website={c.website} logoUrl={logoUrl} size={10} />
+    <div className="group bg-white rounded-2xl p-5 ring-1 ring-gray-100 transition-all shadow-[0_1px_2px_rgba(16,24,40,0.04),0_6px_16px_-8px_rgba(16,24,40,0.10)] hover:shadow-[0_2px_4px_rgba(16,24,40,0.06),0_14px_28px_-12px_rgba(16,24,40,0.18)] hover:-translate-y-px">
+      <div className="flex items-start gap-3">
+        <Link to={`/portfolio/${c.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+          <CompanyLogo name={c.companyName || '?'} website={c.website} logoUrl={logoUrl} size={10} className="rounded-xl" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-gray-900 truncate">{c.companyName}</p>
-            <p className="text-xs text-gray-400">{optionLabel(options.industry, c.industry)}{c.stage ? ` · ${optionLabel(options.stage, c.stage)}` : ''}</p>
+            <p className="text-[15px] font-semibold text-gray-900 truncate">{c.companyName}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {c.industry && <span className="text-[11px] text-gray-500">{optionLabel(options.industry, c.industry)}</span>}
+              {c.stage && <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">{optionLabel(options.stage, c.stage)}</span>}
+            </div>
           </div>
         </Link>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          {c.status && (
-            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusColors[c.status] ?? 'bg-gray-100 text-gray-600'}`}>
-              {optionLabel(options.status, c.status)}
-            </span>
-          )}
-          <Link
-            to={`/portfolio/${c.id}/edit`}
-            className="p-1.5 rounded-lg text-gray-300 hover:text-indigo-500 hover:bg-indigo-50 transition-colors"
-            title={t.common.edit}
-          >
-            <Pencil size={13} />
-          </Link>
-          <button
-            onClick={() => onDelete(c.id)}
-            className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
-            title={t.common.delete}
-          >
-            <Trash2 size={13} />
-          </button>
+        <div className="flex items-center gap-0.5 flex-shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+          <Link to={`/portfolio/${c.id}/edit`} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100" title={t.common.edit}><Pencil size={13} /></Link>
+          <button onClick={() => onDelete(c.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50" title={t.common.delete}><Trash2 size={13} /></button>
         </div>
       </div>
-      <Link to={`/portfolio/${c.id}`} className="block cursor-pointer">
-        {c.shortDescription && <p className="text-xs text-gray-600 leading-relaxed mb-3 line-clamp-2">{c.shortDescription}</p>}
-        <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-gray-50">
-          <div>
-            <p className="text-xs text-gray-400">{t.portfolioPage.invested}</p>
-            <p className="text-sm font-bold text-gray-900">{amount >= 1000000 ? `$${(amount/1000000).toFixed(1)}M` : amount >= 1000 ? `$${(amount/1000).toFixed(0)}K` : `$${amount}`}</p>
+      <Link to={`/portfolio/${c.id}`} className="block">
+        {c.shortDescription && <p className="mt-3 text-xs text-gray-600 leading-relaxed line-clamp-2">{c.shortDescription}</p>}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3 py-2">
+            <p className="text-base font-bold text-gray-900 tabular-nums">{fmtAmount(amount)}</p>
+            <p className="text-[11px] text-gray-500">{t.portfolioPage.invested}</p>
           </div>
-          {c.ownershipPct && (
-            <div>
-              <p className="text-xs text-gray-400">{t.portfolioPage.ownership}</p>
-              <p className="text-sm font-bold text-gray-900">{c.ownershipPct}%</p>
-            </div>
-          )}
+          <div className="rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3 py-2">
+            <p className="text-base font-bold text-gray-900 tabular-nums">{c.ownershipPct ? `${c.ownershipPct}%` : '—'}</p>
+            <p className="text-[11px] text-gray-500">{t.portfolioPage.ownership}</p>
+          </div>
+          <div className="rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3 py-2 flex flex-col justify-center">
+            <StatusDot status={c.status} label={optionLabel(options.status, c.status)} />
+            <p className="text-[11px] text-gray-500">{t.portfolioPage.status}</p>
+          </div>
         </div>
-        {(c.founderName || c.modifiedTime) && (
-          <div className="flex items-center justify-between gap-3 mt-2 text-xs text-gray-400">
-            {c.founderName && <span className="truncate">{t.companyDetail.colFounder}: {c.founderName}</span>}
-            {c.modifiedTime && <span className="whitespace-nowrap">{t.companyDetail.colLastUpdated}: {formatDate(c.modifiedTime, language === 'ja' ? 'ja-JP' : 'en-US')}</span>}
-          </div>
-        )}
-        {(c.location || c.investmentDate) && (
-          <div className="flex items-center gap-3 mt-2 text-xs text-gray-400">
-            {c.location && <span className="flex items-center gap-1"><MapPin size={10} />{c.location}</span>}
-            {c.investmentDate && <span className="flex items-center gap-1"><Calendar size={10} />{new Date(c.investmentDate).toLocaleDateString(language === 'ja' ? 'ja-JP' : 'en-US', { month: 'short', year: 'numeric' })}</span>}
-          </div>
-        )}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-400">
+          {c.founderName && <span className="truncate">{t.companyDetail.colFounder}: {c.founderName}</span>}
+          {c.location && <span className="flex items-center gap-1"><MapPin size={10} />{c.location}</span>}
+          {c.investmentDate && <span className="flex items-center gap-1"><Calendar size={10} />{new Date(c.investmentDate).toLocaleDateString(language === 'ja' ? 'ja-JP' : 'en-US', { month: 'short', year: 'numeric' })}</span>}
+          {c.modifiedTime && <span className="ml-auto whitespace-nowrap">{t.companyDetail.colLastUpdated}: {formatDate(c.modifiedTime, language === 'ja' ? 'ja-JP' : 'en-US')}</span>}
+        </div>
       </Link>
     </div>
   );
@@ -108,119 +109,76 @@ function CRMCompanyCard({ c, onDelete, logoUrl }: { c: CRMPortfolioRecord; onDel
 function PortfolioTable({ companies, onDelete, logoMap }: { companies: CRMPortfolioRecord[]; onDelete: (id: string) => void; logoMap: Record<string, string> }) {
   const { t, language } = useLanguage();
   const options = usePortfolioOptions();
-  const statusColors: Record<string, string> = {
-    active: 'bg-emerald-50 text-emerald-700',
-    exited: 'bg-indigo-50 text-indigo-700',
-    'written-off': 'bg-red-50 text-red-600',
-    'follow-on': 'bg-amber-50 text-amber-700',
-  };
-
-  function fmtAmount(val: string) {
-    const amount = parseFloat(val) || 0;
-    if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
-    if (amount >= 1000) return `$${(amount / 1000).toFixed(0)}K`;
-    return amount ? `$${amount}` : '—';
-  }
-
+  const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 whitespace-nowrap';
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px]">
-          <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/60">
-              <th className="text-left text-xs font-semibold text-gray-500 px-5 py-3.5 w-52">{t.portfolioPage.company}</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-4 py-3.5 w-40">{t.portfolioPage.industryStage}</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-4 py-3.5 w-32">{t.portfolioPage.status}</th>
-              <th className="text-right text-xs font-semibold text-gray-500 px-4 py-3.5 w-28">{t.portfolioPage.invested}</th>
-              <th className="text-right text-xs font-semibold text-gray-500 px-4 py-3.5 w-28">{t.portfolioPage.ownershipPct}</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-4 py-3.5 w-36">{t.portfolioPage.location}</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-4 py-3.5 w-36">{t.companyDetail.colFounder}</th>
-              <th className="text-left text-xs font-semibold text-gray-500 px-4 py-3.5 w-32">{t.companyDetail.colLastUpdated}</th>
-              <th className="px-4 py-3.5 w-20" />
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[980px] text-sm">
+        <thead>
+          <tr className="bg-gray-50/80">
+            <th className={cn(th, 'pl-5 sm:pl-7')}>{t.portfolioPage.company}</th>
+            <th className={th}>{t.portfolioPage.industryStage}</th>
+            <th className={th}>{t.portfolioPage.status}</th>
+            <th className={cn(th, 'text-right')}>{t.portfolioPage.invested}</th>
+            <th className={cn(th, 'text-right')}>{t.portfolioPage.ownershipPct}</th>
+            <th className={th}>{t.portfolioPage.location}</th>
+            <th className={th}>{t.companyDetail.colFounder}</th>
+            <th className={th}>{t.companyDetail.colLastUpdated}</th>
+            <th className="px-3 py-3 pr-5 sm:pr-7 w-20" />
+          </tr>
+        </thead>
+        <tbody>
+          {companies.map(c => (
+            <tr key={c.id} className="group border-t border-gray-100 hover:bg-gray-50/70 transition-colors">
+              <td className="pl-5 sm:pl-7 px-3 py-3.5">
+                <Link to={`/portfolio/${c.id}`} className="flex items-center gap-2.5">
+                  <CompanyLogo name={c.companyName || '?'} website={c.website} logoUrl={logoMap[c.founderEmail?.toLowerCase() || ''] || logoMap[c.companyName?.toLowerCase() || '']} size={8} className="rounded-lg" />
+                  <span className="font-semibold text-gray-900 truncate group-hover:text-indigo-600">{c.companyName}</span>
+                </Link>
+              </td>
+              <td className="px-3 py-3.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-gray-600">{c.industry ? optionLabel(options.industry, c.industry) : '—'}</span>
+                  {c.stage && <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-0.5 whitespace-nowrap">{optionLabel(options.stage, c.stage)}</span>}
+                </div>
+              </td>
+              <td className="px-3 py-3.5"><StatusDot status={c.status} label={optionLabel(options.status, c.status)} /></td>
+              <td className="px-3 py-3.5 text-right font-bold text-gray-900 tabular-nums">{fmtAmount(c.investmentAmount)}</td>
+              <td className="px-3 py-3.5 text-right text-gray-700 tabular-nums">{c.ownershipPct ? `${c.ownershipPct}%` : '—'}</td>
+              <td className="px-3 py-3.5 text-gray-600">{c.location || '—'}</td>
+              <td className="px-3 py-3.5">
+                {c.founderName ? (
+                  <span className="inline-flex items-center gap-2 text-gray-700 min-w-0">
+                    <span className={cn('w-6 h-6 rounded-full text-[9px] font-bold flex items-center justify-center flex-shrink-0', avatarTone(c.founderName))}>{initials(c.founderName)}</span>
+                    <span className="truncate">{c.founderName}</span>
+                  </span>
+                ) : <span className="text-gray-400">—</span>}
+              </td>
+              <td className="px-3 py-3.5 text-gray-600 whitespace-nowrap">{c.modifiedTime ? formatDate(c.modifiedTime, language === 'ja' ? 'ja-JP' : 'en-US') : '—'}</td>
+              <td className="px-3 py-3.5 pr-5 sm:pr-7">
+                <div className="flex items-center gap-1 justify-end opacity-60 group-hover:opacity-100 transition-opacity">
+                  <Link to={`/portfolio/${c.id}/edit`} className="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100" title={t.common.edit}><Pencil size={13} /></Link>
+                  <button onClick={() => onDelete(c.id)} className="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50" title={t.common.delete}><Trash2 size={13} /></button>
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {companies.map(c => (
-              <tr
-                key={c.id}
-                className="group border-b border-gray-50 hover:bg-gray-50/60 transition-colors last:border-0"
-              >
-                {/* Logo + Name */}
-                <td className="px-5 py-4">
-                  <Link to={`/portfolio/${c.id}`} className="flex items-center gap-3">
-                    <CompanyLogo name={c.companyName || '?'} website={c.website} logoUrl={logoMap[c.founderEmail?.toLowerCase() || ''] || logoMap[c.companyName?.toLowerCase() || '']} size={8} />
-                    <p className="text-sm font-semibold text-gray-900 truncate">{c.companyName}</p>
-                  </Link>
-                </td>
-
-                {/* Industry / Stage */}
-                <td className="px-4 py-4">
-                  <p className="text-xs text-gray-700 truncate">{c.industry ? optionLabel(options.industry, c.industry) : '—'}</p>
-                  {c.stage && <p className="text-xs text-gray-400 truncate">{optionLabel(options.stage, c.stage)}</p>}
-                </td>
-
-                {/* Status */}
-                <td className="px-4 py-4">
-                  {c.status ? (
-                    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusColors[c.status] ?? 'bg-gray-100 text-gray-600'}`}>
-                      {optionLabel(options.status, c.status)}
-                    </span>
-                  ) : <span className="text-xs text-gray-400">—</span>}
-                </td>
-
-                {/* Invested */}
-                <td className="px-4 py-4 text-right">
-                  <span className="text-sm font-semibold text-gray-900">{fmtAmount(c.investmentAmount)}</span>
-                </td>
-
-                {/* Ownership */}
-                <td className="px-4 py-4 text-right">
-                  <span className="text-sm font-semibold text-gray-900">{c.ownershipPct ? `${c.ownershipPct}%` : '—'}</span>
-                </td>
-
-                {/* Location */}
-                <td className="px-4 py-4">
-                  <span className="text-xs text-gray-600">{c.location || '—'}</span>
-                </td>
-
-                {/* Founder */}
-                <td className="px-4 py-4"><span className="text-xs text-gray-600 truncate block">{c.founderName || '—'}</span></td>
-
-                {/* Last updated */}
-                <td className="px-4 py-4"><span className="text-xs text-gray-600 whitespace-nowrap">{c.modifiedTime ? formatDate(c.modifiedTime, language === 'ja' ? 'ja-JP' : 'en-US') : '—'}</span></td>
-
-                {/* Actions */}
-                <td className="px-4 py-4">
-                  <div className="flex items-center gap-1.5 justify-end">
-                    <Link
-                      to={`/portfolio/${c.id}/edit`}
-                      className="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-indigo-500 hover:bg-indigo-50 transition-colors"
-                      title={t.common.edit}
-                    >
-                      <Pencil size={13} />
-                    </Link>
-                    <button
-                      onClick={() => onDelete(c.id)}
-                      className="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                      title={t.common.delete}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
+}
+
+function filterCompanies(list: CRMPortfolioRecord[], search: string, industry: string, stage: string, status: string): CRMPortfolioRecord[] {
+  const q = search.toLowerCase().trim();
+  return list.filter(c =>
+    (!industry || c.industry === industry) && (!stage || c.stage === stage) && (!status || c.status === status) &&
+    (!q || [c.companyName, c.industry, c.stage, c.location, c.founderName, c.tags].some(f => f?.toLowerCase().includes(q))));
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function Portfolio() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const { setPageTitle } = usePageTitle();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = (searchParams.get('view') as 'grid' | 'list') || 'list';
@@ -235,10 +193,11 @@ export default function Portfolio() {
   const [deleting, setDeleting] = useState(false);
   const [logoMap, setLogoMap] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [stageF, setStageF] = useState('');
+  const [statusF, setStatusF] = useState('');
+  const options = usePortfolioOptions();
   const isConnected = !!loadToken();
-
-  // Ref for the Portfolio Companies section
-  const companiesSectionRef = useRef<HTMLDivElement>(null);
 
   const loadCRMData = () => {
     if (!isConnected) { setCrmLoading(false); return; }
@@ -304,58 +263,87 @@ export default function Portfolio() {
           deleting={deleting}
         />
       )}
-      {/* Action bar */}
-      <div className="w-full flex items-center gap-3 mb-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder={t.portfolioPage.searchPlaceholder}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 transition-colors"
-          />
-        </div>
-        <div className="hidden sm:flex items-center gap-2 ml-auto">
-          <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden">
-            <button
-              onClick={() => setView('grid')}
-              className={`p-2 transition-colors ${view === 'grid' ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
-              title={t.portfolioPage.gridView}
-            >
-              <LayoutGrid size={15} />
-            </button>
-            <button
-              onClick={() => setView('list')}
-              className={`p-2 transition-colors ${view === 'list' ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
-              title={t.portfolioPage.listView}
-            >
-              <List size={15} />
-            </button>
-          </div>
-          <Link to="/portfolio/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors">
-            <Plus size={15} /> {t.investorDashboard.addCompany}
-          </Link>
-        </div>
-      </div>
+      {/* Header card: title, actions, filters and headline figures */}
+      {(() => {
+        const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+        const used = (key: 'industry' | 'stage' | 'status', opts: Array<{ value: string; label: string }>) => {
+          const vals = [...new Set(crmCompanies.map(c => c[key]).filter(Boolean))];
+          return vals.map(v => ({ value: v, label: optionLabel(opts, v) })).sort((a, b) => a.label.localeCompare(b.label));
+        };
+        const select = (label: string, value: string, set: (v: string) => void, opts: Array<{ value: string; label: string }>) => (
+          <label className="relative flex-1 min-w-[9.5rem]">
+            <span className="sr-only">{label}</span>
+            <select value={value} onChange={e => set(e.target.value)}
+              className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+                value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
+              <option value="">{label}</option>
+              {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-700" />
+          </label>
+        );
+        const filtered = filterCompanies(crmCompanies, search, industry, stageF, statusF);
+        const invested = filtered.reduce((sum, c) => sum + (parseFloat(c.investmentAmount) || 0), 0);
+        const owned = filtered.map(c => parseFloat(c.ownershipPct)).filter(n => Number.isFinite(n) && n > 0);
+        const tiles = [
+          { label: t.portfolioPage.pfKpiCompanies, value: String(filtered.length) },
+          { label: t.portfolioPage.pfKpiInvested, value: invested > 0 ? fmtAmount(invested) : '—' },
+          { label: t.portfolioPage.pfKpiActive, value: String(filtered.filter(c => same(c.status, 'active')).length) },
+          { label: t.portfolioPage.pfKpiOwnership, value: owned.length ? `${(owned.reduce((a, b) => a + b, 0) / owned.length).toFixed(1)}%` : '—' },
+        ];
+        const active = !!(search || industry || stageF || statusF);
+        return (
+          <section className={cn(CARD, 'p-5 sm:p-7 mb-6')}>
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900 mr-auto">{t.nav.company}</h1>
+              <div className="hidden sm:inline-flex items-center rounded-full ring-1 ring-gray-300 p-0.5" role="group">
+                {([['grid', t.portfolioPage.gridView, LayoutGrid], ['list', t.portfolioPage.listView, List]] as const).map(([id, label, Icon]) => (
+                  <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} title={label}
+                    className={cn('w-9 h-7 rounded-full flex items-center justify-center transition-colors', view === id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:text-gray-900')}>
+                    <Icon size={14} />
+                  </button>
+                ))}
+              </div>
+              <Link to="/portfolio/new" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition-colors">
+                <Plus size={15} /> {t.investorDashboard.addCompany}
+              </Link>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <label className="relative flex-[1.3] min-w-[12rem]">
+                <span className="sr-only">{t.portfolioPage.pfKeywords}</span>
+                <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t.portfolioPage.pfKeywords}
+                  className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+              </label>
+              {select(t.portfolioPage.pfIndustry, industry, setIndustry, used('industry', options.industry))}
+              {select(t.portfolioPage.pfStage, stageF, setStageF, used('stage', options.stage))}
+              {select(t.portfolioPage.pfStatus, statusF, setStatusF, used('status', options.status))}
+              {isConnected && (
+                <button type="button" onClick={loadCRMData} disabled={crmLoading} title={t.portfolioPage.refresh} aria-label={t.portfolioPage.refresh}
+                  className="w-9 h-9 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 flex items-center justify-center text-gray-700 disabled:opacity-50">
+                  <RefreshCw size={14} className={crmLoading ? 'animate-spin' : ''} />
+                </button>
+              )}
+            </div>
+            {active && (
+              <button type="button" onClick={() => { setSearch(''); setIndustry(''); setStageF(''); setStatusF(''); }}
+                className="mt-3 text-xs font-medium text-indigo-600 hover:underline">{t.portfolioPage.pfClear}</button>
+            )}
+            {isConnected && crmCompanies.length > 0 && (
+              <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap gap-3">
+                {tiles.map(tile => (
+                  <div key={tile.label} className="flex-[1_1_10rem] rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3.5">
+                    <p className={cn('text-2xl font-bold tabular-nums tracking-tight', tile.value === '—' ? 'text-gray-300' : 'text-gray-900')}>{tile.value}</p>
+                    <p className="mt-1 text-sm text-gray-500">{tile.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
-      {/* Everything else constrained to max-w-5xl */}
       <div className="w-full">
-        {/* Portfolio companies */}
-        <div ref={companiesSectionRef} className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-gray-900">{t.portfolioPage.portfolioCompanies}</h2>
-          {isConnected && (
-            <button
-              onClick={loadCRMData}
-              disabled={crmLoading}
-              className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-900 transition-colors"
-            >
-              <RefreshCw size={12} className={crmLoading ? 'animate-spin' : ''} />
-              {crmLoading ? t.common.loading : t.portfolioPage.refresh}
-            </button>
-          )}
-        </div>
-
         {/* Not connected notice */}
         {!isConnected && (
           <div className="flex items-center gap-3 bg-amber-50 border border-amber-100 rounded-2xl px-5 py-4 mb-4">
@@ -437,24 +425,26 @@ export default function Portfolio() {
           </div>
         )}
 
-        {(() => {
-          const q = search.toLowerCase().trim();
-          const filtered = q
-            ? crmCompanies.filter(c =>
-                [c.companyName, c.industry, c.stage, c.location, c.founderName, c.tags]
-                  .some(f => f?.toLowerCase().includes(q))
-              )
-            : crmCompanies;
-          return view === 'grid' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filtered.map(c => (
-                <CRMCompanyCard key={c.id} c={c} onDelete={setPendingDeleteId} logoUrl={logoMap[c.founderEmail?.toLowerCase() || ''] || logoMap[c.companyName?.toLowerCase() || '']} />
-              ))}
-            </div>
-          ) : (
-            filtered.length > 0 && (
-              <PortfolioTable companies={filtered} onDelete={setPendingDeleteId} logoMap={logoMap} />
-            )
+        {crmCompanies.length > 0 && (() => {
+          const filtered = filterCompanies(crmCompanies, search, industry, stageF, statusF);
+          return (
+            <section className={cn(CARD, 'overflow-hidden')}>
+              <header className="px-5 sm:px-7 py-4 border-b border-gray-100 flex items-center gap-3">
+                <h2 className="text-sm font-bold text-gray-900">{t.portfolioPage.portfolioCompanies}</h2>
+                <span className="min-w-6 h-6 px-1.5 rounded-full ring-1 ring-gray-900 text-[10px] font-semibold text-gray-900 flex items-center justify-center tabular-nums">{filtered.length}</span>
+              </header>
+              {filtered.length === 0 ? (
+                <p className="text-sm text-gray-500 text-center py-12">{t.portfolioPage.pfNoMatches}</p>
+              ) : view === 'grid' ? (
+                <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 bg-gray-50/50">
+                  {filtered.map(c => (
+                    <CRMCompanyCard key={c.id} c={c} onDelete={setPendingDeleteId} logoUrl={logoMap[c.founderEmail?.toLowerCase() || ''] || logoMap[c.companyName?.toLowerCase() || '']} />
+                  ))}
+                </div>
+              ) : (
+                <PortfolioTable companies={filtered} onDelete={setPendingDeleteId} logoMap={logoMap} />
+              )}
+            </section>
           );
         })()}
 

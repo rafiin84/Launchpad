@@ -891,6 +891,16 @@ const ja: TranslationKeys = {
 
   // ─── Portfolio Page ──────────────────────────────────────────────────────────
   portfolioPage: {
+    pfKeywords: 'キーワード',
+    pfIndustry: '業種',
+    pfStage: 'ステージ',
+    pfStatus: 'ステータス',
+    pfKpiCompanies: '企業数',
+    pfKpiInvested: '投資総額',
+    pfKpiActive: 'アクティブ企業',
+    pfKpiOwnership: '平均持分',
+    pfClear: 'フィルターをクリア',
+    pfNoMatches: '条件に一致する企業はありません。',
     description: '投資先企業とポートフォリオのパフォーマンス',
     portfolioCompanies: 'ポートフォリオ企業',
     refresh: '更新',
