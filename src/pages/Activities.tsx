@@ -335,11 +335,11 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
   if (!expanded) {
     return (
       <div
-        className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] p-4 flex items-center gap-3 cursor-text hover:ring-gray-200 transition-all mb-5"
+        className="bg-white border border-gray-100 rounded-2xl p-4 flex items-center gap-3 cursor-text hover:border-gray-200 transition-colors mb-4"
         onClick={() => setExpanded(true)}
       >
         <Avatar src={currentUser.avatar} name={currentUser.name} size="sm" />
-        <div className="flex-1 bg-gray-50 ring-1 ring-gray-100 rounded-full px-4 py-2.5 text-sm text-gray-500 select-none">
+        <div className="flex-1 bg-gray-50 border border-gray-100 rounded-xl px-4 py-2.5 text-sm text-gray-400 select-none">
           {t.activities.shareActivities}
         </div>
         <button
@@ -354,7 +354,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
 
   // ── Expanded ──
   return (
-    <div className="bg-white rounded-3xl ring-1 ring-gray-200 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] p-5 sm:p-6 mb-5">
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm mb-4">
       {/* Author */}
       <div className="flex items-center gap-3 mb-4">
         <Avatar src={currentUser.avatar} name={currentUser.name} size="sm" />
@@ -773,7 +773,7 @@ function ActivityCard({ activity, onDelete, companyLogos, allActivities, onOpenD
   return (
     <Link
       to={`/activities/${activity.id}`}
-      className="block bg-white rounded-3xl ring-1 ring-gray-100 overflow-hidden transition-all shadow-[0_1px_2px_rgba(16,24,40,0.04),0_6px_16px_-8px_rgba(16,24,40,0.10)] hover:shadow-[0_2px_4px_rgba(16,24,40,0.06),0_14px_28px_-12px_rgba(16,24,40,0.18)] hover:-translate-y-px"
+      className="block bg-white border border-gray-100 rounded-2xl overflow-hidden hover:border-gray-200 hover:shadow-sm transition-all"
     >
       {/* Header row: company | type badge | delete */}
       <div className="flex items-center justify-between px-5 pt-4 pb-0">
@@ -791,7 +791,7 @@ function ActivityCard({ activity, onDelete, companyLogos, allActivities, onOpenD
             )}
           </div>
           <div>
-            <p className="text-sm font-semibold text-gray-900">{displayCompany}</p>
+            <p className="text-xs font-semibold text-gray-700">{displayCompany}</p>
             {timeStr && (
               <p className="text-[10px] text-gray-400 flex items-center gap-1 mt-0.5">
                 <Clock size={10} className="text-gray-400" />
@@ -1114,9 +1114,6 @@ export default function Activities() {
   const typeLabels: Record<string, string> = {
     win: t.activities.win, advice: t.activities.advice, insight: t.activities.insight, update: t.activities.update, introduction: t.activities.introduction,
   };
-  const byType = Object.keys(typeLabels).map(k => ({ key: k, label: typeLabels[k], count: feedRecords.filter(r => r.activityType?.toLowerCase() === k).length }))
-    .filter(x => x.count > 0).sort((a, b) => b.count - a.count);
-  const maxType = Math.max(1, ...byType.map(x => x.count));
   const filterSelect = (label: string, value: string, set: (v: string) => void, options: Array<{ value: string; label: string }>) => (
     <label className="relative flex-1 min-w-[9.5rem]">
       <span className="sr-only">{label}</span>
@@ -1131,22 +1128,19 @@ export default function Activities() {
   );
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      {docViewer && (
-        <DocumentViewerModal
-          title={docViewer.name}
-          fileName={docViewer.fileName}
-          url={docViewerUrl}
-          loading={docViewerLoading}
-          error={docViewerError}
-          previewable={/\.pdf$/i.test(docViewer.fileName || '')}
-          onClose={closeDocViewer}
-          onDownload={handleDocViewerDownload}
-        />
-      )}
+    <div className="min-h-screen">
+      <div className="flex-1 py-6 px-4 sm:px-6 lg:px-8 relative"
+        style={{
+          backgroundImage: `url("https://images.unsplash.com/photo-1518655048521-f130df041f66?fm=jpg&q=80&w=1920&auto=format&fit=crop")`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundAttachment: 'fixed',
+        }}
+      >
+      <div className="pointer-events-none absolute inset-0 bg-white/30" />
 
       {/* Header card: title, filters, figures */}
-      <section className={cn(CARD, 'p-5 sm:p-7 mb-6')}>
+      <section className={cn(CARD, 'relative z-10 p-5 sm:p-7 mb-6')}>
         <div className="flex flex-wrap items-center gap-3">
           <div className="mr-auto min-w-0">
             <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900">{isFounder ? t.activities.title : t.activities.activitiesTitle}</h1>
@@ -1191,9 +1185,25 @@ export default function Activities() {
         )}
       </section>
 
+
+      <div className="relative z-10 w-full max-w-5xl">
+
+      {docViewer && (
+        <DocumentViewerModal
+          title={docViewer.name}
+          fileName={docViewer.fileName}
+          url={docViewerUrl}
+          loading={docViewerLoading}
+          error={docViewerError}
+          previewable={/\.pdf$/i.test(docViewer.fileName || '')}
+          onClose={closeDocViewer}
+          onDownload={handleDocViewerDownload}
+        />
+      )}
+
       {/* Not connected */}
       {!isConnected && (
-        <div className="flex items-center gap-3 bg-amber-50 ring-1 ring-amber-100 rounded-2xl px-5 py-4 mb-6">
+        <div className="flex items-center gap-3 bg-amber-50 border border-amber-100 rounded-2xl px-5 py-4 mb-6">
           <AlertCircle size={16} className="text-amber-500 flex-shrink-0" />
           <div className="flex-1">
             <p className="text-sm font-medium text-amber-800">{t.investorDashboard.connectCRM}</p>
@@ -1203,124 +1213,124 @@ export default function Activities() {
         </div>
       )}
 
-      <div className="flex gap-6 items-start">
-        {/* LEFT — composer + feed */}
-        <div className="flex-1 min-w-0">
-          {syncWarning && (
-            <div className="flex items-center gap-2 bg-amber-50 ring-1 ring-amber-200 rounded-2xl px-4 py-3 mb-4">
-              <AlertCircle size={16} className="text-amber-500 flex-shrink-0" />
-              <p className="text-xs text-amber-700 flex-1">{syncWarning}</p>
-              <button onClick={() => setSyncWarning('')} className="text-amber-400 hover:text-amber-600"><X size={14} /></button>
+      {/* Two-column: feed left, recent right */}
+      <div className="flex gap-5 items-start">
+
+      {/* LEFT — feed (same as before) */}
+      <div className="flex-1 min-w-0 max-w-2xl">
+
+      {/* Loading skeletons */}
+      {loading && (
+        <div className="grid grid-cols-1 gap-4 mt-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="bg-white border border-gray-100 rounded-2xl p-5 animate-pulse">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="w-8 h-8 bg-gray-100 rounded-xl" />
+                <div className="h-3 bg-gray-100 rounded w-24" />
+              </div>
+              <div className="h-4 bg-gray-100 rounded w-2/3 mb-2" />
+              <div className="h-3 bg-gray-100 rounded w-1/3 mb-2" />
+              <div className="h-3 bg-gray-100 rounded w-full" />
             </div>
-          )}
-
-          {/* Composer — reviewers are view-only and never post */}
-          {!isReviewer && <Composer onPost={handlePost} onSyncWarning={setSyncWarning} postVisibility={postVisibility} />}
-
-          {loading && (
-            <div className="grid grid-cols-1 gap-4">
-              {[1, 2, 3].map(i => (
-                <div key={i} className={cn(CARD, 'p-5 animate-pulse')}>
-                  <div className="flex items-center gap-2 mb-3"><div className="w-8 h-8 bg-gray-100 rounded-xl" /><div className="h-3 bg-gray-100 rounded w-24" /></div>
-                  <div className="h-4 bg-gray-100 rounded w-2/3 mb-2" /><div className="h-3 bg-gray-100 rounded w-1/3 mb-2" /><div className="h-3 bg-gray-100 rounded w-full" />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {error && (
-            <div className="bg-red-50 ring-1 ring-red-100 rounded-3xl p-6 text-center">
-              <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
-              <p className="text-sm text-red-600 mb-3">{error}</p>
-              <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
-                <RefreshCw size={12} /> {t.activities.retry}
-              </button>
-            </div>
-          )}
-
-          {!loading && !error && visibleRecords.length === 0 && canFetch && (
-            <div className={cn(CARD, 'text-center py-16')}>
-              <Activity size={28} className="text-gray-200 mx-auto mb-3" />
-              <p className="text-sm font-medium text-gray-500 mb-1">{t.activities.noActivities}</p>
-              <p className="text-xs text-gray-400">{t.activities.noActivitiesDesc}</p>
-            </div>
-          )}
-
-          {!loading && !error && visibleRecords.length > 0 && feedRecords.length === 0 && (
-            <p className={cn(CARD, 'text-sm text-gray-500 text-center py-12')}>{t.activities.afNoMatches}</p>
-          )}
-
-          {/* Feed — grouped by date */}
-          {!loading && !error && feedRecords.length > 0 && (
-            <div className="space-y-7">
-              {groupAndSort(feedRecords).map(group => (
-                <div key={group.key}>
-                  <div className="flex items-center gap-3 mb-3">
-                    <h2 className="text-[11px] font-bold text-gray-700 uppercase tracking-wide bg-white ring-1 ring-gray-200 rounded-full px-3 py-1">
-                      {t.activities[group.key as 'today' | 'yesterday' | 'earlier']}
-                    </h2>
-                    <span className="text-[11px] text-gray-400 tabular-nums">{group.items.length}</span>
-                    <div className="flex-1 h-px bg-gray-200" />
-                  </div>
-                  <div className="grid grid-cols-1 gap-4">
-                    {group.items.map(activity => (
-                      <ActivityCard key={activity.id} activity={activity} onDelete={handleDelete} companyLogos={companyLogos}
-                        allActivities={records} onOpenDocument={handleOpenDocument} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
+      )}
 
-        {/* RIGHT — recent activity + by type */}
-        <aside className="hidden lg:block w-[320px] flex-shrink-0 sticky top-6 space-y-4">
-          <section className={cn(CARD, 'overflow-hidden')}>
-            <header className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-              <Clock size={14} className="text-gray-500" />
-              <h3 className="text-sm font-bold text-gray-900">{t.activities.recentActivity}</h3>
-            </header>
-            <div className="p-4 space-y-3.5">
-              {RECENT_EVENTS.length === 0 && <p className="text-xs text-gray-400">{t.activities.noActivities}</p>}
-              {RECENT_EVENTS.slice(0, 4).map((ev, i) => {
-                const Icon = ev.icon;
-                const [iconColor, iconBg] = ev.color.split(' ');
-                return (
-                  <div key={i} className="flex items-start gap-2.5">
-                    <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0', iconBg)}><Icon size={13} className={iconColor} /></div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-gray-800 leading-snug line-clamp-2">{ev.text}</p>
-                      <p className="text-[11px] text-gray-400 mt-0.5">{ev.time}</p>
-                    </div>
-                  </div>
-                );
-              })}
+      {/* Error */}
+      {error && (
+        <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center mt-4">
+          <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
+          <p className="text-sm text-red-600 mb-3">{error}</p>
+          <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
+            <RefreshCw size={12} /> {t.activities.retry}
+          </button>
+        </div>
+      )}
+
+      {/* Sync warning */}
+      {syncWarning && (
+        <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4">
+          <AlertCircle size={16} className="text-amber-500 flex-shrink-0" />
+          <p className="text-xs text-amber-700 flex-1">{syncWarning}</p>
+          <button onClick={() => setSyncWarning('')} className="text-amber-400 hover:text-amber-600"><X size={14} /></button>
+        </div>
+      )}
+
+      {/* Composer — reviewers are view-only and never post */}
+      {!isReviewer && (
+        <Composer onPost={handlePost} onSyncWarning={setSyncWarning} postVisibility={postVisibility} />
+      )}
+
+      {/* Empty */}
+      {!loading && !error && visibleRecords.length === 0 && canFetch && (
+        <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl mt-4">
+          <Activity size={28} className="text-gray-200 mx-auto mb-3" />
+          <p className="text-sm font-medium text-gray-500 mb-1">{t.activities.noActivities}</p>
+          <p className="text-xs text-gray-400">{t.activities.noActivitiesDesc}</p>
+        </div>
+      )}
+
+      {/* No posts match the header filters */}
+      {!loading && !error && visibleRecords.length > 0 && feedRecords.length === 0 && (
+        <p className="text-sm text-gray-500 text-center py-12 bg-white border border-gray-100 rounded-2xl mt-4">{t.activities.afNoMatches}</p>
+      )}
+
+      {/* Feed — grouped by date */}
+      {!loading && !error && feedRecords.length > 0 && (
+        <div className="mt-4 space-y-6">
+          {groupAndSort(feedRecords).map(group => (
+            <div key={group.key}>
+              <div className="flex items-center gap-3 mb-3">
+                <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t.activities[group.key as 'today' | 'yesterday' | 'earlier']}</h2>
+                <div className="flex-1 h-px bg-gray-200" />
+              </div>
+              <div className="grid grid-cols-1 gap-4">
+                {group.items.map(activity => (
+                  <ActivityCard
+                    key={activity.id}
+                    activity={activity}
+                    onDelete={handleDelete}
+                    companyLogos={companyLogos}
+                    allActivities={records}
+                    onOpenDocument={handleOpenDocument}
+                  />
+                ))}
+              </div>
             </div>
-          </section>
-          {byType.length > 0 && (
-            <section className={cn(CARD, 'overflow-hidden')}>
-              <header className="px-5 py-4 border-b border-gray-100"><h3 className="text-sm font-bold text-gray-900">{t.activities.afByType}</h3></header>
-              <ul className="p-4 space-y-3">
-                {byType.map(x => {
-                  const style = RECENT_TYPE_STYLE[x.key] ?? defaultStyle;
-                  const bar = style.color.split(' ')[0].replace('text-', 'bg-');
-                  return (
-                    <li key={x.key}>
-                      <button type="button" onClick={() => setTypeF(typeF === x.key ? '' : x.key)} className="w-full text-left">
-                        <div className="flex items-center justify-between text-xs mb-1">
-                          <span className={cn('font-medium', typeF === x.key ? 'text-gray-900' : 'text-gray-700')}>{x.label}</span>
-                          <span className="font-bold text-gray-900 tabular-nums">{x.count}</span>
-                        </div>
-                        <div className="h-2 rounded-full bg-gray-100 overflow-hidden"><span className={cn('block h-full rounded-full', bar)} style={{ width: `${(x.count / maxType) * 100}%` }} /></div>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-        </aside>
+          ))}
+        </div>
+      )}
+
+      </div>
+
+      {/* RIGHT — Recent Activities (small box, 3 items) */}
+      <div className="hidden lg:block w-[280px] flex-shrink-0 sticky top-6">
+        <div className="bg-white border border-gray-100 rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock size={13} className="text-gray-400" />
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{t.activities.recentActivity}</h3>
+          </div>
+          <div className="space-y-3">
+            {RECENT_EVENTS.slice(0, 3).map((ev, i) => {
+              const Icon = ev.icon;
+              const [iconColor, iconBg] = ev.color.split(' ');
+              return (
+                <div key={i} className="flex items-start gap-2.5">
+                  <div className={cn('w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5', iconBg)}>
+                    <Icon size={12} className={iconColor} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-gray-700 leading-snug">{ev.text}</p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">{ev.time}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      </div>
+      </div>
       </div>
     </div>
   );
