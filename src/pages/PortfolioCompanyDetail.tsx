@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Edit2, Trash2, MapPin, Globe, Clock } from 'lucide-react';
 import { getCRMPortfolioRecord, deleteCRMPortfolioRecord, type CRMPortfolioRecord } from '../services/crmPortfolio';
 import { fetchCompanyProfileByName, fetchCompanyProfileFromCrm, type CompanyData } from '../services/companyProfile';
@@ -44,7 +44,12 @@ export default function PortfolioCompanyDetail() {
   const [error, setError] = useState('');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  // ?tab=relations (etc.) opens that tab — used by "Request update" on Portfolio Management.
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const want = searchParams.get('tab');
+    return want && ['overview', 'finance', 'fundraising', 'relations', 'activities', 'documents', 'milestones'].includes(want) ? want as Tab : 'overview';
+  });
   const [founderPhotoUrl, setFounderPhotoUrl] = useState('');
   const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
   /** The founder's own profile record: undefined = still looking, null = they have none. */

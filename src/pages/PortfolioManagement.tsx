@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  Search, Plus, Download, GitCompare, AlertCircle, Loader2, Briefcase, RefreshCw, Clock,
+  Search, Plus, Download, GitCompare, AlertCircle, Loader2, Briefcase, RefreshCw, Clock, ChevronDown, Send,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
 import { cn } from '../lib/cn';
 import {
   createPortfolioEntry, emptyInput, fetchPortfolioEntries,
   inputFromEntry, updatePortfolioEntry, type PortfolioEntry, type PortfolioEntryInput,
 } from '../services/crmPortfolioManagement';
 import { fetchCRMPortfolio, type CRMPortfolioRecord } from '../services/crmPortfolio';
+import { fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
+import PortfolioValueOverview from '../components/portfolio/PortfolioValueOverview';
 import {
   evaluateHealth, hasNotReportedRecently, staleThresholdDays, type HealthStatus,
 } from '../lib/portfolioHealth';
@@ -49,8 +50,19 @@ function PortfolioManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
+  const [invLoading, setInvLoading] = useState(true);
+  const [invFailed, setInvFailed] = useState(false);
+
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [sector, setSector] = useState('');
+  const [stage, setStage] = useState('');
+  const [fund, setFund] = useState('');
+  const [geography, setGeography] = useState('');
+  const [status, setStatus] = useState('');
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [compareNotice, setCompareNotice] = useState(false);
@@ -75,6 +87,15 @@ function PortfolioManagementPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Investments feed the value overview; a failure there never blocks the company list.
+  const loadInvestments = useCallback(async () => {
+    try { setInvestments(await fetchInvestments()); setInvFailed(false); }
+    catch { setInvFailed(true); }
+    finally { setInvLoading(false); }
+  }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load from CRM
+  useEffect(() => { void loadInvestments(); }, [loadInvestments]);
+
 
   const rows = useMemo(() => entries.map(entry => ({
     entry,
@@ -95,12 +116,43 @@ function PortfolioManagementPage() {
     return c;
   }, [rows]);
 
+  // Companies each fund (Investor Entity on Investments) has invested in — the Fund filter.
+  const fundCompanies = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    for (const i of investments) {
+      if (!i.investorEntity || !i.companyId) continue;
+      const set = m.get(i.investorEntity) ?? new Set<string>();
+      set.add(i.companyId); m.set(i.investorEntity, set);
+    }
+    return m;
+  }, [investments]);
+  const distinct = (vals: string[]) => [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b)).map(v => ({ value: v, label: v }));
+  const sectorOptions = useMemo(() => distinct(entries.map(e => e.sector)), [entries]);
+  const stageOptions = useMemo(() => distinct(entries.map(e => e.currentStage)), [entries]);
+  const geoOptions = useMemo(() => distinct(entries.map(e => e.geography)), [entries]);
+  const statusOptions = useMemo(() => distinct(entries.map(e => e.status)), [entries]);
+  const fundOptions = useMemo(() => distinct([...fundCompanies.keys()]), [fundCompanies]);
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const inFund = fund ? fundCompanies.get(fund) ?? new Set<string>() : null;
     return rows.filter(r =>
       (filter === 'all' || r.health.status === filter) &&
+      (!sector || r.entry.sector === sector) && (!stage || r.entry.currentStage === stage) &&
+      (!geography || r.entry.geography === geography) && (!status || r.entry.status === status) &&
+      (!inFund || inFund.has(r.entry.companyId)) &&
       (!q || [r.entry.companyName, r.entry.sector, r.entry.geography, r.entry.currentStage].some(v => v.toLowerCase().includes(q))));
-  }, [rows, query, filter]);
+  }, [rows, query, filter, sector, stage, geography, status, fund, fundCompanies]);
+
+  const filtersActive = !!(query || sector || stage || fund || geography || status || filter !== 'all');
+  const moreActive = !!(geography || status || filter !== 'all');
+  // The overview follows the filters: with none set it covers every investment; otherwise the visible companies' (and the fund's).
+  const overviewInvestments = useMemo(() => {
+    if (!filtersActive) return investments;
+    const ids = new Set(visible.map(r => r.entry.companyId).filter(Boolean));
+    return investments.filter(i => ids.has(i.companyId) && (!fund || i.investorEntity === fund));
+  }, [filtersActive, investments, visible, fund]);
+  const clearFilters = () => { setQuery(''); setSector(''); setStage(''); setFund(''); setGeography(''); setStatus(''); setFilter('all'); };
 
   const staleCount = rows.filter(r => r.stale).length;
   const panelRow = panelId ? rows.find(r => r.entry.id === panelId) ?? null : null;
@@ -191,23 +243,105 @@ function PortfolioManagementPage() {
 
   const actions = (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => setCompareOpen(true)} disabled={compareIds.length < 2}
+      <Button variant="outline" size="sm" onClick={() => setCompareOpen(true)} disabled={compareIds.length < 2}
         title={compareIds.length < 2 ? t.compareHint : undefined}>
         <GitCompare size={14} className="mr-1.5" /> {t.compareCompanies}{compareIds.length > 0 && ` (${compareIds.length})`}
       </Button>
-      <Button variant="outline" onClick={exportCsv} disabled={visible.length === 0}>
+      <Button variant="outline" size="sm" onClick={exportCsv} disabled={visible.length === 0}>
         <Download size={14} className="mr-1.5" /> {t.exportPortfolio}
       </Button>
-      <Button variant="primary" onClick={openAdd} disabled={preparingAdd}>
+      <Button variant="primary" size="sm" onClick={openAdd} disabled={preparingAdd}>
         {preparingAdd ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Plus size={14} className="mr-1.5" />}
         {t.addInvestment}
       </Button>
     </div>
   );
 
+  const filterSelect = (label: string, value: string, set: (v: string) => void, options: Array<{ value: string; label: string }>) => (
+    <label className="relative flex-1 min-w-[9.5rem]">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={e => set(e.target.value)}
+        className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+          value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
+        <option value="">{label}</option>
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-700" />
+    </label>
+  );
+
+  const requestable = visible.filter(r => r.entry.companyId);
+  const header = (
+    <section className="relative z-10 bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_18px_40px_-24px_rgba(16,24,40,0.3)] p-5 sm:p-7 mb-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900 mr-auto">{t.pvTitle}</h1>
+        {actions}
+        <div className="relative">
+          <button type="button" onClick={() => setRequestOpen(o => !o)} aria-expanded={requestOpen} title={t.pvRequestUpdateHint}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full ring-1 ring-gray-900 text-sm font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
+            <Send size={13} /> {t.pvRequestUpdate}
+          </button>
+          {requestOpen && (
+            <>
+              <button type="button" aria-label={t.cancel} className="fixed inset-0 z-10 cursor-default" onClick={() => setRequestOpen(false)} />
+              <div className="absolute right-0 mt-2 z-20 w-72 max-h-80 overflow-y-auto bg-white rounded-2xl ring-1 ring-gray-100 shadow-xl p-2">
+                <p className="px-2.5 py-2 text-[11px] text-gray-500">{t.pvRequestUpdateHint}</p>
+                {requestable.length === 0 && <p className="px-2.5 py-3 text-xs text-gray-400">{t.pvNoCompanies}</p>}
+                {requestable.map(r => (
+                  <button key={r.entry.id} type="button" onClick={() => { setRequestOpen(false); navigate(`/portfolio/${r.entry.companyId}?tab=relations`); }}
+                    className="w-full text-left px-2.5 py-2 rounded-xl text-sm text-gray-800 hover:bg-gray-50 truncate">{r.entry.companyName}</button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <label className="relative flex-[1.3] min-w-[12rem]">
+          <span className="sr-only">{t.pvKeywords}</span>
+          <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.pvKeywords}
+            className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+        </label>
+        {filterSelect(t.pvSector, sector, setSector, sectorOptions)}
+        {filterSelect(t.pvStage, stage, setStage, stageOptions)}
+        {filterSelect(t.pvFund, fund, setFund, fundOptions)}
+        <button type="button" onClick={() => setMoreOpen(o => !o)} aria-expanded={moreOpen} title={t.pvMoreFilters}
+          className="relative w-9 h-9 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 flex items-center justify-center text-gray-700">
+          <ChevronDown size={16} className={cn('transition-transform', moreOpen && 'rotate-180')} />
+          {moreActive && !moreOpen && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-indigo-500 ring-2 ring-white" />}
+        </button>
+      </div>
+      {moreOpen && (
+        <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:gap-3">
+          {filterSelect(t.pvGeography, geography, setGeography, geoOptions)}
+          {filterSelect(t.pvStatus, status, setStatus, statusOptions)}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.colHealth}>
+            {(['all', ...HEALTH_FILTERS] as Filter[]).map(f => (
+              <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
+                className={cn('px-3 py-1.5 rounded-xl text-xs font-medium transition-colors',
+                  filter === f ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>
+                {f === 'all' ? t.filterAll : healthLabel(t, f)}
+                <span className="ml-1.5 opacity-60 tabular-nums">{f === 'all' ? rows.length : counts[f]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {filtersActive && <button type="button" onClick={clearFilters} className="mt-3 text-xs font-medium text-indigo-600 hover:underline">{t.pvClear}</button>}
+    </section>
+  );
+
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      <div className="mb-6">{actions}</div>
+      {header}
+
+      {!error && (
+        <div className="mb-6">
+          <PortfolioValueOverview investments={overviewInvestments} companies={loading ? 0 : visible.length} loading={invLoading || loading}
+            failed={invFailed} t={t} locale={locale} />
+        </div>
+      )}
 
       {loading && (
         <div className="space-y-3" aria-busy="true" aria-label={t.loading}>
@@ -248,23 +382,6 @@ function PortfolioManagementPage() {
               </div>
             </div>
           )}
-
-          <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.colHealth}>
-              {(['all', ...HEALTH_FILTERS] as Filter[]).map(f => (
-                <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
-                  className={cn('px-3 py-1.5 rounded-xl text-xs font-medium transition-colors',
-                    filter === f ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>
-                  {f === 'all' ? t.filterAll : healthLabel(t, f)}
-                  <span className="ml-1.5 opacity-60 tabular-nums">{f === 'all' ? rows.length : counts[f]}</span>
-                </button>
-              ))}
-            </div>
-            <div className="lg:ml-auto lg:w-72">
-              <Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder}
-                aria-label={t.searchPlaceholder} icon={<Search size={15} />} />
-            </div>
-          </div>
 
           {compareNotice && <p role="status" className="text-xs text-amber-700">{t.compareMax}</p>}
 

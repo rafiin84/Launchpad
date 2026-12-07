@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import type { ElementType } from 'react';
+import { useState, type ElementType } from 'react';
 import {
   Home,
   Inbox,
@@ -21,6 +21,8 @@ import {
   HandCoins,
   Handshake,
   Flag,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
@@ -36,7 +38,12 @@ interface NavItem {
   badge?: number;
 }
 
+const EXPANDED_KEY = 'lp_sidebar_expanded';
+
+/** Icon-only by default; the expand button opens the full menu. The choice is remembered per browser. */
 export function Sidebar() {
+  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem(EXPANDED_KEY) === '1'; } catch { return false; } });
+  const toggle = () => setExpanded(v => { const next = !v; try { localStorage.setItem(EXPANDED_KEY, next ? '1' : '0'); } catch { /* per-browser only */ } return next; });
   const { isInvestor, isReviewer, logout } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
@@ -85,41 +92,52 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="w-64 h-screen sticky top-0 flex flex-col border-r border-gray-100 bg-white overflow-hidden">
-      {/* Logo */}
-      <div className="px-6 py-5 flex items-center gap-2.5 flex-shrink-0">
-        <div className="w-8 h-8 bg-black rounded-xl flex items-center justify-center">
-          <Rocket size={15} className="text-white" />
+    <aside className={cn('h-screen sticky top-0 flex flex-col border-r border-gray-100 bg-white overflow-hidden transition-[width] duration-200 flex-shrink-0',
+      expanded ? 'w-64' : 'w-[4.75rem]')}>
+      {/* Logo + expand / collapse */}
+      <div className={cn('py-5 flex items-center flex-shrink-0', expanded ? 'px-5 gap-2.5' : 'px-0 flex-col gap-3')}>
+        <div className="w-9 h-9 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+          <Rocket size={16} className="text-white" />
         </div>
-        <span className="text-lg font-bold tracking-tight text-gray-900">Zoho VC CRM</span>
+        {expanded && <span className="flex-1 min-w-0 text-lg font-bold tracking-tight text-gray-900 truncate">Zoho VC CRM</span>}
+        <button type="button" onClick={toggle} aria-expanded={expanded}
+          title={expanded ? t.nav.collapseMenu : t.nav.expandMenu} aria-label={expanded ? t.nav.collapseMenu : t.nav.expandMenu}
+          className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors flex-shrink-0">
+          {expanded ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
+        </button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto flex flex-col gap-0.5 px-3 pb-4">
+      <nav className={cn('flex-1 overflow-y-auto overflow-x-hidden flex flex-col gap-1 pb-4', expanded ? 'px-3' : 'px-3 items-center')}>
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
             item.path === '/'
               ? location.pathname === '/'
               : pathMatches(location.pathname, item.path);
+          const badge = item.badge ? (item.badge > 99 ? '99+' : String(item.badge)) : '';
 
           return (
             <NavLink
               key={item.path}
               to={item.path}
+              title={expanded ? undefined : item.label}
+              aria-label={item.label}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
+                'relative flex items-center rounded-xl text-sm font-medium transition-all',
+                expanded ? 'gap-3 px-3 py-2.5' : 'w-11 h-11 justify-center',
                 isActive
-                  ? 'bg-black text-white'
+                  ? 'bg-black text-white shadow-sm'
                   : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
               )}
             >
-              <Icon size={17} className="flex-shrink-0" />
-              <span className="flex-1 min-w-0 truncate">{item.label}</span>
-              {!!item.badge && (
-                <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center"
+              <Icon size={expanded ? 17 : 19} className="flex-shrink-0" />
+              {expanded && <span className="flex-1 min-w-0 truncate">{item.label}</span>}
+              {badge && (
+                <span className={cn('rounded-full bg-red-500 text-white font-bold flex items-center justify-center',
+                    expanded ? 'min-w-[1.25rem] h-5 px-1.5 text-[10px]' : 'absolute -top-0.5 -right-0.5 min-w-[1.05rem] h-[1.05rem] px-1 text-[9px] ring-2 ring-white')}
                   title={t.tasks.overdueBadge.replace('{n}', String(item.badge))}>
-                  {item.badge > 99 ? '99+' : item.badge}
+                  {badge}
                 </span>
               )}
             </NavLink>
@@ -128,13 +146,16 @@ export function Sidebar() {
       </nav>
 
       {/* Logout */}
-      <div className="px-4 py-4 border-t border-gray-100 flex-shrink-0">
+      <div className={cn('py-4 border-t border-gray-100 flex-shrink-0', expanded ? 'px-4' : 'px-3 flex justify-center')}>
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all"
+          title={expanded ? undefined : t.nav.logout}
+          aria-label={t.nav.logout}
+          className={cn('flex items-center rounded-xl text-sm text-gray-500 hover:bg-red-50 hover:text-red-600 transition-all',
+            expanded ? 'w-full gap-2.5 px-3 py-2' : 'w-11 h-11 justify-center')}
         >
-          <LogOut size={15} />
-          {t.nav.logout}
+          <LogOut size={expanded ? 15 : 18} />
+          {expanded && t.nav.logout}
         </button>
       </div>
     </aside>
