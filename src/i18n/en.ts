@@ -387,6 +387,22 @@ const en = {
 
   // ─── Activities ──────────────────────────────────────────────────────────
   activities: {
+    afKeywords: 'Keywords',
+    afType: 'Type',
+    afPostedBy: 'Posted by',
+    afInvestors: 'Investors',
+    afFounders: 'Founders',
+    afKpiPosts: 'Posts',
+    afKpiToday: 'Today',
+    afKpiWeek: 'This week',
+    afKpiFounders: 'From founders',
+    afByType: 'By type',
+    afClear: 'Clear filters',
+    afNoMatches: 'No posts match these filters.',
+    afRefresh: 'Refresh',
+    afClearAll: 'Clear all ({n})',
+    afDeleting: 'Deleting…',
+    afFeed: 'Feed',
     title: 'My Activities',
     activitiesTitle: 'Activities',
     subtitle: "What's happening across your portfolio network",

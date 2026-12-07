@@ -386,6 +386,22 @@ const ja: TranslationKeys = {
 
   // ─── Activities ──────────────────────────────────────────────────────────
   activities: {
+    afKeywords: 'キーワード',
+    afType: '種類',
+    afPostedBy: '投稿者',
+    afInvestors: '投資家',
+    afFounders: '創業者',
+    afKpiPosts: '投稿',
+    afKpiToday: '今日',
+    afKpiWeek: '今週',
+    afKpiFounders: '創業者から',
+    afByType: '種類別',
+    afClear: 'フィルターをクリア',
+    afNoMatches: '条件に一致する投稿はありません。',
+    afRefresh: '更新',
+    afClearAll: 'すべて削除 ({n})',
+    afDeleting: '削除中…',
+    afFeed: 'フィード',
     title: 'マイアクティビティ',
     activitiesTitle: 'アクティビティ',
     subtitle: 'ポートフォリオネットワーク全体の動向',
