@@ -2502,6 +2502,8 @@ const ja: TranslationKeys = {
   },
 
   portfolioManagement: {
+    pvCompanies: 'ポートフォリオ企業',
+    pvCompareHint: '最大 4 社を選んで比較できます。',
     pvTitle: 'ポートフォリオ価値',
     pvRequestUpdate: '更新を依頼',
     pvRequestUpdateHint: '会社を選ぶと投資家リレーションのタブが開き、情報提供依頼を送れます。',

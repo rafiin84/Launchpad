@@ -2526,6 +2526,8 @@ const en = {
   },
 
   portfolioManagement: {
+    pvCompanies: 'Portfolio companies',
+    pvCompareHint: 'Tick up to 4 companies to compare them.',
     pvTitle: 'Portfolio Value',
     pvRequestUpdate: 'Request update',
     pvRequestUpdateHint: 'Pick a company — its Investor Relations tab opens so you can send an information request.',

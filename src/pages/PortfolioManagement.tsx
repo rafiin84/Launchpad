@@ -26,6 +26,7 @@ import CompanyPanel from '../components/portfolio/CompanyPanel';
 import CompareModal from '../components/portfolio/CompareModal';
 import EntryFormModal from '../components/portfolio/EntryFormModal';
 import { HealthBadge } from '../components/portfolio/portfolioUi';
+import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { healthLabel } from '../components/portfolio/portfolioText';
 
 const MAX_COMPARE = 4;
@@ -371,55 +372,64 @@ function PortfolioManagementPage() {
 
       {!loading && !error && entries.length > 0 && (
         <div className="space-y-6">
-          {staleCount > 0 && (
-            <div role="status" className="flex items-start gap-3 bg-amber-50 border border-amber-100 rounded-2xl px-5 py-3.5">
-              <Clock size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="text-sm font-medium text-amber-800">{t.staleBanner}</p>
-                <p className="text-xs text-amber-700 mt-0.5">
+          <section className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] overflow-hidden">
+            <header className="px-5 sm:px-7 py-4 border-b border-gray-100 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="text-sm font-bold text-gray-900">{t.pvCompanies}</h2>
+              <span className="min-w-6 h-6 px-1.5 rounded-full ring-1 ring-gray-900 text-[10px] font-semibold text-gray-900 flex items-center justify-center tabular-nums">{visible.length}</span>
+              {staleCount > 0 && (
+                <span role="status" title={t.staleBanner}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 ring-1 ring-amber-100 px-3 py-1 text-[11px] font-medium text-amber-800">
+                  <Clock size={12} className="text-amber-500" />
                   {t.staleDetail.replace('{n}', String(staleCount)).replace('{total}', String(rows.length)).replace('{days}', String(staleDays))}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {compareNotice && <p role="status" className="text-xs text-amber-700">{t.compareMax}</p>}
+                </span>
+              )}
+              <span className={cn('ml-auto text-[11px]', compareNotice ? 'text-amber-700 font-medium' : 'text-gray-400')}>{compareNotice ? t.compareMax : t.pvCompareHint}</span>
+            </header>
 
           {visible.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-10">{t.noMatches}</p>
+            <p className="text-sm text-gray-500 text-center py-12">{t.noMatches}</p>
           ) : (
-            <div className="bg-white border border-gray-100 rounded-2xl overflow-x-auto">
-              <table className="w-full text-sm min-w-[60rem]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[64rem]">
                 <thead>
-                  <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
-                    <th className="pl-4 py-3 w-8"><span className="sr-only">{t.compareCompanies}</span></th>
+                  <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 bg-gray-50/80">
+                    <th className="pl-5 sm:pl-7 py-3 w-8"><span className="sr-only">{t.compareCompanies}</span></th>
                     {[t.colCompany, t.colSector, t.colStage, t.colInitialInvestment, t.colTotalInvested, t.colLatestValuation, t.colOwnership, t.colStatus, t.colHealth, t.colLastUpdate]
-                      .map(h => <th key={h} scope="col" className="px-3 py-3 font-medium whitespace-nowrap">{h}</th>)}
+                      .map((h, i, arr) => <th key={h} scope="col" className={cn('px-3 py-3 font-semibold whitespace-nowrap', i === arr.length - 1 && 'pr-5 sm:pr-7')}>{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map(({ entry: e, health, stale }) => (
                     <tr key={e.id} onClick={() => setPanelId(e.id)}
-                      className={cn('border-b border-gray-50 last:border-0 cursor-pointer hover:bg-gray-50/70', panelId === e.id && 'bg-indigo-50/40')}>
-                      <td className="pl-4 py-3" onClick={ev => ev.stopPropagation()}>
+                      className={cn('border-t border-gray-100 cursor-pointer transition-colors hover:bg-gray-50/70', panelId === e.id && 'bg-indigo-50/50')}>
+                      <td className="pl-5 sm:pl-7 py-3.5" onClick={ev => ev.stopPropagation()}>
                         <input type="checkbox" checked={compareIds.includes(e.id)} onChange={() => toggleCompare(e.id)}
-                          aria-label={`${t.compareCompanies}: ${e.companyName}`} className="rounded border-gray-300" />
+                          aria-label={`${t.compareCompanies}: ${e.companyName}`} className="w-4 h-4 rounded border-gray-300 accent-gray-900" />
                       </td>
-                      <td className="px-3 py-3 font-semibold text-gray-900 whitespace-nowrap">
-                        <button className="text-left hover:text-indigo-600" onClick={ev => { ev.stopPropagation(); setPanelId(e.id); }}>{e.companyName}</button>
+                      <td className="px-3 py-3.5 whitespace-nowrap">
+                        <button className="flex items-center gap-2.5 text-left group" onClick={ev => { ev.stopPropagation(); setPanelId(e.id); }}>
+                          <CompanyLogo name={e.companyName || '?'} size={8} className="rounded-lg" />
+                          <span className="font-semibold text-gray-900 group-hover:text-indigo-600">{e.companyName}</span>
+                        </button>
                       </td>
-                      <td className="px-3 py-3 text-gray-600">{e.sector || '—'}</td>
-                      <td className="px-3 py-3 text-gray-600 whitespace-nowrap">{e.currentStage || '—'}</td>
-                      <td className="px-3 py-3 text-gray-600 whitespace-nowrap">{formatDate(e.initialInvestmentDate, locale)}</td>
-                      <td className="px-3 py-3 text-gray-900 tabular-nums whitespace-nowrap">{formatMoney(e.totalInvested)}</td>
-                      <td className="px-3 py-3 tabular-nums whitespace-nowrap">
-                        <span className="text-gray-900">{formatMoney(e.latestValuation)}</span>
+                      <td className="px-3 py-3.5 text-gray-600">{e.sector || '—'}</td>
+                      <td className="px-3 py-3.5 whitespace-nowrap">
+                        {e.currentStage ? <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">{e.currentStage}</span> : <span className="text-gray-400">—</span>}
+                      </td>
+                      <td className="px-3 py-3.5 text-gray-600 whitespace-nowrap">{formatDate(e.initialInvestmentDate, locale)}</td>
+                      <td className="px-3 py-3.5 text-gray-900 font-bold tabular-nums whitespace-nowrap">{formatMoney(e.totalInvested)}</td>
+                      <td className="px-3 py-3.5 tabular-nums whitespace-nowrap">
+                        <span className={e.latestValuation === null ? 'text-gray-300' : 'text-gray-900 font-semibold'}>{formatMoney(e.latestValuation)}</span>
                         {e.valuationAsOf && <span className="block text-[11px] text-gray-400">{t.asOf.replace('{date}', formatDate(e.valuationAsOf, locale))}</span>}
                       </td>
-                      <td className="px-3 py-3 text-gray-600 tabular-nums">{formatPercent(e.ownershipPct)}</td>
-                      <td className="px-3 py-3 text-gray-600 whitespace-nowrap">{e.status || '—'}</td>
-                      <td className="px-3 py-3"><HealthBadge status={health.status} t={t} /></td>
-                      <td className={cn('px-3 py-3 whitespace-nowrap', stale ? 'text-amber-600' : 'text-gray-600')}>
+                      <td className="px-3 py-3.5 text-gray-700 tabular-nums">{formatPercent(e.ownershipPct)}</td>
+                      <td className="px-3 py-3.5 whitespace-nowrap">
+                        {e.status ? (
+                          <span className="inline-flex items-center gap-1.5 text-gray-700"><span className={cn('w-1.5 h-1.5 rounded-full', e.status === 'Active' ? 'bg-emerald-500' : 'bg-gray-300')} />{e.status}</span>
+                        ) : <span className="text-gray-400">—</span>}
+                      </td>
+                      <td className="px-3 py-3.5"><HealthBadge status={health.status} t={t} /></td>
+                      <td className={cn('px-3 py-3.5 pr-5 sm:pr-7 whitespace-nowrap', stale ? 'text-amber-600 font-medium' : 'text-gray-600')}>
                         {e.lastCompanyUpdate ? formatDate(e.lastCompanyUpdate, locale) : t.notReported}
                       </td>
                     </tr>
@@ -428,6 +438,7 @@ function PortfolioManagementPage() {
               </table>
             </div>
           )}
+          </section>
 
           <AllocationCards entries={entries} t={t} />
         </div>
