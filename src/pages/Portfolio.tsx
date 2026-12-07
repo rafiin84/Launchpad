@@ -18,6 +18,8 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
 import { usePageTitle } from '../context/PageTitleContext';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
 import { fetchCRMPortfolio, deleteCRMPortfolioRecord, setPortfolioModuleOverride, type CRMPortfolioRecord } from '../services/crmPortfolio';
 import { fetchZohoModules, type ZohoModule } from '../services/zohoApi';
 import { fetchAllCompanyProfiles } from '../services/companyProfile';
@@ -180,6 +182,7 @@ function filterCompanies(list: CRMPortfolioRecord[], search: string, industry: s
 export default function Portfolio() {
   const { t } = useLanguage();
   const { setPageTitle } = usePageTitle();
+  useHeaderInPage();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = (searchParams.get('view') as 'grid' | 'list') || 'list';
   const setView = (v: 'grid' | 'list') =>
@@ -307,6 +310,10 @@ export default function Portfolio() {
               <Link to="/portfolio/new" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition-colors">
                 <Plus size={15} /> {t.investorDashboard.addCompany}
               </Link>
+              <div className="hidden md:flex items-center gap-2 pl-1">
+            <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+            <HeaderActions />
+          </div>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
               <label className="relative flex-[1.3] min-w-[12rem]">

@@ -6,6 +6,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
 import { Button } from '../components/ui/Button';
 import { cn } from '../lib/cn';
 import {
@@ -41,6 +43,7 @@ function PortfolioManagementPage() {
   const navigate = useNavigate();
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
   const { setPageTitle } = usePageTitle();
+  useHeaderInPage();
 
   useEffect(() => {
     setPageTitle(t.title, t.intro);
@@ -295,6 +298,10 @@ function PortfolioManagementPage() {
               </div>
             </>
           )}
+        </div>
+        <div className="hidden md:flex items-center gap-2 pl-1">
+          <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+          <HeaderActions />
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">

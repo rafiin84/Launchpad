@@ -7,12 +7,12 @@ import { PageTitleProvider, usePageTitle } from '../../context/PageTitleContext'
 import { TaskAlertsProvider } from '../../context/TaskAlertsContext';
 
 function DesktopLayout() {
-  const { title, subtitle } = usePageTitle();
+  const { title, subtitle, headerInPage } = usePageTitle();
   return (
     <div className="hidden md:flex h-screen overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-h-0 min-w-0">
-        <DesktopHeader title={title} subtitle={subtitle} />
+        {!headerInPage && <DesktopHeader title={title} subtitle={subtitle} />}
         <main className="flex-1 overflow-y-auto bg-gray-50">
           <Outlet />
         </main>

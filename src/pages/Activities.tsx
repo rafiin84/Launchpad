@@ -10,6 +10,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
 import { Avatar } from '../components/ui/Avatar';
 import {
   type CRMActivity, type CRMActivityFields, POLL_VOTE_TYPE,
@@ -918,6 +920,7 @@ export default function Activities() {
   const { currentUser, isFounder, isInvestor, isReviewer } = useAuth();
   const { t } = useLanguage();
   const { setPageTitle } = usePageTitle();
+  useHeaderInPage();
   const [records, setRecords] = useState<CRMActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
@@ -1153,6 +1156,10 @@ export default function Activities() {
               {clearingAll ? t.activities.afDeleting : t.activities.afClearAll.replace('{n}', String(visibleRecords.length))}
             </button>
           )}
+          <div className="hidden md:flex items-center gap-2 pl-1">
+            <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+            <HeaderActions />
+          </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
           <label className="relative flex-[1.3] min-w-[12rem]">
