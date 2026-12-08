@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import { nextActionState, type ActionState } from '../../lib/dealPipeline';
 import { initials, label, stageStyle } from './dealHelpers';
 import { formatDate } from '../../lib/portfolioFormat';
+import { avatarTone } from '../../lib/dealBoard';
 
 export type DealText = TranslationKeys['dealFlow'];
 
@@ -18,16 +19,16 @@ export function StageBadge({ stage, stages }: { stage: string; stages: string[] 
 }
 
 const PRIORITY_STYLES: Record<string, string> = {
-  High: 'bg-rose-50 text-rose-700 border-rose-100',
-  Medium: 'bg-amber-50 text-amber-700 border-amber-100',
-  Low: 'bg-gray-50 text-gray-500 border-gray-200',
+  High: 'bg-rose-50 text-rose-700 ring-rose-100',
+  Medium: 'bg-amber-50 text-amber-700 ring-amber-100',
+  Low: 'bg-gray-50 text-gray-500 ring-gray-200',
 };
 
 export function PriorityBadge({ priority, t }: { priority: string; t: DealText }) {
   if (!priority) return null;
   return (
-    <span className={cn('inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-md border whitespace-nowrap',
-      PRIORITY_STYLES[priority] ?? 'bg-gray-50 text-gray-500 border-gray-200')}>
+    <span className={cn('inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full ring-1 whitespace-nowrap',
+      PRIORITY_STYLES[priority] ?? 'bg-gray-50 text-gray-500 ring-gray-200')}>
       {label(t.priorities, priority)}
     </span>
   );
@@ -82,7 +83,7 @@ export function Notice({ notice }: { notice: { ok: boolean; message: string } | 
 export function OwnerChip({ name, t }: { name: string; t: DealText }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-500 min-w-0" title={name || t.noOwner}>
-      <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-600 text-[9px] font-bold flex items-center justify-center flex-shrink-0">
+      <span className={cn('w-6 h-6 rounded-full text-[9px] font-bold flex items-center justify-center flex-shrink-0', name ? avatarTone(name) : 'bg-gray-100 text-gray-500')}>
         {name ? initials(name) : '–'}
       </span>
       <span className="truncate">{name || t.noOwner}</span>
