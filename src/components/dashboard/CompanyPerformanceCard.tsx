@@ -15,7 +15,7 @@ const DASHBOARD_CURRENCY = 'USD';
 /** Rows shown before "Show all". */
 const FIRST_ROWS = 8;
 /** Soft pastel slices for the allocation donut (same family as the report charts). */
-const SLICES = ['#a5b4fc', '#6ee7b7', '#fcd34d', '#c4b5fd', '#7dd3fc', '#fda4af'];
+const SLICES = ['#818cf8', '#34d399', '#fbbf24', '#a78bfa', '#38bdf8', '#fb7185'];
 const OTHER_SLICE = '#e5e7eb';
 
 type Filter = 'all' | PerfState;
@@ -69,13 +69,13 @@ export default function CompanyPerformanceCard({ investments, companies, loading
     ['all', cp.all, rows.length, ''],
     ['profit', cp.inProfit, count('profit'), 'bg-emerald-500'],
     ['loss', cp.inLoss, count('loss'), 'bg-rose-500'],
-    ['unvalued', cp.notValued, count('unvalued'), 'bg-gray-300'],
+    ['unvalued', cp.notValued, count('unvalued'), 'bg-amber-400'],
   ];
   const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-2.5 whitespace-nowrap';
 
   return (
     <section className={cn(CARD, 'overflow-hidden')}>
-      <header className="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-start gap-3">
+      <header className="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-start gap-3 bg-gradient-to-r from-indigo-50 via-sky-50/70 to-emerald-50/60">
         <div className="mr-auto min-w-0">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-bold text-gray-900">{cp.title}</h2>
@@ -83,7 +83,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
           </div>
           <p className="text-xs text-gray-500 mt-1">{cp.subtitle}</p>
         </div>
-        <Link to="/investments" className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 text-xs font-semibold text-gray-800 transition-colors">
+        <Link to="/investments" className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-white ring-1 ring-gray-200 hover:ring-gray-400 text-xs font-semibold text-gray-800 shadow-sm transition-colors">
           {cp.openInvestments} <ArrowUpRight size={13} />
         </Link>
       </header>
@@ -139,7 +139,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </div>
 
         {/* Side panel: allocation + valuation coverage */}
-        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gray-50/40 p-5 sm:p-6 space-y-6">
+        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gradient-to-b from-violet-50/80 via-indigo-50/40 to-white p-5 sm:p-6 space-y-6">
           <div>
             <h3 className="text-sm font-bold text-gray-900">{cp.allocation}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.allocationSub}</p>
@@ -180,8 +180,8 @@ export default function CompanyPerformanceCard({ investments, companies, loading
           <div className="pt-5 border-t border-gray-100">
             <h3 className="text-sm font-bold text-gray-900">{cp.coverage}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.coverageText.replace('{n}', String(valuedCount)).replace('{total}', String(rows.length))}</p>
-            <div className="mt-3 h-2 rounded-full bg-gray-100 overflow-hidden">
-              <div className="h-full rounded-full bg-emerald-300 transition-all" style={{ width: `${rows.length ? (valuedCount / rows.length) * 100 : 0}%` }} />
+            <div className="mt-3 h-2 rounded-full bg-white ring-1 ring-gray-100 overflow-hidden">
+              <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all" style={{ width: `${rows.length ? (valuedCount / rows.length) * 100 : 0}%` }} />
             </div>
             {totals.length > 0 ? (
               <div className="mt-4 space-y-3">
@@ -238,13 +238,13 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </td>
         <td className="px-3 py-3">
           <p className="font-bold text-gray-900 tabular-nums">{money(r.invested, r.currency)}</p>
-          {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-indigo-300" style={{ width: `${share * 100}%` }} /></div>}
+          {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-violet-400" style={{ width: `${share * 100}%` }} /></div>}
         </td>
         {r.gain === null ? (
           <td colSpan={4} className="px-3 py-3 pr-5 sm:pr-6">
             <span title={cp.notValuedHint}
-              className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-gray-300 px-2.5 py-1 text-[11px] font-medium text-gray-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-gray-300" />
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 ring-1 ring-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-700">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
               {r.unvalued > 0 && r.rounds > r.unvalued ? cp.partlyValued.replace('{n}', String(r.unvalued)) : cp.notValued}
             </span>
           </td>
