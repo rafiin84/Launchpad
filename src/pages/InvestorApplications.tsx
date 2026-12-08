@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Inbox, Search, Building2, Star,
-  XCircle, ExternalLink,
+  Inbox, Search, XCircle, ArrowUpRight, ChevronDown, RefreshCw, MapPin,
   BarChart3, CheckCircle2, Layers, Check, Lock, X as XIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -17,6 +16,13 @@ import {
 } from '../services/investmentApplications';
 import { cn } from '../lib/cn';
 import { usePageTitle } from '../context/PageTitleContext';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
+import { CompanyLogo } from '../components/ui/CompanyLogo';
+import { avatarTone } from '../lib/dealBoard';
+import { initials } from '../components/dealflow/dealHelpers';
+
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -181,6 +187,9 @@ export default function InvestorApplications() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
+  const [industryF, setIndustryF] = useState('');
+  const [stageF, setStageF] = useState('');
+  useHeaderInPage();
 
   const filterLabels: Record<string, string> = {
     all: t.investorApplications.all,
@@ -211,7 +220,10 @@ export default function InvestorApplications() {
 
   const filtered = applications.filter(app => {
     // Status filter
-    if (activeTab !== 'all' && app.status !== activeTab) return false;
+    // "Approved" includes invested, matching the Approved count above.
+    if (activeTab === 'approved' ? !(app.status === 'approved' || app.status === 'invested') : activeTab !== 'all' && app.status !== activeTab) return false;
+    if (industryF && (app.companyIndustry || '').trim() !== industryF) return false;
+    if (stageF && (app.companyStage || '').trim() !== stageF) return false;
     // Search filter
     if (query) {
       const q = query.toLowerCase();
@@ -253,161 +265,184 @@ export default function InvestorApplications() {
     ? []
     : FILTER_TABS.filter(tab => ['all', 'level3_cleared', 'approved', 'rejected'].includes(tab.id));
 
+  const ia = t.investorApplications;
+  const used = (pick: (a: InvestmentApplication) => string) =>
+    [...new Set(applications.map(pick).map(v => (v || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const select = (label: string, value: string, set: (v: string) => void, opts: string[]) => (
+    <label className="relative flex-1 min-w-[9.5rem]">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={e => set(e.target.value)}
+        className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+          value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
+        <option value="">{label}</option>
+        {opts.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-700" />
+    </label>
+  );
+  const active = !!(query || industryF || stageF || activeTab !== 'all');
+  const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 whitespace-nowrap';
+
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      {/* Queue header — states plainly whose queue this is */}
-      <div className="mb-5">
-        <h1 className="text-lg font-bold text-gray-900">{queueTitle}</h1>
-        <p className="text-xs text-gray-500 mt-0.5">{queueDesc}</p>
-        {isReviewer && (
-          <p className="text-[11px] text-gray-400 mt-1.5 inline-flex items-center gap-1">
-            <Lock size={10} /> {t.reviewerQueue.stageScoped}
-          </p>
+      {/* Header card — whose queue this is, filters and the headline counts */}
+      <section className={cn(CARD, 'p-5 sm:p-7 mb-6')}>
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="mr-auto min-w-0">
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900">{queueTitle}</h1>
+            <p className="text-sm text-gray-500 mt-1">{queueDesc}</p>
+            {isReviewer && (
+              <p className="text-[11px] text-gray-400 mt-1.5 inline-flex items-center gap-1">
+                <Lock size={10} /> {t.reviewerQueue.stageScoped}
+              </p>
+            )}
+          </div>
+          <div className="hidden md:flex items-center gap-2 pl-1">
+            <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+            <HeaderActions />
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <label className="relative flex-[1.3] min-w-[12rem]">
+            <span className="sr-only">{ia.iaKeywords}</span>
+            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder={ia.searchPlaceholder}
+              className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+          </label>
+          {select(ia.iaIndustry, industryF, setIndustryF, used(a => a.companyIndustry))}
+          {select(ia.iaStage, stageF, setStageF, used(a => a.companyStage))}
+          <button type="button" onClick={load} disabled={loading} title={ia.iaRefresh} aria-label={ia.iaRefresh}
+            className="w-9 h-9 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 flex items-center justify-center text-gray-700 disabled:opacity-50">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+
+        {visibleTabs.length > 0 && (
+          <div className="mt-4 inline-flex flex-wrap items-center gap-1 rounded-full bg-gray-100 p-1" role="group" aria-label={ia.iaStatus}>
+            {visibleTabs.map(tab => (
+              <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id}
+                className={cn('px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors',
+                  activeTab === tab.id ? 'bg-white text-gray-900 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-gray-900')}>
+                {tab.id === 'level3_cleared' ? ia.iaReady : filterLabels[tab.id] || tab.label}
+              </button>
+            ))}
+          </div>
         )}
-      </div>
+        {active && (
+          <button type="button" onClick={() => { setQuery(''); setIndustryF(''); setStageF(''); setActiveTab('all'); }}
+            className="mt-3 ml-1 text-xs font-medium text-indigo-600 hover:underline">{ia.iaClear}</button>
+        )}
 
-      {/* Search + Filter Tabs */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            placeholder={t.investorApplications.searchPlaceholder}
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
-          />
-        </div>
-
-        <div className="flex flex-wrap gap-1.5 sm:ml-auto">
-          {visibleTabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-                activeTab === tab.id
-                  ? 'bg-black text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              )}
-            >
-              {filterLabels[tab.id] || tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Stats Cards — the investor sees the funnel; a reviewer sees their queue */}
-      <div className={cn('grid gap-3 mb-6', isReviewer ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-4')}>
-        {(isReviewer ? stats.slice(0, 1) : stats).map(stat => {
-          const Icon = stat.icon;
-          return (
-            <div key={stat.label} className="bg-white border border-gray-100 rounded-2xl p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center', stat.bg)}>
-                  <Icon size={14} className={stat.color} />
+        <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap gap-3">
+          {(isReviewer ? stats.slice(0, 1) : stats).map(stat => {
+            const Icon = stat.icon;
+            return (
+              <div key={stat.label} className="flex-[1_1_10rem] rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-2xl font-bold tabular-nums tracking-tight text-gray-900">
+                    {loading ? <span className="inline-block h-7 w-12 bg-gray-200 rounded animate-pulse align-middle" /> : stat.value}
+                  </p>
+                  <span className={cn('w-8 h-8 rounded-xl flex items-center justify-center', stat.bg)}><Icon size={15} className={stat.color} /></span>
                 </div>
+                <p className="mt-1 text-sm text-gray-500">{stat.label}</p>
               </div>
-              <p className="text-xl font-bold text-gray-900">{stat.value}</p>
-              <p className="text-xs text-gray-500">{stat.label}</p>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      </section>
 
-      {/* Section header */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-gray-900">
-          {t.reviewerQueue.queueCount.replace('{n}', String(filtered.length))}
-        </h2>
-      </div>
+      {/* The queue */}
+      <section className={cn(CARD, 'overflow-hidden')}>
+        <header className="px-5 sm:px-7 py-4 border-b border-gray-100 flex items-center gap-3">
+          <h2 className="text-sm font-bold text-gray-900">{ia.iaApplications}</h2>
+          <span className="min-w-6 h-6 px-1.5 rounded-full ring-1 ring-gray-900 text-[10px] font-semibold text-gray-900 flex items-center justify-center tabular-nums">{filtered.length}</span>
+          <span className="ml-auto text-xs text-gray-400 hidden sm:inline">{t.reviewerQueue.queueCount.replace('{n}', String(filtered.length))}</span>
+        </header>
 
-      {/* Loading skeleton */}
-      {loading && (
-        <div className="space-y-3">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="bg-white border border-gray-100 rounded-2xl p-5 animate-pulse">
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-gray-100 rounded-xl" />
+        {loading ? (
+          <div className="divide-y divide-gray-100">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="px-5 sm:px-7 py-4 flex gap-4 animate-pulse">
+                <div className="w-9 h-9 bg-gray-100 rounded-xl" />
                 <div className="flex-1 space-y-2">
                   <div className="h-4 bg-gray-100 rounded w-1/3" />
                   <div className="h-3 bg-gray-100 rounded w-1/2" />
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && filtered.length === 0 && (
-        <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl">
-          <Inbox size={28} className="text-gray-200 mx-auto mb-3" />
-          <p className="text-sm font-medium text-gray-500 mb-1">{t.reviewerQueue.emptyQueue}</p>
-          <p className="text-xs text-gray-400 max-w-sm mx-auto">{emptyDesc}</p>
-        </div>
-      )}
-
-      {/* Application Cards */}
-      {!loading && filtered.length > 0 && (
-        <div className="space-y-3">
-          {filtered.map(app => (
-            <div
-              key={app.id}
-              className="bg-white border border-gray-100 rounded-2xl overflow-hidden hover:border-gray-200 transition-all cursor-pointer"
-              onClick={() => navigate(`/applications/${app.id}`)}
-            >
-              <div className="flex items-center gap-4 px-5 py-4">
-                <div className="w-10 h-10 rounded-xl bg-gray-100 flex-shrink-0 flex items-center justify-center">
-                  <Building2 size={16} className="text-gray-400" />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <p className="text-sm font-semibold text-gray-900 truncate">{app.companyName || t.investorApplications.untitled}</p>
-                    <StageBadge stage={app.companyStage} />
-                    <StatusBadge status={app.status} />
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-gray-500">
-                    <span>{app.companyIndustry || t.investorApplications.noIndustry}</span>
-                    {app.companyLocation && (
-                      <>
-                        <span className="text-gray-300">|</span>
-                        <span>{app.companyLocation}</span>
-                      </>
-                    )}
-                    {app.founderName && (
-                      <>
-                        <span className="text-gray-300">|</span>
-                        <span>{app.founderName}</span>
-                      </>
-                    )}
-                    {app.founderEmail && (
-                      <>
-                        <span className="text-gray-300">|</span>
-                        <span className="truncate">{app.founderEmail}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 flex-shrink-0">
-                  <LevelProgress app={app} />
-                  {app.fundingAsk && (
-                    <span className="text-sm font-semibold text-gray-900">
-                      {formatCurrency(parseFloat(app.fundingAsk))}
-                    </span>
-                  )}
-                  {app.submittedAt && (
-                    <span className="text-xs text-gray-400 hidden sm:inline">{relativeTime(app.submittedAt)}</span>
-                  )}
-                  <ExternalLink size={14} className="text-gray-300" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-14 px-6">
+            <Inbox size={28} className="text-gray-200 mx-auto mb-3" />
+            {applications.length > 0 && active ? (
+              <p className="text-sm text-gray-500">{ia.iaNoMatches}</p>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-gray-500 mb-1">{t.reviewerQueue.emptyQueue}</p>
+                <p className="text-xs text-gray-400 max-w-sm mx-auto">{emptyDesc}</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[920px] text-sm">
+              <thead>
+                <tr className="bg-gray-50/80">
+                  <th className={cn(th, 'pl-5 sm:pl-7')}>{ia.colCompany}</th>
+                  <th className={th}>{ia.colIndustryStage}</th>
+                  <th className={th}>{ia.colFounder}</th>
+                  <th className={th}>{ia.colStatus}</th>
+                  <th className={th}>{ia.colReview}</th>
+                  <th className={cn(th, 'text-right')}>{ia.colAsk}</th>
+                  <th className={cn(th, 'pr-5 sm:pr-7')}>{ia.colSubmitted}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(app => (
+                  <tr key={app.id} onClick={() => navigate(`/applications/${app.id}`)}
+                    className="group border-t border-gray-100 hover:bg-gray-50/70 transition-colors cursor-pointer">
+                    <td className="pl-5 sm:pl-7 px-3 py-3.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <CompanyLogo name={app.companyName || '?'} website={app.companyWebsite} size={8} className="rounded-lg" />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-gray-900 truncate group-hover:text-indigo-600">{app.companyName || ia.untitled}</p>
+                          {app.companyLocation && <p className="text-[11px] text-gray-400 truncate flex items-center gap-1"><MapPin size={10} />{app.companyLocation}</p>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-gray-600">{app.companyIndustry || ia.noIndustry}</span>
+                        {app.companyStage && <StageBadge stage={app.companyStage} />}
+                      </div>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      {app.founderName ? (
+                        <span className="inline-flex items-center gap-2 text-gray-700 min-w-0 max-w-[14rem]" title={app.founderEmail || undefined}>
+                          <span className={cn('w-6 h-6 rounded-full text-[9px] font-bold flex items-center justify-center flex-shrink-0', avatarTone(app.founderName))}>{initials(app.founderName)}</span>
+                          <span className="truncate">{app.founderName}</span>
+                        </span>
+                      ) : <span className="text-gray-400">—</span>}
+                    </td>
+                    <td className="px-3 py-3.5"><StatusBadge status={app.status} /></td>
+                    <td className="px-3 py-3.5"><LevelProgress app={app} /></td>
+                    <td className="px-3 py-3.5 text-right font-bold text-gray-900 tabular-nums">
+                      {app.fundingAsk && Number.isFinite(parseFloat(app.fundingAsk)) ? formatCurrency(parseFloat(app.fundingAsk)) : <span className="font-normal text-gray-400">—</span>}
+                    </td>
+                    <td className="px-3 py-3.5 pr-5 sm:pr-7 text-gray-600 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-2">
+                        {app.submittedAt ? relativeTime(app.submittedAt) : '—'}
+                        <ArrowUpRight size={14} className="text-gray-300 group-hover:text-gray-700 transition-colors" />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

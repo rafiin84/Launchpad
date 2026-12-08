@@ -836,6 +836,22 @@ const en = {
 
   // ─── Investor Applications Page ──────────────────────────────────────────
   investorApplications: {
+    iaKeywords: 'Keywords',
+    iaIndustry: 'Industry',
+    iaStage: 'Stage',
+    iaStatus: 'Status',
+    iaReady: 'Ready for decision',
+    iaRefresh: 'Refresh',
+    iaClear: 'Clear filters',
+    iaNoMatches: 'No applications match these filters.',
+    iaApplications: 'Applications',
+    colCompany: 'Company',
+    colIndustryStage: 'Industry · Stage',
+    colFounder: 'Founder',
+    colStatus: 'Status',
+    colReview: 'Review levels',
+    colAsk: 'Funding ask',
+    colSubmitted: 'Submitted',
     searchPlaceholder: 'Search companies, industries, founders...',
     all: 'All',
     submitted: 'Submitted',

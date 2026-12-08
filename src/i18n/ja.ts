@@ -821,6 +821,22 @@ const ja: TranslationKeys = {
 
   // ─── Investor Applications Page ──────────────────────────────────────────
   investorApplications: {
+    iaKeywords: 'キーワード',
+    iaIndustry: '業界',
+    iaStage: 'ステージ',
+    iaStatus: 'ステータス',
+    iaReady: '最終判断待ち',
+    iaRefresh: '更新',
+    iaClear: 'フィルターをクリア',
+    iaNoMatches: '条件に一致する申請はありません。',
+    iaApplications: '申請',
+    colCompany: '企業',
+    colIndustryStage: '業界・ステージ',
+    colFounder: '創業者',
+    colStatus: 'ステータス',
+    colReview: 'レビュー段階',
+    colAsk: '希望調達額',
+    colSubmitted: '提出日',
     searchPlaceholder: '企業、業界、創業者を検索...',
     all: 'すべて',
     submitted: '提出済み',
