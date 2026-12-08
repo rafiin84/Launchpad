@@ -1121,7 +1121,7 @@ export default function Activities() {
     <label className="relative flex-1 min-w-[9.5rem]">
       <span className="sr-only">{label}</span>
       <select value={value} onChange={e => set(e.target.value)}
-        className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+        className={cn('w-full h-9 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
           value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
         <option value="">{label}</option>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -1132,7 +1132,7 @@ export default function Activities() {
 
   return (
     <div className="min-h-screen">
-      <div className="flex-1 py-6 px-4 sm:px-6 lg:px-8 relative"
+      <div className="flex-1 py-4 px-4 sm:px-6 lg:px-8 relative"
         style={{
           backgroundImage: `url("https://images.unsplash.com/photo-1518655048521-f130df041f66?fm=jpg&q=80&w=1920&auto=format&fit=crop")`,
           backgroundSize: 'cover',
@@ -1143,11 +1143,11 @@ export default function Activities() {
       <div className="pointer-events-none absolute inset-0 bg-white/30" />
 
       {/* Header card: title, filters, figures */}
-      <section className={cn(CARD, 'relative z-10 p-5 sm:p-7 mb-6')}>
+      <section className={cn(CARD, 'relative z-10 px-5 py-4 sm:px-6 mb-4')}>
         <div className="flex flex-wrap items-center gap-3">
           <div className="mr-auto min-w-0">
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900">{isFounder ? t.activities.title : t.activities.activitiesTitle}</h1>
-            <p className="text-sm text-gray-500 mt-1">{t.activities.subtitle}</p>
+            <h1 className="text-xl font-bold tracking-tight text-gray-900">{isFounder ? t.activities.title : t.activities.activitiesTitle}</h1>
+            <p className="text-xs text-gray-500 mt-0.5">{t.activities.subtitle}</p>
           </div>
           {!loading && !error && visibleRecords.length > 0 && isInvestor && !isReviewer && (
             <button onClick={handleClearAll} disabled={clearingAll}
@@ -1161,12 +1161,12 @@ export default function Activities() {
             <HeaderActions />
           </div>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <label className="relative flex-[1.3] min-w-[12rem]">
             <span className="sr-only">{t.activities.afKeywords}</span>
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.activities.afKeywords}
-              className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+              className="w-full h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
           </label>
           {filterSelect(t.activities.afType, typeF, setTypeF, Object.entries(typeLabels).map(([value, label]) => ({ value, label })))}
           {filterSelect(t.activities.afPostedBy, roleF, setRoleF, [{ value: 'investor', label: t.activities.afInvestors }, { value: 'founder', label: t.activities.afFounders }])}
@@ -1181,11 +1181,11 @@ export default function Activities() {
           <button type="button" onClick={() => { setQuery(''); setTypeF(''); setRoleF(''); }} className="mt-3 text-xs font-medium text-indigo-600 hover:underline">{t.activities.afClear}</button>
         )}
         {!loading && !error && visibleRecords.length > 0 && (
-          <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap gap-3">
+          <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
             {tiles.map(tile => (
-              <div key={tile.label} className="flex-[1_1_9rem] rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3.5">
-                <p className="text-2xl font-bold tabular-nums tracking-tight text-gray-900">{tile.value}</p>
-                <p className="mt-1 text-sm text-gray-500">{tile.label}</p>
+              <div key={tile.label} className="flex-[1_1_9rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2 flex items-baseline gap-2 min-w-0">
+                <p className="text-lg font-bold tabular-nums tracking-tight text-gray-900">{tile.value}</p>
+                <p className="text-xs text-gray-500 truncate">{tile.label}</p>
               </div>
             ))}
           </div>

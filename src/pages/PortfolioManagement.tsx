@@ -265,7 +265,7 @@ function PortfolioManagementPage() {
     <label className="relative flex-1 min-w-[9.5rem]">
       <span className="sr-only">{label}</span>
       <select value={value} onChange={e => set(e.target.value)}
-        className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+        className={cn('w-full h-9 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
           value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
         <option value="">{label}</option>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -276,9 +276,9 @@ function PortfolioManagementPage() {
 
   const requestable = visible.filter(r => r.entry.companyId);
   const header = (
-    <section className="relative z-10 bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_18px_40px_-24px_rgba(16,24,40,0.3)] p-5 sm:p-7 mb-6">
+    <section className="relative z-10 bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_18px_40px_-24px_rgba(16,24,40,0.3)] px-5 py-4 sm:px-6 mb-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900 mr-auto">{t.pvTitle}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-gray-900 mr-auto">{t.pvTitle}</h1>
         {actions}
         <div className="relative">
           <button type="button" onClick={() => setRequestOpen(o => !o)} aria-expanded={requestOpen} title={t.pvRequestUpdateHint}
@@ -304,12 +304,12 @@ function PortfolioManagementPage() {
           <HeaderActions />
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <label className="relative flex-[1.3] min-w-[12rem]">
           <span className="sr-only">{t.pvKeywords}</span>
           <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.pvKeywords}
-            className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+            className="w-full h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
         </label>
         {filterSelect(t.pvSector, sector, setSector, sectorOptions)}
         {filterSelect(t.pvStage, stage, setStage, stageOptions)}
@@ -321,7 +321,7 @@ function PortfolioManagementPage() {
         </button>
       </div>
       {moreOpen && (
-        <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           {filterSelect(t.pvGeography, geography, setGeography, geoOptions)}
           {filterSelect(t.pvStatus, status, setStatus, statusOptions)}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.colHealth}>
@@ -341,7 +341,7 @@ function PortfolioManagementPage() {
   );
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       {header}
 
       {!error && (

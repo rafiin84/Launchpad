@@ -256,7 +256,7 @@ export default function Portfolio() {
   };
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       {pendingDeleteId !== null && (
         <DeleteConfirmModal
           title={t.portfolioPage.deleteTitle}
@@ -277,7 +277,7 @@ export default function Portfolio() {
           <label className="relative flex-1 min-w-[9.5rem]">
             <span className="sr-only">{label}</span>
             <select value={value} onChange={e => set(e.target.value)}
-              className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+              className={cn('w-full h-9 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
                 value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
               <option value="">{label}</option>
               {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -296,9 +296,9 @@ export default function Portfolio() {
         ];
         const active = !!(search || industry || stageF || statusF);
         return (
-          <section className={cn(CARD, 'p-5 sm:p-7 mb-6')}>
+          <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900 mr-auto">{t.nav.company}</h1>
+              <h1 className="text-xl font-bold tracking-tight text-gray-900 mr-auto">{t.nav.company}</h1>
               <div className="hidden sm:inline-flex items-center rounded-full ring-1 ring-gray-300 p-0.5" role="group">
                 {([['grid', t.portfolioPage.gridView, LayoutGrid], ['list', t.portfolioPage.listView, List]] as const).map(([id, label, Icon]) => (
                   <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} title={label}
@@ -315,12 +315,12 @@ export default function Portfolio() {
             <HeaderActions />
           </div>
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <label className="relative flex-[1.3] min-w-[12rem]">
                 <span className="sr-only">{t.portfolioPage.pfKeywords}</span>
                 <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t.portfolioPage.pfKeywords}
-                  className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+                  className="w-full h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
               </label>
               {select(t.portfolioPage.pfIndustry, industry, setIndustry, used('industry', options.industry))}
               {select(t.portfolioPage.pfStage, stageF, setStageF, used('stage', options.stage))}
@@ -337,11 +337,11 @@ export default function Portfolio() {
                 className="mt-3 text-xs font-medium text-indigo-600 hover:underline">{t.portfolioPage.pfClear}</button>
             )}
             {isConnected && crmCompanies.length > 0 && (
-              <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap gap-3">
+              <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
                 {tiles.map(tile => (
-                  <div key={tile.label} className="flex-[1_1_10rem] rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3.5">
-                    <p className={cn('text-2xl font-bold tabular-nums tracking-tight', tile.value === '—' ? 'text-gray-300' : 'text-gray-900')}>{tile.value}</p>
-                    <p className="mt-1 text-sm text-gray-500">{tile.label}</p>
+                  <div key={tile.label} className="flex-[1_1_10rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2 flex items-baseline gap-2 min-w-0">
+                    <p className={cn('text-lg font-bold tabular-nums tracking-tight', tile.value === '—' ? 'text-gray-300' : 'text-gray-900')}>{tile.value}</p>
+                    <p className="text-xs text-gray-500 truncate">{tile.label}</p>
                   </div>
                 ))}
               </div>

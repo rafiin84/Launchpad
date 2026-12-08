@@ -272,7 +272,7 @@ export default function InvestorApplications() {
     <label className="relative flex-1 min-w-[9.5rem]">
       <span className="sr-only">{label}</span>
       <select value={value} onChange={e => set(e.target.value)}
-        className={cn('w-full h-10 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+        className={cn('w-full h-9 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
           value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
         <option value="">{label}</option>
         {opts.map(o => <option key={o} value={o}>{o}</option>)}
@@ -284,13 +284,13 @@ export default function InvestorApplications() {
   const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 whitespace-nowrap';
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       {/* Header card — whose queue this is, filters and the headline counts */}
-      <section className={cn(CARD, 'p-5 sm:p-7 mb-6')}>
+      <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
         <div className="flex flex-wrap items-start gap-3">
           <div className="mr-auto min-w-0">
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-gray-900">{queueTitle}</h1>
-            <p className="text-sm text-gray-500 mt-1">{queueDesc}</p>
+            <h1 className="text-xl font-bold tracking-tight text-gray-900">{queueTitle}</h1>
+            <p className="text-xs text-gray-500 mt-0.5">{queueDesc}</p>
             {isReviewer && (
               <p className="text-[11px] text-gray-400 mt-1.5 inline-flex items-center gap-1">
                 <Lock size={10} /> {t.reviewerQueue.stageScoped}
@@ -303,12 +303,12 @@ export default function InvestorApplications() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <label className="relative flex-[1.3] min-w-[12rem]">
             <span className="sr-only">{ia.iaKeywords}</span>
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder={ia.searchPlaceholder}
-              className="w-full h-10 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+              className="w-full h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
           </label>
           {select(ia.iaIndustry, industryF, setIndustryF, used(a => a.companyIndustry))}
           {select(ia.iaStage, stageF, setStageF, used(a => a.companyStage))}
@@ -319,7 +319,7 @@ export default function InvestorApplications() {
         </div>
 
         {visibleTabs.length > 0 && (
-          <div className="mt-4 inline-flex flex-wrap items-center gap-1 rounded-full bg-gray-100 p-1" role="group" aria-label={ia.iaStatus}>
+          <div className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-full bg-gray-100 p-1" role="group" aria-label={ia.iaStatus}>
             {visibleTabs.map(tab => (
               <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id}
                 className={cn('px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors',
@@ -334,18 +334,16 @@ export default function InvestorApplications() {
             className="mt-3 ml-1 text-xs font-medium text-indigo-600 hover:underline">{ia.iaClear}</button>
         )}
 
-        <div className="mt-5 pt-5 border-t border-gray-100 flex flex-wrap gap-3">
+        <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
           {(isReviewer ? stats.slice(0, 1) : stats).map(stat => {
             const Icon = stat.icon;
             return (
-              <div key={stat.label} className="flex-[1_1_10rem] rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-2xl font-bold tabular-nums tracking-tight text-gray-900">
-                    {loading ? <span className="inline-block h-7 w-12 bg-gray-200 rounded animate-pulse align-middle" /> : stat.value}
-                  </p>
-                  <span className={cn('w-8 h-8 rounded-xl flex items-center justify-center', stat.bg)}><Icon size={15} className={stat.color} /></span>
-                </div>
-                <p className="mt-1 text-sm text-gray-500">{stat.label}</p>
+              <div key={stat.label} className="flex-[1_1_10rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3 py-2 flex items-center gap-2.5 min-w-0">
+                <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0', stat.bg)}><Icon size={14} className={stat.color} /></span>
+                <p className="text-lg font-bold tabular-nums tracking-tight text-gray-900">
+                  {loading ? <span className="inline-block h-5 w-10 bg-gray-200 rounded animate-pulse align-middle" /> : stat.value}
+                </p>
+                <p className="text-xs text-gray-500 truncate">{stat.label}</p>
               </div>
             );
           })}
