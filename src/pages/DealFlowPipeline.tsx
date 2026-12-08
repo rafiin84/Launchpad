@@ -249,8 +249,7 @@ function DealFlowPage() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       {/* Header card: title, actions, filters and headline figures */}
-      <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
           <div className="mr-auto min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-gray-900">{t.title}</h1>
             <p className="text-xs text-gray-500 mt-0.5">{t.intro}</p>
@@ -278,8 +277,8 @@ function DealFlowPage() {
             <HeaderActions />
           </div>
         </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+      <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
+        <div className="flex flex-wrap items-center gap-2">
           <label className="relative flex-[1.3] min-w-[12rem]">
             <span className="sr-only">{t.searchPlaceholder}</span>
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />

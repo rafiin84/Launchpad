@@ -1143,25 +1143,25 @@ export default function Activities() {
       <div className="pointer-events-none absolute inset-0 bg-white/30" />
 
       {/* Header card: title, filters, figures */}
-      <section className={cn(CARD, 'relative z-10 px-5 py-4 sm:px-6 mb-4')}>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
           <div className="mr-auto min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-gray-900">{isFounder ? t.activities.title : t.activities.activitiesTitle}</h1>
-            <p className="text-xs text-gray-500 mt-0.5">{t.activities.subtitle}</p>
+            <p className="text-xs text-gray-600 mt-0.5">{t.activities.subtitle}</p>
           </div>
           {!loading && !error && visibleRecords.length > 0 && isInvestor && !isReviewer && (
             <button onClick={handleClearAll} disabled={clearingAll}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full ring-1 ring-red-200 text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white ring-1 ring-red-200 text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 shadow-sm">
               <Trash2 size={13} className={clearingAll ? 'animate-pulse' : ''} />
               {clearingAll ? t.activities.afDeleting : t.activities.afClearAll.replace('{n}', String(visibleRecords.length))}
             </button>
           )}
-          <div className="hidden md:flex items-center gap-2 pl-1">
-            <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+          {/* On a solid backing here: this page's heading sits on the background photo. */}
+          <div className="hidden md:flex items-center rounded-full bg-white/90 backdrop-blur ring-1 ring-gray-100 shadow-sm pl-1 pr-0.5">
             <HeaderActions />
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+      <section className={cn(CARD, 'relative z-10 px-5 py-4 sm:px-6 mb-4')}>
+        <div className="flex flex-wrap items-center gap-2">
           <label className="relative flex-[1.3] min-w-[12rem]">
             <span className="sr-only">{t.activities.afKeywords}</span>
             <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
