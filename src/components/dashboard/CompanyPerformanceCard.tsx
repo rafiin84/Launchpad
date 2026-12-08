@@ -15,7 +15,7 @@ const DASHBOARD_CURRENCY = 'USD';
 /** Rows shown before "Show all". */
 const FIRST_ROWS = 8;
 /** Soft pastel slices for the allocation donut (same family as the report charts). */
-const SLICES = ['#6366f1', '#10b981', '#a5b4fc', '#6ee7b7', '#4338ca', '#047857'];
+const SLICES = ['#8b7cf6', '#f4a07e', '#c4b8fa', '#f9c6b0', '#6550d6', '#e07a5a'];
 const OTHER_SLICE = '#e5e7eb';
 
 type Filter = 'all' | PerfState;
@@ -69,13 +69,13 @@ export default function CompanyPerformanceCard({ investments, companies, loading
     ['all', cp.all, rows.length, ''],
     ['profit', cp.inProfit, count('profit'), 'bg-emerald-500'],
     ['loss', cp.inLoss, count('loss'), 'bg-rose-500'],
-    ['unvalued', cp.notValued, count('unvalued'), 'bg-amber-400'],
+    ['unvalued', cp.notValued, count('unvalued'), 'bg-orange-400'],
   ];
   const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-2.5 whitespace-nowrap';
 
   return (
     <section className={cn(CARD, 'overflow-hidden')}>
-      <header className="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-start gap-3 bg-gradient-to-r from-indigo-50/80 to-white">
+      <header className="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-start gap-3 bg-gradient-to-r from-violet-50/80 to-white">
         <div className="mr-auto min-w-0">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-bold text-gray-900">{cp.title}</h2>
@@ -88,7 +88,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </Link>
       </header>
 
-      {failed && <p role="alert" className="mx-5 sm:mx-6 mb-3 text-xs text-amber-800 bg-amber-50 ring-1 ring-amber-100 rounded-xl px-3.5 py-2.5">{cp.investmentsFailed}</p>}
+      {failed && <p role="alert" className="mx-5 sm:mx-6 mb-3 text-xs text-orange-800 bg-orange-50 ring-1 ring-orange-100 rounded-xl px-3.5 py-2.5">{cp.investmentsFailed}</p>}
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem] border-t border-gray-100">
         {/* Ranked list */}
@@ -139,7 +139,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </div>
 
         {/* Side panel: allocation + valuation coverage */}
-        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gradient-to-b from-indigo-50/70 to-white p-5 sm:p-6 space-y-6">
+        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gradient-to-b from-violet-50/70 to-white p-5 sm:p-6 space-y-6">
           <div>
             <h3 className="text-sm font-bold text-gray-900">{cp.allocation}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.allocationSub}</p>
@@ -181,7 +181,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
             <h3 className="text-sm font-bold text-gray-900">{cp.coverage}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.coverageText.replace('{n}', String(valuedCount)).replace('{total}', String(rows.length))}</p>
             <div className="mt-3 h-2 rounded-full bg-white ring-1 ring-gray-100 overflow-hidden">
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${rows.length ? (valuedCount / rows.length) * 100 : 0}%` }} />
+              <div className="h-full rounded-full bg-orange-300 transition-all" style={{ width: `${rows.length ? (valuedCount / rows.length) * 100 : 0}%` }} />
             </div>
             {totals.length > 0 ? (
               <div className="mt-4 space-y-3">
@@ -202,7 +202,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
             ) : !loading && (
               <div className="mt-4 rounded-2xl bg-white ring-1 ring-gray-100 p-3.5">
                 <p className="text-[11px] text-gray-500 leading-relaxed">{cp.notValuedHint}</p>
-                <Link to="/investments" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                <Link to="/investments" className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-violet-600 hover:text-violet-700">
                   <Plus size={12} /> {cp.recordValuation}
                 </Link>
               </div>
@@ -229,7 +229,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
           <Link to={r.companyId ? `/portfolio/${r.companyId}` : '/investments'} className="flex items-center gap-3 min-w-0">
             <CompanyLogo name={r.companyName || '?'} website={websiteFor(r.companyId)} logoUrl={logoFor(r.companyName)} size={9} className="rounded-xl" />
             <div className="min-w-0">
-              <p className="font-semibold text-gray-900 truncate group-hover:text-indigo-600">{r.companyName || '—'}</p>
+              <p className="font-semibold text-gray-900 truncate group-hover:text-violet-600">{r.companyName || '—'}</p>
               <p className="text-[11px] text-gray-400 truncate">
                 {r.investedSource === 'company' ? cp.fromCompanyRecord : cp.rounds.replace('{n}', String(r.rounds))}{r.currency ? ` · ${r.currency}` : ''}
               </p>
@@ -238,13 +238,13 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </td>
         <td className="px-3 py-3">
           <p className="font-bold text-gray-900 tabular-nums">{money(r.invested, r.currency)}</p>
-          {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-indigo-400" style={{ width: `${share * 100}%` }} /></div>}
+          {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-violet-400" style={{ width: `${share * 100}%` }} /></div>}
         </td>
         {r.gain === null ? (
           <td colSpan={4} className="px-3 py-3 pr-5 sm:pr-6">
             <span title={cp.notValuedHint}
-              className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 ring-1 ring-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-700">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 ring-1 ring-orange-100 px-2.5 py-1 text-[11px] font-medium text-orange-700">
+              <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
               {r.unvalued > 0 && r.rounds > r.unvalued ? cp.partlyValued.replace('{n}', String(r.unvalued)) : cp.notValued}
             </span>
           </td>
