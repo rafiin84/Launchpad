@@ -15,7 +15,7 @@ const DASHBOARD_CURRENCY = 'USD';
 /** Rows shown before "Show all". */
 const FIRST_ROWS = 8;
 /** Soft pastel slices for the allocation donut (same family as the report charts). */
-const SLICES = ['#818cf8', '#34d399', '#fbbf24', '#a78bfa', '#38bdf8', '#fb7185'];
+const SLICES = ['#6366f1', '#10b981', '#a5b4fc', '#6ee7b7', '#4338ca', '#047857'];
 const OTHER_SLICE = '#e5e7eb';
 
 type Filter = 'all' | PerfState;
@@ -75,7 +75,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
 
   return (
     <section className={cn(CARD, 'overflow-hidden')}>
-      <header className="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-start gap-3 bg-gradient-to-r from-indigo-50 via-sky-50/70 to-emerald-50/60">
+      <header className="px-5 sm:px-6 pt-5 pb-4 flex flex-wrap items-start gap-3 bg-gradient-to-r from-indigo-50/80 to-white">
         <div className="mr-auto min-w-0">
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-bold text-gray-900">{cp.title}</h2>
@@ -139,7 +139,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </div>
 
         {/* Side panel: allocation + valuation coverage */}
-        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gradient-to-b from-violet-50/80 via-indigo-50/40 to-white p-5 sm:p-6 space-y-6">
+        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gradient-to-b from-indigo-50/70 to-white p-5 sm:p-6 space-y-6">
           <div>
             <h3 className="text-sm font-bold text-gray-900">{cp.allocation}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.allocationSub}</p>
@@ -181,7 +181,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
             <h3 className="text-sm font-bold text-gray-900">{cp.coverage}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.coverageText.replace('{n}', String(valuedCount)).replace('{total}', String(rows.length))}</p>
             <div className="mt-3 h-2 rounded-full bg-white ring-1 ring-gray-100 overflow-hidden">
-              <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all" style={{ width: `${rows.length ? (valuedCount / rows.length) * 100 : 0}%` }} />
+              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${rows.length ? (valuedCount / rows.length) * 100 : 0}%` }} />
             </div>
             {totals.length > 0 ? (
               <div className="mt-4 space-y-3">
@@ -238,7 +238,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </td>
         <td className="px-3 py-3">
           <p className="font-bold text-gray-900 tabular-nums">{money(r.invested, r.currency)}</p>
-          {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-violet-400" style={{ width: `${share * 100}%` }} /></div>}
+          {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-indigo-400" style={{ width: `${share * 100}%` }} /></div>}
         </td>
         {r.gain === null ? (
           <td colSpan={4} className="px-3 py-3 pr-5 sm:pr-6">

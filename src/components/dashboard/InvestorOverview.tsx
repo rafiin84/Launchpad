@@ -20,21 +20,22 @@ import CompanyPerformanceCard from './CompanyPerformanceCard';
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 /** Company records carry no currency; the dashboard shows their amounts in dollars, as it always has. */
 const USD = 'USD';
-const PASTELS = ['#818cf8', '#34d399', '#fbbf24', '#a78bfa', '#38bdf8', '#fb7185', '#f472b6', '#a3e635'];
+/** Two-family palette (indigo, emerald) shared by every chart on the overview. */
+const PASTELS = ['#6366f1', '#10b981', '#a5b4fc', '#6ee7b7', '#4338ca', '#047857', '#c7d2fe', '#a7f3d0'];
 const FUNNEL = [
-  { id: 'New', color: '#94a3b8' },
-  { id: 'Under Review', color: '#60a5fa' },
-  { id: 'Meeting Scheduled', color: '#a78bfa' },
-  { id: 'Due Diligence', color: '#fbbf24' },
-  { id: 'IC Review', color: '#34d399' },
-  { id: 'Rejected', color: '#f87171' },
+  { id: 'New', color: '#c7d2fe' },
+  { id: 'Under Review', color: '#a5b4fc' },
+  { id: 'Meeting Scheduled', color: '#818cf8' },
+  { id: 'Due Diligence', color: '#6366f1' },
+  { id: 'IC Review', color: '#10b981' },
+  { id: 'Rejected', color: '#d1d5db' },
 ];
 
 const num = (s: string) => { const n = parseFloat(s); return Number.isFinite(n) ? n : 0; };
 /** "series-a" → "Series A"; CRM picklist values are already readable and stay as they are. */
 const pretty = (s: string) => s.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-const STAGE_TONES = ['bg-indigo-100 text-indigo-700', 'bg-emerald-100 text-emerald-700', 'bg-amber-100 text-amber-800', 'bg-violet-100 text-violet-700', 'bg-sky-100 text-sky-700', 'bg-rose-100 text-rose-700'];
+const STAGE_TONES = ['bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100'];
 /** A stable colour per stage name. */
 function stageTone(stage: string) {
   let h = 0;
@@ -131,33 +132,33 @@ export default function InvestorOverview({
   const skeleton = (w = 'w-16') => <span className={cn('inline-block h-7 bg-gray-200/70 rounded-lg animate-pulse align-middle', w)} />;
 
   const tiles: Array<{ label: string; value: string; sub: string; icon: typeof DollarSign; tone: string; surface: string; to?: string; loading?: boolean; muted?: boolean }> = [
-    { label: t.companies, value: String(portfolio.length), sub: t.companiesSub.replace('{n}', String(figures.active)), icon: Building2, tone: 'bg-white text-indigo-500', surface: 'bg-gradient-to-br from-indigo-100 to-indigo-50 ring-indigo-100', to: '/portfolio', loading: loadingPortfolio },
-    { label: t.applications, value: String(applications.length), sub: t.applicationsSub, icon: Inbox, tone: 'bg-white text-sky-500', surface: 'bg-gradient-to-br from-sky-100 to-cyan-50 ring-sky-100', to: '/applications', loading: loadingApps },
-    { label: t.founders, value: String(foundersCount), sub: t.foundersSub, icon: Users, tone: 'bg-white text-violet-500', surface: 'bg-gradient-to-br from-violet-100 to-fuchsia-50 ring-violet-100', to: '/founders', loading: loadingFounders },
-    { label: t.portalUsers, value: String(applicantsCount), sub: t.portalUsersSub, icon: ShieldCheck, tone: 'bg-white text-teal-500', surface: 'bg-gradient-to-br from-teal-100 to-emerald-50 ring-teal-100', to: '/applicants', loading: loadingApplicants },
+    { label: t.companies, value: String(portfolio.length), sub: t.companiesSub.replace('{n}', String(figures.active)), icon: Building2, tone: 'bg-white text-indigo-600', surface: 'bg-gradient-to-br from-indigo-100/80 to-white ring-indigo-100', to: '/portfolio', loading: loadingPortfolio },
+    { label: t.applications, value: String(applications.length), sub: t.applicationsSub, icon: Inbox, tone: 'bg-white text-indigo-600', surface: 'bg-gradient-to-br from-indigo-100/80 to-white ring-indigo-100', to: '/applications', loading: loadingApps },
+    { label: t.founders, value: String(foundersCount), sub: t.foundersSub, icon: Users, tone: 'bg-white text-indigo-600', surface: 'bg-gradient-to-br from-indigo-100/80 to-white ring-indigo-100', to: '/founders', loading: loadingFounders },
+    { label: t.portalUsers, value: String(applicantsCount), sub: t.portalUsersSub, icon: ShieldCheck, tone: 'bg-white text-indigo-600', surface: 'bg-gradient-to-br from-indigo-100/80 to-white ring-indigo-100', to: '/applicants', loading: loadingApplicants },
     {
       label: t.moic, value: returns.moic !== null ? `${returns.moic.toFixed(2)}×` : '—', sub: returns.moic !== null ? t.moicSub : t.moicNone,
-      icon: Gauge, tone: 'bg-white text-amber-500', surface: 'bg-gradient-to-br from-amber-100 to-yellow-50 ring-amber-100', loading: loadingInvestments || loadingPortfolio, muted: returns.moic === null,
+      icon: Gauge, tone: 'bg-white text-emerald-600', surface: 'bg-gradient-to-br from-emerald-100/80 to-white ring-emerald-100', loading: loadingInvestments || loadingPortfolio, muted: returns.moic === null,
     },
     {
-      label: t.valued, value: `${returns.valued}/${returns.total}`, sub: t.valuedSub, icon: Award, tone: 'bg-white text-emerald-500', surface: 'bg-gradient-to-br from-rose-100 to-orange-50 ring-rose-100',
+      label: t.valued, value: `${returns.valued}/${returns.total}`, sub: t.valuedSub, icon: Award, tone: 'bg-white text-emerald-600', surface: 'bg-gradient-to-br from-emerald-100/80 to-white ring-emerald-100',
       to: '/investments', loading: loadingInvestments || loadingPortfolio, muted: returns.valued === 0,
     },
   ];
 
   const insightIcon: Record<string, { icon: typeof DollarSign; tone: string }> = {
-    AlertTriangle: { icon: AlertTriangle, tone: 'bg-rose-50 text-rose-500' },
-    TrendingUp: { icon: TrendingUp, tone: 'bg-emerald-50 text-emerald-500' },
-    Inbox: { icon: Inbox, tone: 'bg-sky-50 text-sky-500' },
-    ListChecks: { icon: CheckCircle, tone: 'bg-amber-50 text-amber-500' },
-    PieChart: { icon: PieIcon, tone: 'bg-indigo-50 text-indigo-500' },
-    Star: { icon: Zap, tone: 'bg-violet-50 text-violet-500' },
-    Trophy: { icon: Award, tone: 'bg-amber-50 text-amber-500' },
-    DollarSign: { icon: DollarSign, tone: 'bg-emerald-50 text-emerald-500' },
-    FileWarning: { icon: AlertTriangle, tone: 'bg-amber-50 text-amber-500' },
-    ListTodo: { icon: CheckCircle, tone: 'bg-sky-50 text-sky-500' },
+    AlertTriangle: { icon: AlertTriangle, tone: 'bg-amber-50 text-amber-600' },
+    TrendingUp: { icon: TrendingUp, tone: 'bg-emerald-50 text-emerald-600' },
+    Inbox: { icon: Inbox, tone: 'bg-indigo-50 text-indigo-600' },
+    ListChecks: { icon: CheckCircle, tone: 'bg-amber-50 text-amber-600' },
+    PieChart: { icon: PieIcon, tone: 'bg-indigo-50 text-indigo-600' },
+    Star: { icon: Zap, tone: 'bg-indigo-50 text-indigo-600' },
+    Trophy: { icon: Award, tone: 'bg-amber-50 text-amber-600' },
+    DollarSign: { icon: DollarSign, tone: 'bg-emerald-50 text-emerald-600' },
+    FileWarning: { icon: AlertTriangle, tone: 'bg-amber-50 text-amber-600' },
+    ListTodo: { icon: CheckCircle, tone: 'bg-indigo-50 text-indigo-600' },
   };
-  const priorityDot = { high: 'bg-rose-400', medium: 'bg-amber-400', low: 'bg-sky-400' } as const;
+  const priorityDot = { high: 'bg-amber-500', medium: 'bg-indigo-400', low: 'bg-emerald-400' } as const;
 
   const recent = portfolio.slice(0, 5);
 
@@ -165,9 +166,9 @@ export default function InvestorOverview({
     <div className="space-y-4">
       {/* ── Headline: total invested + KPI tiles ───────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-gray-900 via-indigo-950 to-violet-950 text-white p-6 shadow-[0_20px_40px_-24px_rgba(17,24,39,0.7)]">
+        <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-gray-900 via-gray-900 to-indigo-950 text-white p-6 shadow-[0_20px_40px_-24px_rgba(17,24,39,0.7)]">
           <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-indigo-500/35 blur-3xl" aria-hidden />
-          <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-fuchsia-400/20 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden />
           <div className="relative">
             <div className="flex items-center gap-2">
               <span className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center"><DollarSign size={15} /></span>
@@ -242,7 +243,7 @@ export default function InvestorOverview({
 
       {/* ── Analytics ─────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-violet-100 via-violet-50 to-white ring-1 ring-violet-100 shadow-[0_10px_30px_-22px_rgba(91,33,182,0.35)]">
+        <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-indigo-50 to-white ring-1 ring-indigo-100 shadow-[0_10px_30px_-22px_rgba(67,56,202,0.3)]">
           <CardHead title={t.byStage} sub={t.byStageSub} />
           {figures.stages.length === 0 ? <p className="text-xs text-gray-400 text-center py-16">{t.noData}</p> : (
             <div className="mt-4 flex items-center gap-5">
@@ -274,7 +275,7 @@ export default function InvestorOverview({
           )}
         </section>
 
-        <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-sky-100 via-sky-50 to-white ring-1 ring-sky-100 shadow-[0_10px_30px_-22px_rgba(3,105,161,0.35)]">
+        <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-emerald-50 to-white ring-1 ring-emerald-100 shadow-[0_10px_30px_-22px_rgba(4,120,87,0.3)]">
           <CardHead title={t.funnel} sub={t.funnelSub}
             right={<span className="text-right"><span className="block text-lg font-bold text-gray-900 tabular-nums leading-none">{funnel.total}</span><span className="text-[10px] text-gray-500">{t.total}</span></span>} />
           <ul className="mt-5 space-y-3">
@@ -292,7 +293,7 @@ export default function InvestorOverview({
           </ul>
         </section>
 
-        <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-orange-100 via-amber-50 to-white ring-1 ring-orange-100 shadow-[0_10px_30px_-22px_rgba(194,65,12,0.35)]">
+        <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-indigo-50 to-white ring-1 ring-indigo-100 shadow-[0_10px_30px_-22px_rgba(67,56,202,0.3)]">
           <CardHead title={t.askByIndustry} sub={t.askByIndustrySub}
             right={asks.total > 0 && <span className="text-right"><span className="block text-lg font-bold text-gray-900 tabular-nums leading-none">{usd(asks.total)}</span><span className="text-[10px] text-gray-500">{t.total}</span></span>} />
           {asks.rows.length === 0 ? <p className="text-xs text-gray-400 text-center py-16">{t.noData}</p> : (
@@ -318,7 +319,7 @@ export default function InvestorOverview({
       {/* ── Recent companies + insights ──────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className={cn(CARD, 'lg:col-span-7 overflow-hidden')}>
-          <div className="px-5 sm:px-6 pt-5 pb-3 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-transparent">
+          <div className="px-5 sm:px-6 pt-5 pb-3 bg-gradient-to-r from-indigo-50/70 to-transparent">
             <CardHead title={t.recent}
               right={<Link to="/portfolio" className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-gray-900">{t.viewAll} <ArrowUpRight size={12} /></Link>} />
           </div>
@@ -354,13 +355,13 @@ export default function InvestorOverview({
           )}
         </section>
 
-        <section className="lg:col-span-5 rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-indigo-100 via-violet-50 to-fuchsia-50 ring-1 ring-indigo-100 shadow-[0_10px_30px_-22px_rgba(67,56,202,0.35)]">
+        <section className="lg:col-span-5 rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-indigo-50 to-white ring-1 ring-indigo-100 shadow-[0_10px_30px_-22px_rgba(67,56,202,0.3)]">
           <CardHead title={t.insights} sub={t.insightsSub}
-            right={<span className="inline-flex items-center gap-1.5"><Sparkles size={14} className="text-indigo-400" /><AIBadge /></span>} />
+            right={<span className="inline-flex items-center gap-1.5"><Sparkles size={14} className="text-indigo-500" /><AIBadge /></span>} />
           {insights.length === 0 ? <p className="text-xs text-gray-400 text-center py-12">{t.noData}</p> : (
             <ul className="mt-4 space-y-2.5">
               {insights.slice(0, 5).map(i => {
-                const ic = insightIcon[i.icon] ?? { icon: Lightbulb, tone: 'bg-indigo-50 text-indigo-500' };
+                const ic = insightIcon[i.icon] ?? { icon: Lightbulb, tone: 'bg-indigo-50 text-indigo-600' };
                 return (
                   <li key={i.id} className="flex items-start gap-3 rounded-2xl bg-white/80 backdrop-blur ring-1 ring-white p-3 shadow-sm">
                     <Chip icon={ic.icon} tone={ic.tone} />
