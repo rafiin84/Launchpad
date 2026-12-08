@@ -835,6 +835,32 @@ const en = {
   },
 
   // ─── Investor Applications Page ──────────────────────────────────────────
+  companyPerformance: {
+    title: 'Company performance',
+    subtitle: 'How much was invested in each company, what it is worth now, and the profit or loss.',
+    openInvestments: 'Investments',
+    all: 'All',
+    inProfit: 'In profit',
+    inLoss: 'In loss',
+    notValued: 'Not valued yet',
+    partlyValued: '{n} round(s) not valued',
+    notValuedHint: 'Record a holding value (with its date) on this company\'s investment to see its current value and profit or loss.',
+    invested: 'Invested',
+    currentValue: 'Current value',
+    profitLoss: 'Profit / loss',
+    ofValued: '{n} valued',
+    colCompany: 'Company',
+    colReturn: 'Return',
+    colValuedOn: 'Valued on',
+    rounds: '{n} round(s)',
+    fromCompanyRecord: 'Amount from the company record',
+    plusReturned: '+ {amount} returned',
+    empty: 'No investments recorded yet.',
+    noneInFilter: 'No companies in this group.',
+    investmentsFailed: 'Investment records could not be read, so only the amounts on the company records are shown.',
+    method: 'Invested = funding minus refunds on the company\'s investments (or the amount on its company record when none is recorded). Current value = the holding values recorded on its investments, shown only when every round has one — nothing is estimated. Profit / loss = current value + proceeds returned − invested. Amounts in different currencies are never added together.',
+  },
+
   investorApplications: {
     iaKeywords: 'Keywords',
     iaIndustry: 'Industry',

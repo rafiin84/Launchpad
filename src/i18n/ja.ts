@@ -820,6 +820,32 @@ const ja: TranslationKeys = {
   },
 
   // ─── Investor Applications Page ──────────────────────────────────────────
+  companyPerformance: {
+    title: '企業別パフォーマンス',
+    subtitle: '各企業への投資額、現在の価値、損益を表示します。',
+    openInvestments: '投資',
+    all: 'すべて',
+    inProfit: '利益',
+    inLoss: '損失',
+    notValued: '未評価',
+    partlyValued: '{n} 件のラウンドが未評価',
+    notValuedHint: 'この企業の投資に評価額（日付付き）を記録すると、現在の価値と損益が表示されます。',
+    invested: '投資額',
+    currentValue: '現在の価値',
+    profitLoss: '損益',
+    ofValued: '評価済み {n} 社',
+    colCompany: '企業',
+    colReturn: 'リターン',
+    colValuedOn: '評価日',
+    rounds: '{n} ラウンド',
+    fromCompanyRecord: '企業レコードの金額',
+    plusReturned: '+ {amount} 回収済み',
+    empty: '投資はまだ記録されていません。',
+    noneInFilter: 'このグループに該当する企業はありません。',
+    investmentsFailed: '投資レコードを読み込めなかったため、企業レコードの金額のみ表示しています。',
+    method: '投資額 = 企業の投資の出資額 − 返金額（記録がない場合は企業レコードの金額）。現在の価値 = 投資に記録された評価額の合計で、すべてのラウンドに評価額がある場合のみ表示します（推定はしません）。損益 = 現在の価値 + 回収額 − 投資額。異なる通貨の金額は合算しません。',
+  },
+
   investorApplications: {
     iaKeywords: 'キーワード',
     iaIndustry: '業界',

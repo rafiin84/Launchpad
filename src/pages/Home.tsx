@@ -22,6 +22,8 @@ import { cn } from '../lib/cn';
 import FounderHome from './FounderHome';
 import ReviewerDashboard from './ReviewerDashboard';
 import DealFlowBoard from '../components/dashboard/DealFlowBoard';
+import CompanyPerformanceCard from '../components/dashboard/CompanyPerformanceCard';
+import { fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
 import {
   PieChart as RePieChart, Pie, Cell, Tooltip, ResponsiveContainer,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -271,6 +273,9 @@ export default function Home() {
   const [loadingApplicants, setLoadingApplicants] = useState(true);
   const [aiInsights, setAiInsights] = useState<AIInsight[]>([]);
   const [logoMap, setLogoMap] = useState<Record<string, string>>({});
+  const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
+  const [loadingInvestments, setLoadingInvestments] = useState(true);
+  const [investmentsFailed, setInvestmentsFailed] = useState(false);
 
   const [orgName, setOrgName] = useState<string | null>(null);
   // Investor dashboard view: the deal-flow board (default) or the portfolio overview. Remembered per browser.
@@ -284,8 +289,14 @@ export default function Home() {
       setLoadingApps(false);
       setLoadingFounders(false);
       setLoadingApplicants(false);
+      setLoadingInvestments(false);
       return;
     }
+    // Company-wise performance: the investor's own Investments records.
+    fetchInvestments()
+      .then(list => { setInvestments(list); setInvestmentsFailed(false); })
+      .catch(() => setInvestmentsFailed(true))
+      .finally(() => setLoadingInvestments(false));
     fetchCRMPortfolio()
       .then(list => {
         setPortfolio(list);
@@ -486,6 +497,17 @@ export default function Home() {
           </div>
         );
       })()}
+
+      {/* Company-wise investment performance */}
+      {isConnected && (
+        <CompanyPerformanceCard
+          investments={investments}
+          companies={portfolio}
+          loading={loadingPortfolio || loadingInvestments}
+          failed={investmentsFailed}
+          logoFor={name => logoMap[name.toLowerCase()]}
+          websiteFor={id => portfolio.find(c => c.id === id)?.website} />
+      )}
 
       {/* Analytics section */}
       <div className="mb-8">
