@@ -142,6 +142,13 @@ function StatusBadge({ status, className }: { status: ApplicationStatus; classNa
 }
 
 /** Pastel icon chip, as on the dashboard tiles. */
+/** A founder-typed figure: plain numbers get thousands separators ("500000" → "500,000"); text is shown as typed. */
+function displayFigure(value?: string): string {
+  const v = (value ?? '').trim();
+  if (!v) return '—';
+  return /^\d+(\.\d+)?$/.test(v) ? Number(v).toLocaleString() : v;
+}
+
 function Chip({ icon: Icon, tone = 'bg-violet-50 text-violet-600', size = 'w-9 h-9' }: { icon: React.ElementType; tone?: string; size?: string }) {
   return <span className={cn('rounded-xl flex items-center justify-center flex-shrink-0', size, tone)}><Icon size={15} /></span>;
 }
@@ -1311,9 +1318,9 @@ export default function ApplicationDetail() {
 
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
 
-  /** Soft lavender / peach wash behind the top of the page, as on the dashboard. */
+  /** Soft teal / sky wash behind the top of the page. */
   const wash = (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(196,184,250,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(249,198,176,0.35),transparent_70%)]" />
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(153,246,228,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(186,230,253,0.4),transparent_70%)]" />
   );
   const backButton = (
     <Link to="/applications" aria-label={t.applicationDetail.backToApplications} title={t.applicationDetail.backToApplications}
@@ -1384,13 +1391,13 @@ export default function ApplicationDetail() {
   const statusLabel = (getStatusConfig(t)[app.status] ?? getStatusConfig(t).submitted).label;
 
   /** The founder's headline figures, as tiles. Missing ones say so instead of showing 0. */
-  const tiles: { label: string; value?: string; icon: React.ElementType; peach?: boolean }[] = [
+  const tiles: { label: string; value?: string; icon: React.ElementType; cost?: boolean }[] = [
     { label: t.applicationDetail.currentRevenue, value: app.currentRevenue, icon: DollarSign },
     { label: t.applicationDetail.mrr,            value: app.mrr,            icon: TrendingUp },
     { label: t.applicationDetail.arr,            value: app.arr,            icon: Activity },
     { label: t.applicationDetail.activeUsers,    value: app.activeUsers,    icon: Users },
-    { label: t.applicationDetail.monthlyBurn,    value: app.monthlyBurn,    icon: Flame,     peach: true },
-    { label: t.applicationDetail.runway,         value: app.runway,         icon: Hourglass, peach: true },
+    { label: t.applicationDetail.monthlyBurn,    value: app.monthlyBurn,    icon: Flame,     cost: true },
+    { label: t.applicationDetail.runway,         value: app.runway,         icon: Hourglass, cost: true },
   ];
   const signals = [
     { label: t.applicationDetail.momGrowth, value: app.momGrowth },
@@ -1485,14 +1492,14 @@ export default function ApplicationDetail() {
       <div className="relative space-y-4">
         {/* ── Headline: the ask + the founder's figures ───────────────────── */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-gray-900 via-gray-900 to-[#2a1f4d] text-white p-6 shadow-[0_20px_40px_-24px_rgba(17,24,39,0.7)]">
-            <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-violet-500/35 blur-3xl" aria-hidden />
-            <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-orange-300/25 blur-3xl" aria-hidden />
+          <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1d2a] via-[#0e2e3b] to-[#0f4d4b] text-white p-6 shadow-[0_20px_40px_-24px_rgba(8,47,73,0.7)]">
+            <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-teal-400/30 blur-3xl" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-sky-400/25 blur-3xl" aria-hidden />
             <div className="relative">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center"><Wallet size={15} /></span>
+                <span className="w-8 h-8 rounded-xl bg-teal-300/15 text-teal-200 flex items-center justify-center"><Wallet size={15} /></span>
                 <p className="text-sm font-medium text-gray-300">{t.applicationDetail.fundingAsk}</p>
-                {app.companyStage && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-gray-200 bg-white/10 rounded-full px-2.5 py-0.5">{app.companyStage}</span>}
+                {app.companyStage && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-teal-100 bg-teal-300/15 ring-1 ring-teal-200/20 rounded-full px-2.5 py-0.5">{app.companyStage}</span>}
               </div>
               <p className="mt-4 text-4xl sm:text-[2.75rem] font-bold tracking-tight tabular-nums">{formatCurrency(ask)}</p>
               <p className="mt-1 text-sm text-gray-400">
@@ -1524,10 +1531,10 @@ export default function ApplicationDetail() {
           <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
             {tiles.map(tile => (
               <div key={tile.label} className={cn('rounded-3xl ring-1 p-5 shadow-[0_10px_30px_-22px_rgba(16,24,40,0.35)] min-w-0',
-                tile.peach ? 'bg-gradient-to-br from-orange-100/80 to-white ring-orange-100' : 'bg-gradient-to-br from-violet-100/80 to-white ring-violet-100')}>
-                <Chip icon={tile.icon} tone={tile.peach ? 'bg-white text-orange-600' : 'bg-white text-violet-600'} />
+                tile.cost ? 'bg-gradient-to-br from-sky-100/80 to-white ring-sky-100' : 'bg-gradient-to-br from-teal-100/80 to-white ring-teal-100')}>
+                <Chip icon={tile.icon} tone={tile.cost ? 'bg-white text-sky-600' : 'bg-white text-teal-600'} />
                 <p className={cn('mt-4 text-2xl font-bold tabular-nums tracking-tight truncate', tile.value ? 'text-gray-900' : 'text-gray-900/30')} title={tile.value}>
-                  {tile.value || '—'}
+                  {displayFigure(tile.value)}
                 </p>
                 <p className="mt-0.5 text-sm font-semibold text-gray-800 truncate">{tile.label}</p>
                 <p className="text-[11px] text-gray-600/70 truncate">{tile.value ? t.applicationDetail.founderReported : t.applicationDetail.notProvided}</p>
