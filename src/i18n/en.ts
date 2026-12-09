@@ -1368,6 +1368,20 @@ const en = {
     failedToRequestDocuments: 'Failed to request documents',
     failedToApprove: 'Failed to approve application',
     failedToScheduleMeeting: 'Failed to schedule meeting',
+    // Redesigned page
+    heroSub: 'Asked in this application · {status}',
+    aiScore: 'AI score',
+    founderReported: 'Reported by the founder',
+    notProvided: 'Not provided',
+    storySub: "The business, in the founder's words",
+    traction: 'Traction',
+    materials: 'Pitch & materials',
+    docsReceived: '{n} of {total} received',
+    awaitingFounder: 'Waiting for the founder',
+    actionInfoDesc: 'Ask the founder for more detail',
+    actionDocsDesc: 'Ask for specific documents',
+    actionMeetingDesc: 'Set a time to meet the founder',
+    actionMessageDesc: 'Write to the founder directly',
   },
 
   // ─── Language names (displayed in selector) ──────────────────────────────

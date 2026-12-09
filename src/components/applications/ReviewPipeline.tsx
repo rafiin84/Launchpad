@@ -42,9 +42,9 @@ function initials(name: string): string {
 // ─── Per-level static config ──────────────────────────────────────────────────
 
 const LEVEL_META: Record<ReviewLevel, { icon: React.ElementType; accent: string; accentBg: string; accentRing: string }> = {
-  1: { icon: Search,     accent: 'text-sky-600',    accentBg: 'bg-sky-50',    accentRing: 'ring-sky-100' },
-  2: { icon: FileSearch, accent: 'text-indigo-600', accentBg: 'bg-indigo-50', accentRing: 'ring-indigo-100' },
-  3: { icon: Award,      accent: 'text-violet-600', accentBg: 'bg-violet-50', accentRing: 'ring-violet-100' },
+  1: { icon: Search,     accent: 'text-white', accentBg: 'bg-violet-500', accentRing: 'ring-violet-100' },
+  2: { icon: FileSearch, accent: 'text-white', accentBg: 'bg-violet-500', accentRing: 'ring-violet-100' },
+  3: { icon: Award,      accent: 'text-white', accentBg: 'bg-violet-500', accentRing: 'ring-violet-100' },
 };
 
 function levelTitle(t: TranslationKeys, level: ReviewLevel): string {
@@ -60,11 +60,11 @@ function levelDesc(t: TranslationKeys, level: ReviewLevel): string {
 function StagePill({ state, t }: { state: PipelineStageState | 'approved' | 'rejected'; t: TranslationKeys }) {
   const cfg: Record<string, { label: string; cls: string; Icon: React.ElementType }> = {
     completed:       { label: t.reviewPipeline.stateCompleted,       cls: 'text-emerald-700 bg-emerald-50 ring-emerald-200', Icon: Check },
-    current:         { label: t.reviewPipeline.stateCurrent,         cls: 'text-amber-700 bg-amber-50 ring-amber-200',       Icon: CircleDot },
+    current:         { label: t.reviewPipeline.stateCurrent,         cls: 'text-violet-700 bg-violet-50 ring-violet-200',     Icon: CircleDot },
     locked:          { label: t.reviewPipeline.stateLocked,          cls: 'text-gray-500 bg-gray-50 ring-gray-200',          Icon: Lock },
-    not_shortlisted: { label: t.reviewPipeline.stateNotShortlisted,  cls: 'text-red-700 bg-red-50 ring-red-200',             Icon: X },
-    approved:        { label: t.reviewPipeline.stateApproved,        cls: 'text-green-700 bg-green-50 ring-green-200',       Icon: ShieldCheck },
-    rejected:        { label: t.reviewPipeline.stateRejected,        cls: 'text-red-700 bg-red-50 ring-red-200',             Icon: X },
+    not_shortlisted: { label: t.reviewPipeline.stateNotShortlisted,  cls: 'text-rose-700 bg-rose-50 ring-rose-200',          Icon: X },
+    approved:        { label: t.reviewPipeline.stateApproved,        cls: 'text-emerald-700 bg-emerald-50 ring-emerald-200', Icon: ShieldCheck },
+    rejected:        { label: t.reviewPipeline.stateRejected,        cls: 'text-rose-700 bg-rose-50 ring-rose-200',          Icon: X },
   };
   const c = cfg[state] ?? cfg.locked;
   const Icon = c.Icon;
@@ -91,7 +91,7 @@ function ReviewRecord({
       <div className="flex items-center gap-2.5 flex-wrap">
         <span className={cn(
           'w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0',
-          tone === 'positive' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700',
+          tone === 'positive' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700',
         )}>
           {initials(reviewer)}
         </span>
@@ -110,7 +110,7 @@ function ReviewRecord({
           </>
         )}
       </div>
-      <div className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5">
+      <div className="bg-gray-50/80 ring-1 ring-gray-100 rounded-xl px-3 py-2.5">
         <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">{t.reviewPipeline.comment}</p>
         <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">
           {comment || t.reviewPipeline.noComment}
@@ -445,34 +445,34 @@ function StageCard({
       {!isLast && (
         <div
           className={cn(
-            'absolute left-[19px] top-[44px] bottom-[-14px] w-0.5',
-            isDone ? 'bg-emerald-300' : isDropped ? 'bg-red-200' : 'bg-gray-200',
+            'absolute left-[17px] top-[40px] bottom-[-12px] w-0.5 rounded-full',
+            isDone ? 'bg-emerald-200' : isDropped ? 'bg-rose-200' : 'bg-gray-100',
           )}
         />
       )}
 
-      <div className="flex gap-3.5">
+      <div className="flex gap-3">
         {/* Node */}
         <div
           className={cn(
-            'w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ring-4 z-10',
-            isDone   && 'bg-emerald-500 ring-emerald-100',
+            'w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ring-4 z-10',
+            isDone   && 'bg-emerald-500 ring-emerald-50',
             isCurrent&& cn(meta.accentBg, meta.accentRing, 'ring-4'),
-            isDropped&& 'bg-red-500 ring-red-100',
+            isDropped&& 'bg-rose-500 ring-rose-50',
             isLocked && 'bg-gray-100 ring-gray-50',
           )}
         >
-          {isDone   && <Check size={18} className="text-white" />}
-          {isDropped&& <X size={18} className="text-white" />}
-          {isCurrent&& <Icon size={17} className={meta.accent} />}
-          {isLocked && <Lock size={15} className="text-gray-400" />}
+          {isDone   && <Check size={16} className="text-white" />}
+          {isDropped&& <X size={16} className="text-white" />}
+          {isCurrent&& <Icon size={15} className={meta.accent} />}
+          {isLocked && <Lock size={13} className="text-gray-400" />}
         </div>
 
         {/* Body */}
         <div
           className={cn(
-            'flex-1 min-w-0 rounded-2xl border p-4 transition-all',
-            isCurrent ? 'border-amber-200 bg-amber-50/40 shadow-sm' : 'border-gray-100 bg-white',
+            'flex-1 min-w-0 rounded-2xl ring-1 p-3.5 transition-all',
+            isCurrent ? 'ring-violet-200 bg-gradient-to-br from-violet-50 to-white shadow-sm' : 'ring-gray-100 bg-white',
             isLocked && 'opacity-60',
           )}
         >
@@ -492,7 +492,7 @@ function StageCard({
                 onClick={onAction}
                 disabled={actionLoading}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gray-900 hover:bg-black transition-colors disabled:opacity-50 flex-shrink-0',
+                  'inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-white bg-gray-900 hover:bg-black transition-colors disabled:opacity-50 flex-shrink-0',
                   dense && 'w-full justify-center mt-2.5',
                 )}
               >
@@ -526,7 +526,7 @@ function StageCard({
 
           {/* Awaiting hint */}
           {isCurrent && (
-            <p className="text-[11px] font-medium text-amber-700 mt-2.5 inline-flex items-center gap-1">
+            <p className="text-[11px] font-medium text-violet-700 mt-2.5 inline-flex items-center gap-1">
               <CircleDot size={10} />
               {canAct ? t.reviewPipeline.awaitingReview : t.reviewerQueue.notMyLevel}
             </p>
@@ -558,29 +558,29 @@ function FinalStageCard({
 
   return (
     <div className="relative">
-      <div className="flex gap-3.5">
+      <div className="flex gap-3">
         <div
           className={cn(
-            'w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ring-4 z-10',
-            state === 'approved' && 'bg-green-600 ring-green-100',
-            state === 'rejected' && 'bg-red-500 ring-red-100',
-            state === 'current'  && 'bg-gray-900 ring-gray-200',
+            'w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ring-4 z-10',
+            state === 'approved' && 'bg-emerald-500 ring-emerald-50',
+            state === 'rejected' && 'bg-rose-500 ring-rose-50',
+            state === 'current'  && 'bg-orange-400 ring-orange-100',
             isLocked             && 'bg-gray-100 ring-gray-50',
           )}
         >
-          {state === 'approved' && <ShieldCheck size={18} className="text-white" />}
-          {state === 'rejected' && <X size={18} className="text-white" />}
-          {state === 'current'  && <Gavel size={16} className="text-white" />}
-          {isLocked             && <Lock size={15} className="text-gray-400" />}
+          {state === 'approved' && <ShieldCheck size={16} className="text-white" />}
+          {state === 'rejected' && <X size={16} className="text-white" />}
+          {state === 'current'  && <Gavel size={15} className="text-white" />}
+          {isLocked             && <Lock size={13} className="text-gray-400" />}
         </div>
 
         <div
           className={cn(
-            'flex-1 min-w-0 rounded-2xl border p-4',
-            state === 'current'  && 'border-gray-900/15 bg-gray-50 shadow-sm',
-            state === 'approved' && 'border-green-200 bg-green-50/40',
-            state === 'rejected' && 'border-red-200 bg-red-50/40',
-            isLocked             && 'border-gray-100 bg-white opacity-60',
+            'flex-1 min-w-0 rounded-2xl ring-1 p-3.5',
+            state === 'current'  && 'ring-orange-200 bg-gradient-to-br from-orange-50 to-white shadow-sm',
+            state === 'approved' && 'ring-emerald-200 bg-emerald-50/40',
+            state === 'rejected' && 'ring-rose-200 bg-rose-50/40',
+            isLocked             && 'ring-gray-100 bg-white opacity-60',
           )}
         >
           <div className={cn('flex items-start gap-3 flex-wrap', !dense && 'justify-between')}>
@@ -602,14 +602,14 @@ function FinalStageCard({
                 <button
                   onClick={onReject}
                   disabled={actionLoading}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-rose-700 bg-white ring-1 ring-rose-200 hover:bg-rose-50 transition-colors disabled:opacity-50"
                 >
                   <X size={13} /> {t.reviewPipeline.rejectAction}
                 </button>
                 <button
                   onClick={onApprove}
                   disabled={actionLoading}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-green-600 hover:bg-green-700 transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50"
                 >
                   <ShieldCheck size={13} /> {t.reviewPipeline.approveAction}
                 </button>
@@ -722,71 +722,58 @@ export default function ReviewPipeline({
         />
       )}
 
+      <section className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] overflow-hidden">
       {/* ── Header: title + progress ── */}
-      <div className="bg-white border border-gray-100 rounded-2xl p-5 mb-4">
-        <div className={cn('flex items-start gap-4 flex-wrap mb-4', !dense && 'justify-between')}>
-          <div>
-            <h3 className="text-base font-bold text-gray-900">{t.reviewPipeline.title}</h3>
-            <p className="text-xs text-gray-500 mt-0.5">{t.reviewPipeline.subtitle}</p>
+      <div className="px-5 pt-5 pb-4 bg-gradient-to-br from-violet-50/90 to-white">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-gray-900">{t.reviewPipeline.title}</h3>
+            <p className="text-[11px] text-gray-500 mt-0.5">{t.reviewPipeline.subtitle}</p>
           </div>
-          <div className={cn('flex-shrink-0', !dense && 'text-right')}>
-            <p className="text-xs font-bold text-gray-900">
+          <div className="flex-shrink-0 text-right">
+            <p className="text-lg font-bold text-gray-900 tabular-nums leading-none">{progressPct}%</p>
+            <p className="text-[10px] text-gray-500 mt-1">
               {droppedAtLevel !== null
                 ? t.reviewPipeline.stateNotShortlisted
                 : t.reviewPipeline.stepOf.replace('{n}', String(stepNumber))}
             </p>
-            <p className="text-[11px] text-gray-500">
-              {t.reviewPipeline.complete.replace('{pct}', String(progressPct))}
-            </p>
           </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-500',
-              droppedAtLevel !== null || finalState === 'rejected' ? 'bg-red-400'
-                : finalState === 'approved' ? 'bg-green-500'
-                : 'bg-gray-900',
-            )}
-            style={{ width: `${Math.max(progressPct, 3)}%` }}
-          />
-        </div>
-
-        {/* Step labels */}
-        <div className="flex justify-between mt-2">
+        {/* Progress: one segment per stage */}
+        <div className="grid grid-cols-4 gap-1.5">
           {[
             t.reviewPipeline.level1.split('—')[0].trim(),
             t.reviewPipeline.level2.split('—')[0].trim(),
             t.reviewPipeline.level3.split('—')[0].trim(),
             t.reviewPipeline.finalStage,
-          ].map((label, i) => (
-            <span
-              key={label}
-              className={cn(
-                'text-[10px] font-medium',
-                i < clearedCount ? 'text-emerald-600'
-                  : i === clearedCount && droppedAtLevel === null ? 'text-gray-900 font-bold'
-                  : 'text-gray-400',
-              )}
-            >
-              {label}
-            </span>
-          ))}
+          ].map((label, i) => {
+            const done = i < clearedCount && !(i === 3 && finalState === 'rejected');
+            const dropped = (droppedAtLevel !== null && i === droppedAtLevel - 1) || (i === 3 && finalState === 'rejected');
+            const current = i === clearedCount && droppedAtLevel === null && finalState !== 'rejected' && finalState !== 'approved';
+            return (
+              <div key={label} className="min-w-0">
+                <div className={cn('h-2 rounded-full',
+                  dropped ? 'bg-rose-400' : done || (i === 3 && finalState === 'approved') ? 'bg-violet-500' : current ? 'bg-orange-300' : 'bg-gray-200/80')} />
+                <p className={cn('mt-1.5 text-[10px] font-medium truncate',
+                  dropped ? 'text-rose-600' : done ? 'text-violet-700' : current ? 'text-gray-900 font-bold' : 'text-gray-400')} title={label}>
+                  {label}
+                </p>
+              </div>
+            );
+          })}
         </div>
-
         {/* Terminal banners */}
         {droppedAtLevel !== null && (() => {
           const dropped = getLevelReview(state, droppedAtLevel);
           return (
-            <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 bg-red-50 border border-red-100 rounded-xl">
-              <AlertTriangle size={15} className="text-red-600 flex-shrink-0 mt-0.5" />
+            <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 bg-rose-50 ring-1 ring-rose-100 rounded-2xl">
+              <AlertTriangle size={15} className="text-rose-600 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs font-bold text-red-800">
+                <p className="text-xs font-bold text-rose-800">
                   {t.reviewPipeline.droppedBanner.replace('{n}', String(droppedAtLevel))}
                 </p>
-                <p className="text-[11px] text-red-600 mt-0.5">
+                <p className="text-[11px] text-rose-600 mt-0.5">
                   {t.reviewPipeline.droppedBannerDesc
                     .replace(/\{n\}/g, String(droppedAtLevel))
                     .replace('{reviewer}', nameFor(dropped?.reviewerEmail, dropped?.reviewer || '') || '—')
@@ -798,11 +785,11 @@ export default function ReviewPipeline({
         })()}
 
         {finalState === 'approved' && (
-          <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 bg-green-50 border border-green-100 rounded-xl">
-            <ShieldCheck size={15} className="text-green-600 flex-shrink-0 mt-0.5" />
+          <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 bg-emerald-50 ring-1 ring-emerald-100 rounded-2xl">
+            <ShieldCheck size={15} className="text-emerald-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-bold text-green-800">{t.reviewPipeline.approvedBanner}</p>
-              <p className="text-[11px] text-green-600 mt-0.5">
+              <p className="text-xs font-bold text-emerald-800">{t.reviewPipeline.approvedBanner}</p>
+              <p className="text-[11px] text-emerald-600 mt-0.5">
                 {t.reviewPipeline.approvedBannerDesc
                   .replace('{reviewer}', nameFor(ledger.final?.reviewerEmail, ledger.final?.reviewer || app.reviewedBy || '') || '—')
                   .replace('{date}', formatDateTime(ledger.final?.decidedAt || app.reviewedAt || '', language))}
@@ -812,11 +799,11 @@ export default function ReviewPipeline({
         )}
 
         {finalState === 'rejected' && droppedAtLevel === null && (
-          <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 bg-red-50 border border-red-100 rounded-xl">
-            <X size={15} className="text-red-600 flex-shrink-0 mt-0.5" />
+          <div className="mt-4 flex items-start gap-2.5 px-3.5 py-3 bg-rose-50 ring-1 ring-rose-100 rounded-2xl">
+            <X size={15} className="text-rose-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-bold text-red-800">{t.reviewPipeline.rejectedBanner}</p>
-              <p className="text-[11px] text-red-600 mt-0.5">
+              <p className="text-xs font-bold text-rose-800">{t.reviewPipeline.rejectedBanner}</p>
+              <p className="text-[11px] text-rose-600 mt-0.5">
                 {t.reviewPipeline.rejectedBannerDesc
                   .replace('{reviewer}', nameFor(ledger.final?.reviewerEmail, ledger.final?.reviewer || app.reviewedBy || '') || '—')
                   .replace('{date}', formatDateTime(ledger.final?.decidedAt || app.reviewedAt || '', language))}
@@ -826,14 +813,14 @@ export default function ReviewPipeline({
         )}
 
         {error && (
-          <div className="mt-4 px-3.5 py-2.5 bg-red-50 border border-red-100 rounded-xl text-xs text-red-600 font-medium">
+          <div className="mt-4 px-3.5 py-2.5 bg-rose-50 ring-1 ring-rose-100 rounded-2xl text-xs text-rose-600 font-medium">
             {error}
           </div>
         )}
       </div>
 
       {/* ── Stepper ── */}
-      <div className="space-y-3.5">
+      <div className="px-4 sm:px-5 py-4 space-y-3 border-t border-gray-100">
         {REVIEW_LEVELS.map(level => (
           <StageCard
             key={level}
@@ -861,6 +848,7 @@ export default function ReviewPipeline({
           dense={dense}
         />
       </div>
+      </section>
     </div>
   );
 }

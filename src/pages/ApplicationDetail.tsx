@@ -4,6 +4,8 @@ import {
   ArrowLeft, Building2, ExternalLink, FileText, Play, StickyNote,
   CheckCircle2, Pause, XCircle, MessageSquare, FileUp, Calendar,
   Star, Send, Inbox, X, Check, Clock, Info, Download, Lock,
+  ChevronRight, DollarSign, Flame, Globe, Hourglass, Layers, Lightbulb, Mail, MapPin, Phone,
+  Shield, Sparkles, Target, TrendingUp, Users, Video, Wallet, Activity,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -40,12 +42,18 @@ import { addNotification } from '../services/notifications';
 import { zohoDownloadAttachment, portalDownloadAttachment } from '../services/zohoApi';
 import { resolveDocumentUrl, type CRMDocument } from '../services/crmDocuments';
 import { DocumentViewerModal } from '../components/ui/DocumentViewerModal';
+import { CompanyLogo } from '../components/ui/CompanyLogo';
+import { HeaderActions } from '../components/layout/DesktopHeader';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
 import { loadRole } from '../services/oauth';
 import { cn } from '../lib/cn';
 import ApplicationDealCard from '../components/dealflow/ApplicationDealCard';
 import { percent } from '../lib/units';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Same card as the investor dashboard. */
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
 function formatCurrency(amount: number): string {
   if (isNaN(amount) || amount === 0) return '—';
@@ -70,72 +78,84 @@ function relativeTime(iso: string, t: TranslationKeys, language: string): string
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
-function getStatusConfig(t: TranslationKeys): Record<ApplicationStatus, { label: string; color: string; bg: string }> {
+/**
+ * Status colours follow the dashboard's theme: lavender while the review is
+ * moving, peach when the founder owes something, emerald / rose only for the
+ * outcome.
+ */
+const TONE = {
+  neutral: 'text-gray-600 bg-gray-100 ring-gray-200',
+  moving: 'text-violet-700 bg-violet-50 ring-violet-200',
+  cleared: 'text-violet-800 bg-violet-100 ring-violet-200',
+  waiting: 'text-orange-700 bg-orange-50 ring-orange-200',
+  won: 'text-emerald-700 bg-emerald-50 ring-emerald-200',
+  lost: 'text-rose-700 bg-rose-50 ring-rose-200',
+};
+
+function getStatusConfig(t: TranslationKeys): Record<ApplicationStatus, { label: string; tone: string }> {
   return {
-    draft:                { label: t.applicationTracker.statusDraft,         color: 'text-gray-600',    bg: 'bg-gray-100' },
-    submitted:            { label: t.applicationTracker.statusSubmitted,     color: 'text-blue-600',    bg: 'bg-blue-50' },
-    under_review:         { label: t.applicationTracker.statusUnderReview,   color: 'text-indigo-600',  bg: 'bg-indigo-50' },
-    interested:           { label: t.applicationTracker.statusInterested,    color: 'text-emerald-600', bg: 'bg-emerald-50' },
-    more_info_requested:  { label: t.applicationTracker.statusMoreInfo,      color: 'text-amber-600',   bg: 'bg-amber-50' },
-    documents_requested:  { label: t.applicationTracker.statusDocsRequested, color: 'text-yellow-600',  bg: 'bg-yellow-50' },
-    shortlisted:          { label: t.applicationTracker.statusShortlisted,   color: 'text-purple-600',  bg: 'bg-purple-50' },
-    meeting_scheduled:    { label: t.applicationTracker.statusMeeting,       color: 'text-violet-600',  bg: 'bg-violet-50' },
-    due_diligence:        { label: t.applicationTracker.statusDueDiligence,  color: 'text-orange-600',  bg: 'bg-orange-50' },
-    on_hold:              { label: t.applicationTracker.statusOnHold,       color: 'text-slate-600',   bg: 'bg-slate-100' },
-    level1_screening:     { label: t.applicationTracker.statusLevel1Screening, color: 'text-sky-600',    bg: 'bg-sky-50' },
-    level1_cleared:       { label: t.applicationTracker.statusLevel1Cleared,   color: 'text-sky-700',    bg: 'bg-sky-100' },
-    level2_cleared:       { label: t.applicationTracker.statusLevel2Cleared,   color: 'text-indigo-700', bg: 'bg-indigo-100' },
-    level3_cleared:       { label: t.applicationTracker.statusLevel3Cleared,   color: 'text-violet-700', bg: 'bg-violet-100' },
-    not_shortlisted:      { label: t.applicationTracker.statusNotShortlisted,  color: 'text-red-600',    bg: 'bg-red-50' },
-    approved:             { label: t.applicationTracker.statusApproved,     color: 'text-green-600',   bg: 'bg-green-50' },
-    invested:             { label: t.applicationTracker.statusInvested,     color: 'text-green-700',   bg: 'bg-green-100' },
-    rejected:             { label: t.applicationTracker.statusRejected,     color: 'text-red-600',     bg: 'bg-red-50' },
+    draft:                { label: t.applicationTracker.statusDraft,           tone: TONE.neutral },
+    submitted:            { label: t.applicationTracker.statusSubmitted,       tone: TONE.moving },
+    under_review:         { label: t.applicationTracker.statusUnderReview,     tone: TONE.moving },
+    interested:           { label: t.applicationTracker.statusInterested,      tone: TONE.moving },
+    more_info_requested:  { label: t.applicationTracker.statusMoreInfo,        tone: TONE.waiting },
+    documents_requested:  { label: t.applicationTracker.statusDocsRequested,   tone: TONE.waiting },
+    shortlisted:          { label: t.applicationTracker.statusShortlisted,     tone: TONE.cleared },
+    meeting_scheduled:    { label: t.applicationTracker.statusMeeting,         tone: TONE.moving },
+    due_diligence:        { label: t.applicationTracker.statusDueDiligence,    tone: TONE.waiting },
+    on_hold:              { label: t.applicationTracker.statusOnHold,          tone: TONE.neutral },
+    level1_screening:     { label: t.applicationTracker.statusLevel1Screening, tone: TONE.moving },
+    level1_cleared:       { label: t.applicationTracker.statusLevel1Cleared,   tone: TONE.cleared },
+    level2_cleared:       { label: t.applicationTracker.statusLevel2Cleared,   tone: TONE.cleared },
+    level3_cleared:       { label: t.applicationTracker.statusLevel3Cleared,   tone: TONE.cleared },
+    not_shortlisted:      { label: t.applicationTracker.statusNotShortlisted,  tone: TONE.lost },
+    approved:             { label: t.applicationTracker.statusApproved,        tone: TONE.won },
+    invested:             { label: t.applicationTracker.statusInvested,        tone: TONE.won },
+    rejected:             { label: t.applicationTracker.statusRejected,        tone: TONE.lost },
   };
 }
 
 function getNotificationMessages(t: TranslationKeys): Record<string, (companyName: string, investorName: string) => { title: string; message: string }> {
   return {
     approved:            (c, i) => ({ title: t.notificationMessages.approvedTitle, message: t.notificationMessages.approvedMessage.replace('{c}', c).replace('{i}', i) }),
-    rejected:            (c, i) => ({ title: t.notificationMessages.rejectedTitle, message: t.notificationMessages.rejectedMessage.replace('{c}', c) }),
-    on_hold:             (c, i) => ({ title: t.notificationMessages.onHoldTitle, message: t.notificationMessages.onHoldMessage.replace('{c}', c) }),
+    rejected:            (c) => ({ title: t.notificationMessages.rejectedTitle, message: t.notificationMessages.rejectedMessage.replace('{c}', c) }),
+    on_hold:             (c) => ({ title: t.notificationMessages.onHoldTitle, message: t.notificationMessages.onHoldMessage.replace('{c}', c) }),
     more_info_requested: (c, i) => ({ title: t.notificationMessages.moreInfoTitle, message: t.notificationMessages.moreInfoMessage.replace('{i}', i).replace('{c}', c) }),
     documents_requested: (c, i) => ({ title: t.notificationMessages.docsRequestedTitle, message: t.notificationMessages.docsRequestedMessage.replace('{i}', i).replace('{c}', c) }),
     meeting_scheduled:   (c, i) => ({ title: t.notificationMessages.meetingScheduledTitle, message: t.notificationMessages.meetingScheduledMessage.replace('{i}', i).replace('{c}', c) }),
     shortlisted:         (c, i) => ({ title: t.notificationMessages.shortlistedTitle, message: t.notificationMessages.shortlistedMessage.replace('{c}', c).replace('{i}', i) }),
-    under_review:        (c, i) => ({ title: t.notificationMessages.underReviewTitle, message: t.notificationMessages.underReviewMessage.replace('{c}', c) }),
+    under_review:        (c) => ({ title: t.notificationMessages.underReviewTitle, message: t.notificationMessages.underReviewMessage.replace('{c}', c) }),
     interested:          (c, i) => ({ title: t.notificationMessages.interestedTitle, message: t.notificationMessages.interestedMessage.replace('{i}', i).replace('{c}', c) }),
-    due_diligence:       (c, i) => ({ title: t.notificationMessages.dueDiligenceTitle, message: t.notificationMessages.dueDiligenceMessage.replace('{c}', c) }),
+    due_diligence:       (c) => ({ title: t.notificationMessages.dueDiligenceTitle, message: t.notificationMessages.dueDiligenceMessage.replace('{c}', c) }),
   };
 }
 
-const STAGE_COLORS: Record<string, { color: string; bg: string }> = {
-  Idea:        { color: 'text-gray-600',    bg: 'bg-gray-100' },
-  'Pre-Seed':  { color: 'text-sky-600',     bg: 'bg-sky-50' },
-  Seed:        { color: 'text-blue-600',    bg: 'bg-blue-50' },
-  'Series A':  { color: 'text-indigo-600',  bg: 'bg-indigo-50' },
-  'Series B':  { color: 'text-violet-600',  bg: 'bg-violet-50' },
-  'Series C':  { color: 'text-purple-600',  bg: 'bg-purple-50' },
-  Growth:      { color: 'text-emerald-600', bg: 'bg-emerald-50' },
-};
-
-function StatusBadge({ status }: { status: ApplicationStatus }) {
+function StatusBadge({ status, className }: { status: ApplicationStatus; className?: string }) {
   const { t } = useLanguage();
   const statusConfig = getStatusConfig(t);
   const cfg = statusConfig[status] ?? statusConfig.submitted;
   return (
-    <span className={cn('inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-full', cfg.color, cfg.bg)}>
+    <span className={cn('inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-full ring-1 whitespace-nowrap', cfg.tone, className)}>
       {cfg.label}
     </span>
   );
 }
 
-function StageBadge({ stage }: { stage: string }) {
-  const { t } = useLanguage();
-  const cfg = STAGE_COLORS[stage] ?? { color: 'text-gray-600', bg: 'bg-gray-100' };
+/** Pastel icon chip, as on the dashboard tiles. */
+function Chip({ icon: Icon, tone = 'bg-violet-50 text-violet-600', size = 'w-9 h-9' }: { icon: React.ElementType; tone?: string; size?: string }) {
+  return <span className={cn('rounded-xl flex items-center justify-center flex-shrink-0', size, tone)}><Icon size={15} /></span>;
+}
+
+function CardHead({ icon, tone, title, sub, right }: { icon?: React.ElementType; tone?: string; title: string; sub?: string; right?: React.ReactNode }) {
   return (
-    <span className={cn('inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full', cfg.color, cfg.bg)}>
-      {stage || t.common.notSet}
-    </span>
+    <div className="flex items-center gap-3">
+      {icon && <Chip icon={icon} tone={tone} />}
+      <div className="mr-auto min-w-0">
+        <h3 className="text-sm font-bold text-gray-900">{title}</h3>
+        {sub && <p className="text-[11px] text-gray-500 mt-0.5">{sub}</p>}
+      </div>
+      {right}
+    </div>
   );
 }
 
@@ -144,75 +164,66 @@ function StageBadge({ stage }: { stage: string }) {
 function VideoEmbed({ url }: { url: string }) {
   const { t } = useLanguage();
   if (!url) return null;
+  const frame = (src: string, allow?: string) => (
+    <div className="rounded-2xl overflow-hidden bg-black aspect-video ring-1 ring-gray-100">
+      <iframe src={src} className="w-full h-full" allow={allow} allowFullScreen />
+    </div>
+  );
   try {
     const u = new URL(url);
     if (u.hostname.includes('youtube.com') || u.hostname.includes('youtu.be')) {
       const ytId = u.hostname.includes('youtu.be') ? u.pathname.slice(1) : u.searchParams.get('v');
-      if (ytId) return (
-        <div className="rounded-xl overflow-hidden bg-black aspect-video">
-          <iframe src={`https://www.youtube.com/embed/${ytId}`} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-        </div>
-      );
+      if (ytId) return frame(`https://www.youtube.com/embed/${ytId}`, 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture');
     }
     if (u.hostname.includes('vimeo.com')) {
       const vid = u.pathname.split('/').pop();
-      if (vid) return (
-        <div className="rounded-xl overflow-hidden bg-black aspect-video">
-          <iframe src={`https://player.vimeo.com/video/${vid}`} className="w-full h-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
-        </div>
-      );
+      if (vid) return frame(`https://player.vimeo.com/video/${vid}`, 'autoplay; fullscreen; picture-in-picture');
     }
     if (u.hostname.includes('loom.com')) {
       const lid = u.pathname.split('/').pop();
-      if (lid) return (
-        <div className="rounded-xl overflow-hidden bg-black aspect-video">
-          <iframe src={`https://www.loom.com/embed/${lid}`} className="w-full h-full" allowFullScreen />
-        </div>
-      );
+      if (lid) return frame(`https://www.loom.com/embed/${lid}`);
     }
   } catch { /* not a valid URL */ }
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700">
-      <Play size={12} /> {t.applicationDetail.watchDemoVideo} <ExternalLink size={10} />
+    <a href={url} target="_blank" rel="noopener noreferrer"
+      className="flex items-center gap-3 rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3 hover:bg-violet-50/60 transition-colors group">
+      <Chip icon={Play} />
+      <span className="text-sm font-semibold text-gray-900 group-hover:text-violet-700 mr-auto">{t.applicationDetail.watchDemoVideo}</span>
+      <ExternalLink size={13} className="text-gray-400" />
     </a>
   );
 }
 
 // ─── Detail section components ────────────────────────────────────────────────
 
-function InfoRow({ label, value, href }: { label: string; value?: string; href?: string }) {
+/** One labelled row in the founder / company card; nothing when there is no value. */
+function InfoRow({ icon: Icon, label, value, href }: { icon: React.ElementType; label: string; value?: string; href?: string }) {
   if (!value) return null;
   return (
-    <div className="flex items-center justify-between py-2.5 border-b border-gray-50 last:border-0">
-      <span className="text-xs text-gray-500">{label}</span>
+    <div className="flex items-center gap-3 py-2.5">
+      <Icon size={14} className="text-gray-400 flex-shrink-0" />
+      <span className="text-xs text-gray-500 w-20 flex-shrink-0">{label}</span>
       {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:text-indigo-700 flex items-center gap-0.5 font-medium">
-          {value} <ExternalLink size={10} />
+        <a href={href} target="_blank" rel="noopener noreferrer" className="ml-auto min-w-0 truncate text-xs font-semibold text-violet-700 hover:text-violet-800 inline-flex items-center gap-1">
+          <span className="truncate">{value}</span> <ExternalLink size={10} className="flex-shrink-0" />
         </a>
       ) : (
-        <span className="text-xs font-medium text-gray-900">{value}</span>
+        <span className="ml-auto min-w-0 truncate text-xs font-semibold text-gray-900 text-right">{value}</span>
       )}
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{title}</p>
-      <div className="bg-white border border-gray-100 rounded-2xl p-4">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function TextBlock({ label, text }: { label: string; text?: string }) {
+/** A block of the founder's own words, with its icon. */
+function StoryBlock({ icon, label, text, wide }: { icon: React.ElementType; label: string; text?: string; wide?: boolean }) {
   if (!text) return null;
   return (
-    <div>
-      <p className="text-xs font-semibold text-gray-700 mb-1">{label}</p>
-      <p className="text-xs text-gray-600 leading-relaxed">{text}</p>
+    <div className={cn('rounded-2xl bg-gray-50/70 ring-1 ring-gray-100 p-4', wide && 'sm:col-span-2')}>
+      <div className="flex items-center gap-2 mb-2">
+        <Chip icon={icon} size="w-7 h-7" tone="bg-white text-violet-600 ring-1 ring-violet-100" />
+        <p className="text-xs font-bold text-gray-900">{label}</p>
+      </div>
+      <p className="text-[13px] text-gray-600 leading-relaxed whitespace-pre-wrap">{text}</p>
     </div>
   );
 }
@@ -815,6 +826,7 @@ export default function ApplicationDetail() {
   const { id } = useParams<{ id: string }>();
   const { currentUser, isInvestor, isFounder, viewerRole, reviewerLevel, isReviewer } = useAuth();
   const { t, language } = useLanguage();
+  useHeaderInPage();
 
   const [app, setApp] = useState<InvestmentApplication | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1297,25 +1309,50 @@ export default function ApplicationDetail() {
     setActionLoading(null);
   };
 
+  const locale = language === 'ja' ? 'ja-JP' : 'en-US';
+
+  /** Soft lavender / peach wash behind the top of the page, as on the dashboard. */
+  const wash = (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(196,184,250,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(249,198,176,0.35),transparent_70%)]" />
+  );
+  const backButton = (
+    <Link to="/applications" aria-label={t.applicationDetail.backToApplications} title={t.applicationDetail.backToApplications}
+      className="w-10 h-10 rounded-full bg-white ring-1 ring-gray-200 shadow-sm flex items-center justify-center text-gray-500 hover:text-gray-900 hover:ring-gray-300 transition-colors flex-shrink-0">
+      <ArrowLeft size={16} />
+    </Link>
+  );
+
   if (loading) return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-6 sm:pb-8 w-full animate-pulse space-y-4">
-      <div className="h-4 bg-gray-100 rounded w-32" />
-      <div className="h-48 bg-gray-100 rounded-2xl" />
-      <div className="grid grid-cols-2 gap-4">
-        <div className="h-48 bg-gray-100 rounded-2xl" />
-        <div className="h-48 bg-gray-100 rounded-2xl" />
+    <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5 w-full">
+      {wash}
+      <div className="relative animate-pulse space-y-4">
+        <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-white" /><div className="w-11 h-11 rounded-2xl bg-white" /><div className="h-6 w-56 bg-white rounded-lg" /></div>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="xl:col-span-5 h-64 rounded-3xl bg-gray-200/70" />
+          <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">{[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-32 rounded-3xl bg-white ring-1 ring-gray-100" />)}</div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 h-80 rounded-3xl bg-white ring-1 ring-gray-100" />
+          <div className="lg:col-span-4 h-80 rounded-3xl bg-white ring-1 ring-gray-100" />
+        </div>
       </div>
     </div>
   );
 
   if (error || !app) return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-6 sm:pb-8 w-full">
-      <Link to="/applications" className="md:hidden inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-900 mb-6">
-        <ArrowLeft size={15} /> {t.applications.title}
-      </Link>
-      <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl">
-        <Inbox size={28} className="text-gray-200 mx-auto mb-3" />
-        <p className="text-sm font-medium text-gray-500">{error || t.applicationDetail.applicationNotFound}</p>
+    <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5 w-full">
+      {wash}
+      <div className="relative z-20 flex items-center gap-3 mb-4 px-1">
+        {backButton}
+        <h1 className="mr-auto text-xl font-bold tracking-tight text-gray-900">{t.applications.title}</h1>
+        <div className="hidden md:flex items-center gap-2"><HeaderActions /></div>
+      </div>
+      <div className={cn(CARD, 'relative text-center py-16 px-6')}>
+        <span className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-violet-50 text-violet-500 flex items-center justify-center"><Inbox size={24} /></span>
+        <p className="text-sm font-semibold text-gray-700">{error || t.applicationDetail.applicationNotFound}</p>
+        <Link to="/applications" className="inline-flex items-center gap-1.5 mt-4 h-9 px-4 rounded-full bg-gray-900 text-white text-sm font-semibold hover:bg-black">
+          <ArrowLeft size={14} /> {t.applicationDetail.backToApplications}
+        </Link>
       </div>
     </div>
   );
@@ -1326,12 +1363,12 @@ export default function ApplicationDetail() {
   const locked = isApplicationLocked(app);
   const lockReason = applicationLockReason(app);
 
-  // Supporting actions only — Approve / Reject / Shortlist now live in the
-  // 3-level shortlisting pipeline below and are gated by it.
-  const actions: { label: string; status: ApplicationStatus; icon: React.ElementType; color: string; hoverBg: string; activeBg: string; borderColor: string; notifyOnly?: boolean }[] = [
-    { label: t.applicationDetail.requestInfo,     status: 'more_info_requested', icon: MessageSquare, color: 'text-amber-600',  hoverBg: 'hover:bg-amber-50',  activeBg: 'bg-amber-50',  borderColor: 'border-amber-300', notifyOnly: true },
-    { label: t.applicationDetail.requestDocs,     status: 'documents_requested', icon: FileUp,        color: 'text-yellow-600', hoverBg: 'hover:bg-yellow-50', activeBg: 'bg-yellow-50', borderColor: 'border-yellow-300' },
-    { label: t.applicationDetail.scheduleMeeting, status: 'meeting_scheduled',   icon: Calendar,      color: 'text-violet-600', hoverBg: 'hover:bg-violet-50', activeBg: 'bg-violet-50', borderColor: 'border-violet-300' },
+  // Supporting actions only — Approve / Reject / Shortlist live in the
+  // 3-level shortlisting pipeline and are gated by it.
+  const actions: { label: string; desc: string; status: ApplicationStatus; icon: React.ElementType; tone: string; notifyOnly?: boolean }[] = [
+    { label: t.applicationDetail.requestInfo,     desc: t.applicationDetail.actionInfoDesc,    status: 'more_info_requested', icon: MessageSquare, tone: 'bg-orange-50 text-orange-600', notifyOnly: true },
+    { label: t.applicationDetail.requestDocs,     desc: t.applicationDetail.actionDocsDesc,    status: 'documents_requested', icon: FileUp,        tone: 'bg-orange-50 text-orange-600' },
+    { label: t.applicationDetail.scheduleMeeting, desc: t.applicationDetail.actionMeetingDesc, status: 'meeting_scheduled',   icon: Calendar,      tone: 'bg-violet-50 text-violet-600' },
   ];
 
   let supportingDocs: { name: string; url: string }[] = [];
@@ -1339,22 +1376,40 @@ export default function ApplicationDetail() {
     if (app.supportingDocs) supportingDocs = JSON.parse(app.supportingDocs);
   } catch { /* ignore */ }
 
-  const financials = [
-    { label: t.applicationDetail.currentRevenue, value: app.currentRevenue },
-    { label: t.applicationDetail.mrr,            value: app.mrr },
-    { label: t.applicationDetail.arr,            value: app.arr },
-    { label: t.applicationDetail.monthlyBurn,    value: app.monthlyBurn },
-    { label: t.applicationDetail.runway,         value: app.runway },
-    { label: t.applicationDetail.activeUsers,    value: app.activeUsers },
-    { label: t.applicationDetail.momGrowth,      value: app.momGrowth },
-    { label: t.applicationDetail.churnRate,      value: app.churnRate },
-    { label: t.applicationDetail.nps,            value: app.nps },
-  ].filter(f => f.value);
-
   const requestedDocs = parseRequestedDocuments(app.requestedDocuments);
+  const docsReceived = requestedDocs.filter(d => d.status === 'submitted' || d.status === 'uploaded').length;
+
+  const ask = parseFloat(app.fundingAsk);
+  const valuation = parseFloat(app.currentValuation);
+  const statusLabel = (getStatusConfig(t)[app.status] ?? getStatusConfig(t).submitted).label;
+
+  /** The founder's headline figures, as tiles. Missing ones say so instead of showing 0. */
+  const tiles: { label: string; value?: string; icon: React.ElementType; peach?: boolean }[] = [
+    { label: t.applicationDetail.currentRevenue, value: app.currentRevenue, icon: DollarSign },
+    { label: t.applicationDetail.mrr,            value: app.mrr,            icon: TrendingUp },
+    { label: t.applicationDetail.arr,            value: app.arr,            icon: Activity },
+    { label: t.applicationDetail.activeUsers,    value: app.activeUsers,    icon: Users },
+    { label: t.applicationDetail.monthlyBurn,    value: app.monthlyBurn,    icon: Flame,     peach: true },
+    { label: t.applicationDetail.runway,         value: app.runway,         icon: Hourglass, peach: true },
+  ];
+  const signals = [
+    { label: t.applicationDetail.momGrowth, value: app.momGrowth },
+    { label: t.applicationDetail.churnRate, value: app.churnRate },
+    { label: t.applicationDetail.nps,       value: app.nps },
+    { label: app.keyMetricLabel || t.applicationDetail.keyMetric, value: app.keyMetric },
+  ].filter(s => s.value);
+
+  const hasStory = !!(app.problemStatement || app.solution || app.targetMarket || app.businessModel || app.competitiveAdvantage || app.companyDescription);
+  const hasMaterials = !!(app.pitchDeckUrl || app.demoVideoUrl || supportingDocs.length);
+  const website = app.companyWebsite ? (app.companyWebsite.startsWith('http') ? app.companyWebsite : `https://${app.companyWebsite}`) : '';
+  const founderInitials = (app.founderName || '?').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+  const meeting = app.meetingDate ? new Date(app.meetingDate) : null;
+  const meetingValid = meeting && !isNaN(meeting.getTime());
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-6 sm:pb-8 w-full">
+    <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5 w-full">
+      {wash}
       {docViewer && (
         <DocumentViewerModal
           title={docViewer.name}
@@ -1405,309 +1460,291 @@ export default function ApplicationDetail() {
         />
       )}
 
-      {/* Mobile only. On md and up this lives in DesktopHeader, which frees the
-          top of the page for the header card. MobileHeader renders nothing on
-          this route, so dropping it outright would leave no way back. */}
-      <Link
-        to="/applications"
-        className="md:hidden inline-flex items-center gap-1.5 mb-3 text-sm font-medium text-gray-500 hover:text-indigo-600 transition-colors group"
-      >
-        <ArrowLeft size={15} className="transition-transform group-hover:-translate-x-0.5" />
-        {t.applicationDetail.backToApplications}
-      </Link>
-
-      {/* ── Header ──
-          The one piece of the page that identifies what you are looking at, so
-          it carries the colour and everything below it stays quiet. Status and
-          stage keep their semantic colours but sit on white pills, which reads
-          against the gradient where a pale tinted pill would wash out. */}
-      <div className="relative overflow-hidden rounded-2xl mb-6 bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 shadow-lg shadow-violet-500/20">
-        {/* Light blooms — decorative only */}
-        <div aria-hidden className="pointer-events-none absolute -top-20 -right-12 w-64 h-64 rounded-full bg-white/15 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 left-16 w-64 h-64 rounded-full bg-fuchsia-300/20 blur-3xl" />
-
-        <div className="relative p-6">
-          <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/15 ring-1 ring-inset ring-white/25 backdrop-blur-sm flex-shrink-0 flex items-center justify-center">
-              <Building2 size={24} className="text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2.5 mb-1.5 flex-wrap [&>span]:bg-white [&>span]:shadow-sm">
-                <h1 className="text-xl font-bold text-white">{app.companyName || t.applicationDetail.untitledApplication}</h1>
-                <StatusBadge status={app.status} />
-                {app.companyStage && <StageBadge stage={app.companyStage} />}
-              </div>
-              <div className="flex items-center gap-3 text-sm text-white/75 flex-wrap">
-                {app.companyIndustry && <span>{app.companyIndustry}</span>}
-                {app.companyLocation && <><span className="text-white/35">|</span><span>{app.companyLocation}</span></>}
-                {app.founderName && <><span className="text-white/35">|</span><span>{app.founderName}</span></>}
-                {app.submittedAt && <><span className="text-white/35">|</span><span>{t.applicationDetail.submittedAgo.replace('{time}', relativeTime(app.submittedAt, t, language))}</span></>}
-              </div>
-            </div>
-            {app.fundingAsk && (
-              <div className="text-right flex-shrink-0 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 backdrop-blur-sm px-4 py-2.5">
-                <p className="text-[11px] font-medium text-white/70 uppercase tracking-wide">{t.applicationDetail.fundingAsk}</p>
-                <p className="text-xl font-bold text-white mt-0.5">{formatCurrency(parseFloat(app.fundingAsk))}</p>
-              </div>
-            )}
+      {/* ── Heading row: back, logo, company, status and the top bar's controls ── */}
+      <div className="relative z-20 flex flex-wrap items-center gap-3 mb-4 px-1">
+        {backButton}
+        <CompanyLogo name={app.companyName || '?'} website={app.companyWebsite} size={11} className="rounded-2xl ring-2 ring-white shadow" />
+        <div className="mr-auto min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900 truncate">{app.companyName || t.applicationDetail.untitledApplication}</h1>
+            <StatusBadge status={app.status} />
           </div>
+          <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5 min-w-0 flex-wrap">
+            {app.companyIndustry && <span className="font-medium text-gray-600">{app.companyIndustry}</span>}
+            {app.companyLocation && <><span aria-hidden>·</span><span className="inline-flex items-center gap-1"><MapPin size={11} className="text-gray-400" />{app.companyLocation}</span></>}
+            {app.founderName && <><span aria-hidden>·</span><span>{app.founderName}</span></>}
+            {app.submittedAt && <><span aria-hidden>·</span><span className="whitespace-nowrap">{t.applicationDetail.submittedAgo.replace('{time}', relativeTime(app.submittedAt, t, language))}</span></>}
+          </p>
+        </div>
+        <div className="hidden md:flex items-center gap-2 pl-1">
+          <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+          <HeaderActions />
         </div>
       </div>
 
-      {/* Two-column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        {/* LEFT — the application itself, read top to bottom */}
-        <div className="lg:col-span-2 space-y-6">
-
-          {/* AI assessment — a single row until it has something to show, so it
-              does not push the application itself down the page. Reviewers and
-              investors only: a founder should not be shown a machine's opinion
-              of their own application. */}
-          {!isFounder && (
-            <AiAssessmentPanel
-              assessment={aiScore}
-              running={aiRunning}
-              error={aiError}
-              canScore={hasAssessableContent(app)}
-              onScore={handleAiScore}
-              scoredByLabel={aiScore?.scoredAt
-                ? (aiScore.scoredBy
-                    ? t.aiScoring.scoredBy
-                        .replace('{who}', aiScore.scoredBy)
-                        .replace('{when}', relativeTime(aiScore.scoredAt, t, language))
-                    : t.aiScoring.scoredOn
-                        .replace('{when}', relativeTime(aiScore.scoredAt, t, language)))
-                : undefined}
-            />
-          )}
-
-          {/* Business Overview */}
-          {(app.problemStatement || app.solution || app.targetMarket || app.businessModel || app.competitiveAdvantage || app.companyDescription) && (
-            <Section title={t.applicationDetail.businessOverview}>
-              <div className="space-y-4">
-                <TextBlock label={t.applicationDetail.aboutTheCompany} text={app.companyDescription} />
-                <TextBlock label={t.applicationDetail.problem} text={app.problemStatement} />
-                <TextBlock label={t.applicationDetail.solution} text={app.solution} />
-                <TextBlock label={t.applicationDetail.targetMarket} text={app.targetMarket} />
-                <TextBlock label={t.applicationDetail.businessModel} text={app.businessModel} />
-                <TextBlock label={t.applicationDetail.competitiveAdvantage} text={app.competitiveAdvantage} />
+      <div className="relative space-y-4">
+        {/* ── Headline: the ask + the founder's figures ───────────────────── */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-gray-900 via-gray-900 to-[#2a1f4d] text-white p-6 shadow-[0_20px_40px_-24px_rgba(17,24,39,0.7)]">
+            <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-violet-500/35 blur-3xl" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-orange-300/25 blur-3xl" aria-hidden />
+            <div className="relative">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center"><Wallet size={15} /></span>
+                <p className="text-sm font-medium text-gray-300">{t.applicationDetail.fundingAsk}</p>
+                {app.companyStage && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-gray-200 bg-white/10 rounded-full px-2.5 py-0.5">{app.companyStage}</span>}
               </div>
-            </Section>
-          )}
+              <p className="mt-4 text-4xl sm:text-[2.75rem] font-bold tracking-tight tabular-nums">{formatCurrency(ask)}</p>
+              <p className="mt-1 text-sm text-gray-400">
+                {t.applicationDetail.heroSub.replace('{status}', statusLabel)}
+              </p>
 
-          {/* Funding Details */}
-          {(app.fundingAsk || app.useOfFunds || app.previousFunding || app.currentValuation || app.equityOffered) && (
-            <Section title={t.applicationDetail.funding}>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {app.fundingAsk && (
-                  <div>
-                    <p className="text-xs text-gray-500">{t.applicationDetail.fundingAsk}</p>
-                    <p className="text-sm font-semibold text-gray-900">{formatCurrency(parseFloat(app.fundingAsk))}</p>
+              {app.useOfFunds && (
+                <div className="mt-5 rounded-2xl bg-white/[0.06] ring-1 ring-white/10 px-4 py-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t.applicationDetail.useOfFunds}</p>
+                  <p className="mt-1 text-xs text-gray-200 leading-relaxed line-clamp-3 whitespace-pre-wrap">{app.useOfFunds}</p>
+                </div>
+              )}
+
+              <div className="mt-6 grid grid-cols-3 gap-3 pt-5 border-t border-white/10">
+                {[
+                  [t.applicationDetail.valuation, formatCurrency(valuation)],
+                  [t.applicationDetail.equityOffered, app.equityOffered ? percent(app.equityOffered) : '—'],
+                  [t.applicationDetail.aiScore, aiScore ? `${aiScore.total}/100` : '—'],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <p className="text-base font-bold tabular-nums truncate">{value}</p>
+                    <p className="text-[11px] text-gray-400 truncate">{label}</p>
                   </div>
-                )}
-                {app.currentValuation && (
-                  <div>
-                    <p className="text-xs text-gray-500">{t.applicationDetail.valuation}</p>
-                    <p className="text-sm font-semibold text-gray-900">{formatCurrency(parseFloat(app.currentValuation))}</p>
-                  </div>
-                )}
-                {app.equityOffered && (
-                  <div>
-                    <p className="text-xs text-gray-500">{t.applicationDetail.equityOffered}</p>
-                    <p className="text-sm font-semibold text-gray-900">{percent(app.equityOffered)}</p>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {tiles.map(tile => (
+              <div key={tile.label} className={cn('rounded-3xl ring-1 p-5 shadow-[0_10px_30px_-22px_rgba(16,24,40,0.35)] min-w-0',
+                tile.peach ? 'bg-gradient-to-br from-orange-100/80 to-white ring-orange-100' : 'bg-gradient-to-br from-violet-100/80 to-white ring-violet-100')}>
+                <Chip icon={tile.icon} tone={tile.peach ? 'bg-white text-orange-600' : 'bg-white text-violet-600'} />
+                <p className={cn('mt-4 text-2xl font-bold tabular-nums tracking-tight truncate', tile.value ? 'text-gray-900' : 'text-gray-900/30')} title={tile.value}>
+                  {tile.value || '—'}
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-gray-800 truncate">{tile.label}</p>
+                <p className="text-[11px] text-gray-600/70 truncate">{tile.value ? t.applicationDetail.founderReported : t.applicationDetail.notProvided}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Body ──────────────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+          {/* LEFT — the application itself, read top to bottom */}
+          <div className="lg:col-span-8 space-y-4 min-w-0">
+
+            {/* AI assessment — advisory; reviewers and investors only. */}
+            {!isFounder && (
+              <AiAssessmentPanel
+                assessment={aiScore}
+                running={aiRunning}
+                error={aiError}
+                canScore={hasAssessableContent(app)}
+                onScore={handleAiScore}
+                scoredByLabel={aiScore?.scoredAt
+                  ? (aiScore.scoredBy
+                      ? t.aiScoring.scoredBy
+                          .replace('{who}', aiScore.scoredBy)
+                          .replace('{when}', relativeTime(aiScore.scoredAt, t, language))
+                      : t.aiScoring.scoredOn
+                          .replace('{when}', relativeTime(aiScore.scoredAt, t, language)))
+                  : undefined}
+              />
+            )}
+
+            {/* The pitch, in the founder's words */}
+            {hasStory && (
+              <section className={cn(CARD, 'overflow-hidden')}>
+                <div className="px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-r from-violet-50/80 to-transparent">
+                  <CardHead icon={Lightbulb} title={t.applicationDetail.businessOverview} sub={t.applicationDetail.storySub} />
+                </div>
+                <div className="px-5 sm:px-6 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <StoryBlock icon={Building2} label={t.applicationDetail.aboutTheCompany} text={app.companyDescription} wide />
+                  <StoryBlock icon={Target} label={t.applicationDetail.problem} text={app.problemStatement} />
+                  <StoryBlock icon={Lightbulb} label={t.applicationDetail.solution} text={app.solution} />
+                  <StoryBlock icon={Users} label={t.applicationDetail.targetMarket} text={app.targetMarket} />
+                  <StoryBlock icon={Layers} label={t.applicationDetail.businessModel} text={app.businessModel} />
+                  <StoryBlock icon={Shield} label={t.applicationDetail.competitiveAdvantage} text={app.competitiveAdvantage} wide />
+                </div>
+              </section>
+            )}
+
+            {/* Traction signals + funding history */}
+            {(signals.length > 0 || app.previousFunding) && (
+              <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-orange-50 to-white ring-1 ring-orange-100 shadow-[0_10px_30px_-22px_rgba(16,24,40,0.3)]">
+                <CardHead icon={TrendingUp} tone="bg-white text-orange-600 ring-1 ring-orange-100" title={t.applicationDetail.traction} sub={t.applicationDetail.founderReported} />
+                {signals.length > 0 && (
+                  <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {signals.map(s => (
+                      <div key={s.label} className="rounded-2xl bg-white/80 ring-1 ring-white px-4 py-3 shadow-sm min-w-0">
+                        <p className="text-lg font-bold text-gray-900 tabular-nums truncate" title={s.value}>{s.value}</p>
+                        <p className="text-[11px] text-gray-500 truncate">{s.label}</p>
+                      </div>
+                    ))}
                   </div>
                 )}
                 {app.previousFunding && (
-                  <div className="col-span-2 sm:col-span-3">
-                    <p className="text-xs text-gray-500">{t.applicationDetail.previousFunding}</p>
-                    <p className="text-xs text-gray-700 leading-relaxed mt-1">{app.previousFunding}</p>
+                  <div className="mt-3 rounded-2xl bg-white/80 ring-1 ring-white px-4 py-3 shadow-sm">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t.applicationDetail.previousFunding}</p>
+                    <p className="mt-1 text-[13px] text-gray-700 leading-relaxed whitespace-pre-wrap">{app.previousFunding}</p>
                   </div>
                 )}
-                {app.useOfFunds && (
-                  <div className="col-span-2 sm:col-span-3">
-                    <p className="text-xs text-gray-500">{t.applicationDetail.useOfFunds}</p>
-                    <p className="text-xs text-gray-700 leading-relaxed mt-1">{app.useOfFunds}</p>
-                  </div>
-                )}
-              </div>
-            </Section>
-          )}
+              </section>
+            )}
 
-          {/* Financial Metrics */}
-          {financials.length > 0 && (
-            <Section title={t.applicationDetail.financialMetrics}>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {financials.map(f => (
-                  <div key={f.label}>
-                    <p className="text-xs text-gray-500">{f.label}</p>
-                    <p className="text-sm font-semibold text-gray-900">{f.value}</p>
-                  </div>
-                ))}
-                {app.keyMetric && (
-                  <div>
-                    <p className="text-xs text-gray-500">{app.keyMetricLabel || t.applicationDetail.keyMetric}</p>
-                    <p className="text-sm font-semibold text-gray-900">{app.keyMetric}</p>
-                  </div>
-                )}
-              </div>
-            </Section>
-          )}
+            {/* Pitch deck, demo video, supporting documents */}
+            {hasMaterials && (
+              <section className={cn(CARD, 'p-5 sm:p-6')}>
+                <CardHead icon={FileText} title={t.applicationDetail.materials} />
+                <div className="mt-4 space-y-3">
+                  {app.pitchDeckUrl && (app.pitchDeckUrl.startsWith('data:') ? (
+                    <iframe src={app.pitchDeckUrl} className="w-full rounded-2xl ring-1 ring-gray-100" style={{ height: '500px' }} title={t.applicationDetail.pitchDeck} />
+                  ) : (
+                    <a href={app.pitchDeckUrl} target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-3 rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3 hover:bg-violet-50/60 transition-colors group">
+                      <Chip icon={FileText} />
+                      <span className="min-w-0 mr-auto">
+                        <span className="block text-sm font-semibold text-gray-900 group-hover:text-violet-700 truncate">{app.pitchDeckName || t.applicationDetail.viewPitchDeck}</span>
+                        <span className="block text-[11px] text-gray-500">{t.applicationDetail.pitchDeck}</span>
+                      </span>
+                      <ExternalLink size={13} className="text-gray-400 flex-shrink-0" />
+                    </a>
+                  ))}
+                  {app.demoVideoUrl && (
+                    <div>
+                      <p className="flex items-center gap-1.5 text-xs font-bold text-gray-900 mb-2"><Video size={13} className="text-violet-500" /> {t.applicationDetail.demoVideo}</p>
+                      <VideoEmbed url={app.demoVideoUrl} />
+                    </div>
+                  )}
+                  {supportingDocs.length > 0 && (
+                    <div>
+                      <p className="text-xs font-bold text-gray-900 mb-2">{t.applicationDetail.supportingDocuments}</p>
+                      <ul className="rounded-2xl ring-1 ring-gray-100 divide-y divide-gray-100 overflow-hidden">
+                        {supportingDocs.map((doc, i) => (
+                          <li key={i}>
+                            <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 transition-colors group">
+                              <FileText size={14} className="text-gray-400 flex-shrink-0" />
+                              <span className="text-xs font-medium text-gray-700 group-hover:text-violet-700 truncate mr-auto">{doc.name}</span>
+                              <ExternalLink size={11} className="text-gray-300 flex-shrink-0" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
 
-          {/* Meeting Details */}
-          {app.meetingDate && (
-            <Section title={t.applicationDetail.meetingDetails}>
-              <div className="bg-violet-50 border border-violet-100 rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center flex-shrink-0">
-                    <Calendar size={18} className="text-violet-600" />
+            {/* Requested documents */}
+            {requestedDocs.length > 0 && (
+              <section className={cn(CARD, 'p-5 sm:p-6')}>
+                <CardHead icon={FileUp} tone="bg-orange-50 text-orange-600" title={t.applicationDetail.requestedDocuments}
+                  sub={t.applicationDetail.docsReceived.replace('{n}', String(docsReceived)).replace('{total}', String(requestedDocs.length))}
+                  right={<span className="text-right"><span className="block text-lg font-bold text-gray-900 tabular-nums leading-none">{Math.round((docsReceived / requestedDocs.length) * 100)}%</span></span>} />
+                <div className="mt-3 h-2 rounded-full bg-orange-50 overflow-hidden">
+                  <div className="h-full rounded-full bg-gradient-to-r from-orange-300 to-orange-400 transition-all" style={{ width: `${(docsReceived / requestedDocs.length) * 100}%` }} />
+                </div>
+                <ul className="mt-4 rounded-2xl ring-1 ring-gray-100 divide-y divide-gray-100 overflow-hidden">
+                  {requestedDocs.map((doc, i) => {
+                    // A submitted doc is one of: a file the founder uploaded directly
+                    // (doc.fileAttachmentId — lives on this Application's own
+                    // Requested_Document_Files field, the current path; or the legacy
+                    // doc.documentId/doc.recordId + doc.attachmentId pointing at a
+                    // My_Documents record, from before uploads moved off the Documents
+                    // module — the mobile app writes recordId instead of documentId
+                    // for this same reference), a share link (doc.link, or an older
+                    // record where attachmentId holds an http URL directly — but NOT
+                    // when a legacyFileId is also present, since the mobile app also
+                    // stashes an auth-required Zoho API URL in link alongside recordId),
+                    // or a legacy CRM Applications-module attachment (attachmentId that
+                    // isn't a URL and there's no documentId/recordId — never actually
+                    // populated by any current write path, kept only for old data).
+                    const legacyFileId = requestedDocumentFileId(doc);
+                    const uploadedFile = doc.fileAttachmentId || (legacyFileId && doc.attachmentId) ? doc : null;
+                    const linkUrl = !uploadedFile && (doc.link || (doc.attachmentId && /^https?:\/\//i.test(doc.attachmentId) ? doc.attachmentId : '')) || '';
+                    const crmAttachmentId = !uploadedFile && !linkUrl && doc.attachmentId && !/^https?:\/\//i.test(doc.attachmentId) ? doc.attachmentId : '';
+                    const hasFile = doc.status === 'submitted' || doc.status === 'uploaded';
+                    const viewCls = 'inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-[11px] font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 transition-colors';
+                    const viewButton = uploadedFile ? (
+                      <button onClick={() => handleViewRequestedFile(uploadedFile)} className={viewCls}><Download size={11} /> {t.applicationDetail.view}</button>
+                    ) : linkUrl ? (
+                      <a href={linkUrl} target="_blank" rel="noopener noreferrer" className={viewCls}><ExternalLink size={11} /> {t.applicationDetail.view}</a>
+                    ) : crmAttachmentId ? (
+                      <button onClick={() => handleDownloadAttachment(id!, crmAttachmentId, doc.fileName || 'document')} className={viewCls}><Download size={11} /> {t.applicationDetail.view}</button>
+                    ) : null;
+                    return (
+                      <li key={i} className="flex items-center gap-3 px-4 py-3">
+                        <Chip icon={hasFile ? Check : Clock} size="w-8 h-8"
+                          tone={hasFile ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-orange-500'} />
+                        <div className="min-w-0 mr-auto">
+                          <p className="text-xs font-semibold text-gray-900 truncate">{doc.type}</p>
+                          {doc.fileName && hasFile && doc.fileName !== doc.type
+                            ? <p className="text-[11px] text-gray-400 truncate">{doc.fileName}</p>
+                            : !hasFile && <p className="text-[11px] text-gray-400">{t.applicationDetail.awaitingFounder}</p>}
+                        </div>
+                        {hasFile && viewButton}
+                        <span className={cn('inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ring-1 flex-shrink-0',
+                          doc.status === 'submitted' ? TONE.won : doc.status === 'uploaded' ? TONE.moving : TONE.waiting)}>
+                          {doc.status === 'submitted' ? t.applicationDetail.submittedStatus : doc.status === 'uploaded' ? t.applicationDetail.uploadedStatus : t.applicationDetail.pendingStatus}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {/* Meeting */}
+            {meetingValid && meeting && (
+              <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-violet-50 to-white ring-1 ring-violet-100 shadow-[0_10px_30px_-22px_rgba(67,56,202,0.3)]">
+                <CardHead icon={Calendar} tone="bg-white text-violet-600 ring-1 ring-violet-100" title={t.applicationDetail.meetingDetails} />
+                <div className="mt-4 flex gap-4 flex-wrap sm:flex-nowrap">
+                  <div className="w-20 flex-shrink-0 rounded-2xl bg-white ring-1 ring-violet-100 shadow-sm overflow-hidden text-center">
+                    <p className="bg-violet-500 text-white text-[10px] font-bold uppercase tracking-wide py-1">{meeting.toLocaleDateString(locale, { month: 'short' })}</p>
+                    <p className="text-3xl font-bold text-gray-900 tabular-nums pt-1">{meeting.getDate()}</p>
+                    <p className="text-[10px] text-gray-500 pb-1.5">{meeting.toLocaleDateString(locale, { weekday: 'short' })}</p>
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1 space-y-2">
                     <p className="text-sm font-bold text-gray-900">
-                      {new Date(app.meetingDate).toLocaleDateString(language === 'ja' ? 'ja-JP' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                      {meeting.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                      <span className="ml-2 font-semibold text-violet-700">{meeting.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
                     </p>
-                    <p className="text-xs text-violet-600 font-medium">
-                      {new Date(app.meetingDate).toLocaleTimeString(language === 'ja' ? 'ja-JP' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
-                    </p>
+                    {app.meetingLocation && <p className="flex items-center gap-2 text-xs text-gray-600"><MapPin size={13} className="text-gray-400" />{app.meetingLocation}</p>}
+                    {app.meetingLink && (
+                      <a href={app.meetingLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs font-semibold text-violet-700 hover:underline min-w-0">
+                        <Video size={13} className="flex-shrink-0" /><span className="truncate">{app.meetingLink}</span>
+                      </a>
+                    )}
+                    {app.meetingAgenda && (
+                      <div className="rounded-2xl bg-white/80 ring-1 ring-white px-4 py-3 shadow-sm">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{t.applicationDetail.agenda}</p>
+                        <p className="mt-1 text-xs text-gray-700 leading-relaxed whitespace-pre-wrap">{app.meetingAgenda}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
-                {app.meetingLocation && (
-                  <div className="flex items-center gap-2 text-xs text-gray-700">
-                    <span className="font-semibold text-gray-500 w-16">{t.applicationDetail.location}</span>
-                    <span>{app.meetingLocation}</span>
-                  </div>
-                )}
-                {app.meetingLink && (
-                  <div className="flex items-center gap-2 text-xs text-gray-700">
-                    <span className="font-semibold text-gray-500 w-16">{t.applicationDetail.link}</span>
-                    <a href={app.meetingLink} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline truncate">{app.meetingLink}</a>
-                  </div>
-                )}
-                {app.meetingAgenda && (
-                  <div className="text-xs text-gray-700 pt-1 border-t border-violet-100">
-                    <span className="font-semibold text-gray-500 block mb-1">{t.applicationDetail.agenda}</span>
-                    <p className="leading-relaxed whitespace-pre-wrap">{app.meetingAgenda}</p>
-                  </div>
-                )}
-              </div>
-            </Section>
-          )}
+              </section>
+            )}
 
-          {/* Requested Documents */}
-          {requestedDocs.length > 0 && (
-            <Section title={t.applicationDetail.requestedDocuments}>
-              <div className="space-y-2">
-                {requestedDocs.map((doc, i) => {
-                  // A submitted doc is one of: a file the founder uploaded directly
-                  // (doc.fileAttachmentId — lives on this Application's own
-                  // Requested_Document_Files field, the current path; or the legacy
-                  // doc.documentId/doc.recordId + doc.attachmentId pointing at a
-                  // My_Documents record, from before uploads moved off the Documents
-                  // module — the mobile app writes recordId instead of documentId
-                  // for this same reference), a share link (doc.link, or an older
-                  // record where attachmentId holds an http URL directly — but NOT
-                  // when a legacyFileId is also present, since the mobile app also
-                  // stashes an auth-required Zoho API URL in link alongside recordId),
-                  // or a legacy CRM Applications-module attachment (attachmentId that
-                  // isn't a URL and there's no documentId/recordId — never actually
-                  // populated by any current write path, kept only for old data).
-                  const legacyFileId = requestedDocumentFileId(doc);
-                  const uploadedFile = doc.fileAttachmentId || (legacyFileId && doc.attachmentId) ? doc : null;
-                  const linkUrl = !uploadedFile && (doc.link || (doc.attachmentId && /^https?:\/\//i.test(doc.attachmentId) ? doc.attachmentId : '')) || '';
-                  const crmAttachmentId = !uploadedFile && !linkUrl && doc.attachmentId && !/^https?:\/\//i.test(doc.attachmentId) ? doc.attachmentId : '';
-                  const hasFile = doc.status === 'submitted' || doc.status === 'uploaded';
-                  const ViewButton = () => {
-                    if (uploadedFile) {
-                      return (
-                        <button onClick={() => handleViewRequestedFile(uploadedFile)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded-md transition-colors">
-                          <Download size={9} /> {t.applicationDetail.view}
-                        </button>
-                      );
-                    }
-                    if (linkUrl) {
-                      return (
-                        <a href={linkUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded-md transition-colors">
-                          <ExternalLink size={9} /> {t.applicationDetail.view}
-                        </a>
-                      );
-                    }
-                    if (crmAttachmentId) {
-                      return (
-                        <button onClick={() => handleDownloadAttachment(id!, crmAttachmentId, doc.fileName || 'document')} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-1.5 py-0.5 rounded-md transition-colors">
-                          <Download size={9} /> {t.applicationDetail.view}
-                        </button>
-                      );
-                    }
-                    return null;
-                  };
-                  return (
-                    <div key={i} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <FileUp size={12} className={doc.status === 'submitted' ? 'text-green-500' : doc.status === 'uploaded' ? 'text-blue-500' : 'text-gray-400'} />
-                        <div className="min-w-0">
-                          <span className="text-[11px] font-medium text-gray-800">{doc.type}</span>
-                          {doc.fileName && hasFile && doc.fileName !== doc.type && (
-                            <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{doc.fileName}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {doc.status === 'submitted' ? (
-                          <>
-                            <ViewButton />
-                            <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full">
-                              <Check size={9} /> {t.applicationDetail.submittedStatus}
-                            </span>
-                          </>
-                        ) : doc.status === 'uploaded' ? (
-                          <>
-                            <ViewButton />
-                            <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-full">
-                              <Check size={9} /> {t.applicationDetail.uploadedStatus}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded-full">
-                            <Clock size={9} /> {t.applicationDetail.pendingStatus}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Section>
-          )}
-
-          {/* Company Details */}
-          <Section title={t.applicationDetail.companyInfo}>
-            <div>
-              <InfoRow label={t.applicationDetail.website} value={app.companyWebsite ? app.companyWebsite.replace(/^https?:\/\//, '') : undefined} href={app.companyWebsite ? (app.companyWebsite.startsWith('http') ? app.companyWebsite : `https://${app.companyWebsite}`) : undefined} />
-              <InfoRow label={t.applicationDetail.industry} value={app.companyIndustry} />
-              <InfoRow label={t.applicationDetail.stage} value={app.companyStage} />
-              <InfoRow label={t.applicationDetail.location} value={app.companyLocation} />
-              <InfoRow label={t.applicationDetail.founded} value={app.foundedYear} />
-            </div>
-          </Section>
-
-          {/* Founder Details */}
-          <Section title={t.applicationDetail.founderDetails}>
-            <div>
-              <InfoRow label={t.applicationDetail.name} value={app.founderName} />
-              <InfoRow label={t.applicationDetail.email} value={app.founderEmail} href={app.founderEmail ? `mailto:${app.founderEmail}` : undefined} />
-              <InfoRow label={t.applicationDetail.phone} value={app.founderPhone} href={app.founderPhone ? `tel:${app.founderPhone}` : undefined} />
-              <InfoRow label={t.applicationDetail.role} value={app.founderRole} />
-              <InfoRow label={t.applicationDetail.linkedIn} value={app.founderLinkedin ? t.applicationDetail.viewProfile : undefined} href={app.founderLinkedin || undefined} />
-              {app.coFounders && <InfoRow label={t.applicationDetail.coFounders} value={app.coFounders} />}
-            </div>
-          </Section>
-
-          {/* Investor Notes */}
-          <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-1.5">
-              <StickyNote size={12} /> {t.applicationDetail.investorNotes}
-            </p>
-            <div className="bg-white border border-gray-100 rounded-2xl p-4">
+            {/* Investor notes */}
+            <section className={cn(CARD, 'p-5 sm:p-6')}>
+              <CardHead icon={StickyNote} title={t.applicationDetail.investorNotes}
+                right={!locked && (
+                  <button onClick={handleSaveNotes} disabled={savingNotes}
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black transition-colors disabled:opacity-50">
+                    <Check size={13} /> {savingNotes ? t.applicationDetail.savingNotes : t.applicationDetail.saveNotes}
+                  </button>
+                )} />
               <textarea
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
@@ -1715,192 +1752,154 @@ export default function ApplicationDetail() {
                 disabled={locked}
                 readOnly={locked}
                 className={cn(
-                  "w-full text-xs text-gray-700 leading-relaxed border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 resize-y",
-                  locked && 'bg-gray-50 text-gray-400 cursor-not-allowed',
+                  'mt-4 w-full text-[13px] text-gray-700 leading-relaxed rounded-2xl bg-gray-50/70 ring-1 ring-gray-100 border-0 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-violet-300 focus:bg-white resize-y',
+                  locked && 'text-gray-400 cursor-not-allowed',
                 )}
                 rows={5}
               />
-              <div className="flex justify-end mt-2">
-                <button
-                  onClick={handleSaveNotes}
-                  disabled={savingNotes || locked}
-                  className="text-xs font-semibold text-white bg-black hover:bg-gray-800 px-3.5 py-1.5 rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {savingNotes ? t.applicationDetail.savingNotes : t.applicationDetail.saveNotes}
-                </button>
-              </div>
-            </div>
+            </section>
           </div>
 
-          {/* Pitch Deck */}
-          {app.pitchDeckUrl && (
-            <Section title={t.applicationDetail.pitchDeck}>
-              {app.pitchDeckUrl.startsWith('data:') ? (
-                <iframe src={app.pitchDeckUrl} className="w-full rounded-xl" style={{ height: '500px' }} title={t.applicationDetail.pitchDeck} />
-              ) : (
-                <a href={app.pitchDeckUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-medium text-indigo-600 hover:text-indigo-700">
-                  <FileText size={14} /> {app.pitchDeckName || t.applicationDetail.viewPitchDeck} <ExternalLink size={10} />
-                </a>
-              )}
-            </Section>
-          )}
+          {/* RIGHT — the review and what you can do about it. First on mobile,
+              where a single column would otherwise bury the reason a reviewer
+              opened the page. */}
+          <div className="lg:col-span-4 space-y-4 order-first lg:order-none min-w-0">
+            <ReviewPipeline
+              app={app}
+              onLevelDecision={handleLevelDecision}
+              onApprove={handleOpenApprove}
+              onReject={handleFinalReject}
+              actionLoading={!!actionLoading}
+              error={actionError}
+              actableLevel={reviewerLevel}
+              canDecideFinal={!isReviewer}
+              reviewerName={currentUser.name}
+              dense
+            />
 
-          {/* Demo Video */}
-          {app.demoVideoUrl && (
-            <Section title={t.applicationDetail.demoVideo}>
-              <VideoEmbed url={app.demoVideoUrl} />
-            </Section>
-          )}
+            {isInvestor && !isReviewer && <ApplicationDealCard app={app} />}
 
-          {/* Supporting Documents */}
-          {supportingDocs.length > 0 && (
-            <Section title={t.applicationDetail.supportingDocuments}>
-              <div className="space-y-2">
-                {supportingDocs.map((doc, i) => (
-                  <a key={i} href={doc.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs font-medium text-gray-700 hover:text-indigo-600 transition-colors py-1">
-                    <FileText size={12} className="text-gray-400 flex-shrink-0" />
-                    {doc.name}
-                    <ExternalLink size={10} className="text-gray-300 ml-auto flex-shrink-0" />
-                  </a>
-                ))}
-              </div>
-            </Section>
-          )}
-        </div>
-
-        {/* RIGHT — the review pipeline and the actions that go with it.
-            Sticky on desktop so the stage a reviewer is acting on stays in
-            view while they read down the application; ordered first on
-            mobile, where a single column would otherwise bury the one thing
-            the reviewer came here to do. */}
-        <div className="space-y-6 order-first lg:order-none lg:sticky lg:top-6 lg:self-start">
-
-          {/* ── Shortlisting pipeline: the primary element of this page ── */}
-          <ReviewPipeline
-            app={app}
-            onLevelDecision={handleLevelDecision}
-            onApprove={handleOpenApprove}
-            onReject={handleFinalReject}
-            actionLoading={!!actionLoading}
-            error={actionError}
-            actableLevel={reviewerLevel}
-            canDecideFinal={!isReviewer}
-            reviewerName={currentUser.name}
-            dense
-          />
-
-          {isInvestor && !isReviewer && <ApplicationDealCard app={app} />}
-
-          {/* ── Locked record notice — replaces every action affordance ── */}
-          {locked && (
-            <div className={cn(
-              'border rounded-2xl p-4 flex items-start gap-3',
-              lockReason === 'approved' ? 'bg-green-50/60 border-green-200' : 'bg-gray-50 border-gray-200',
-            )}>
-              <div className={cn(
-                'w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0',
-                lockReason === 'approved' ? 'bg-green-100' : 'bg-gray-200',
-              )}>
-                <Lock size={15} className={lockReason === 'approved' ? 'text-green-700' : 'text-gray-500'} />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className={cn('text-sm font-bold',
-                    lockReason === 'approved' ? 'text-green-900' : 'text-gray-800')}>
-                    {lockReason === 'approved' ? t.recordLock.approvedTitle
-                      : lockReason === 'rejected' ? t.recordLock.rejectedTitle
-                      : t.recordLock.notShortlistedTitle}
+            {/* Locked record notice — replaces every action affordance */}
+            {locked && (
+              <section className={cn('rounded-3xl p-5 ring-1 flex items-start gap-3',
+                lockReason === 'approved' ? 'bg-gradient-to-br from-emerald-50 to-white ring-emerald-100' : 'bg-gradient-to-br from-gray-50 to-white ring-gray-200')}>
+                <Chip icon={Lock} tone={lockReason === 'approved' ? 'bg-white text-emerald-600 ring-1 ring-emerald-100' : 'bg-white text-gray-500 ring-1 ring-gray-200'} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className={cn('text-sm font-bold', lockReason === 'approved' ? 'text-emerald-900' : 'text-gray-800')}>
+                      {lockReason === 'approved' ? t.recordLock.approvedTitle
+                        : lockReason === 'rejected' ? t.recordLock.rejectedTitle
+                        : t.recordLock.notShortlistedTitle}
+                    </p>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-white ring-1 ring-gray-200 text-gray-500">
+                      {t.recordLock.readOnly}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                    {lockReason === 'approved' ? t.recordLock.approvedDesc
+                      : lockReason === 'rejected' ? t.recordLock.rejectedDesc
+                      : t.recordLock.notShortlistedDesc}
                   </p>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-white ring-1 ring-gray-200 text-gray-500">
-                    {t.recordLock.readOnly}
-                  </span>
+                  <p className="text-[11px] text-gray-400 mt-1.5">{t.recordLock.noActions}</p>
                 </div>
-                <p className="text-xs text-gray-600 mt-1 leading-relaxed">
-                  {lockReason === 'approved' ? t.recordLock.approvedDesc
-                    : lockReason === 'rejected' ? t.recordLock.rejectedDesc
-                    : t.recordLock.notShortlistedDesc}
-                </p>
-                <p className="text-[11px] text-gray-400 mt-1.5">{t.recordLock.noActions}</p>
-              </div>
-            </div>
-          )}
+              </section>
+            )}
 
-          {/* ── Supporting actions (available throughout the review) ── */}
-          {!locked && (
-          <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">
-              {t.reviewPipeline.supportingActions}
-            </p>
-            <p className="text-[11px] text-gray-400 mb-3">{t.reviewPipeline.supportingActionsDesc}</p>
-            <div className="bg-white border border-gray-100 rounded-2xl p-4">
-              <div className="flex flex-wrap gap-2">
-                {actions.map(a => {
-                  const Icon = a.icon;
-                  const isActive = app.status === a.status;
-                  const isLoading = actionLoading === a.status;
-
-                  const onClick = a.status === 'documents_requested'
-                    ? () => setShowDocsModal(true)
-                    : a.status === 'meeting_scheduled'
-                    ? () => setShowMeetingModal(true)
-                    : a.notifyOnly
-                    ? () => handleRequestInfo()
-                    : () => setConfirmAction(a.status);
-
-                  return (
-                    <button
-                      key={a.status}
-                      onClick={onClick}
-                      disabled={!!actionLoading}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all',
-                        isActive
-                          ? `${a.color} ${a.activeBg} ${a.borderColor}`
-                          : `text-gray-600 border-gray-200 ${a.hoverBg} hover:border-gray-300`,
-                        isLoading && 'opacity-50 cursor-wait',
-                        !!actionLoading && 'disabled:opacity-50',
-                      )}
-                    >
-                      <Icon size={13} /> {isLoading ? t.applicationDetail.updating : a.label}
+            {/* Supporting actions (available throughout the review) */}
+            {!locked && (
+              <section className={cn(CARD, 'p-5')}>
+                <CardHead icon={Sparkles} tone="bg-orange-50 text-orange-600" title={t.reviewPipeline.supportingActions} sub={t.reviewPipeline.supportingActionsDesc} />
+                <ul className="mt-4 space-y-2">
+                  {actions.map(a => {
+                    const isLoading = actionLoading === a.status;
+                    const onClick = a.status === 'documents_requested'
+                      ? () => setShowDocsModal(true)
+                      : a.status === 'meeting_scheduled'
+                      ? () => setShowMeetingModal(true)
+                      : a.notifyOnly
+                      ? () => handleRequestInfo()
+                      : () => setConfirmAction(a.status);
+                    return (
+                      <li key={a.status}>
+                        <button onClick={onClick} disabled={!!actionLoading}
+                          className={cn('w-full flex items-center gap-3 rounded-2xl ring-1 ring-gray-100 bg-white px-3 py-2.5 text-left hover:ring-violet-200 hover:bg-violet-50/40 transition-all group disabled:opacity-50',
+                            isLoading && 'cursor-wait', app.status === a.status && 'ring-violet-200 bg-violet-50/50')}>
+                          <Chip icon={a.icon} tone={a.tone} />
+                          <span className="min-w-0 mr-auto">
+                            <span className="block text-xs font-semibold text-gray-900">{isLoading ? t.applicationDetail.updating : a.label}</span>
+                            <span className="block text-[11px] text-gray-500 truncate">{a.desc}</span>
+                          </span>
+                          <ChevronRight size={15} className="text-gray-300 group-hover:text-gray-700 flex-shrink-0" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                  <li>
+                    <button onClick={() => setShowMessage(!showMessage)} aria-expanded={showMessage}
+                      className={cn('w-full flex items-center gap-3 rounded-2xl ring-1 px-3 py-2.5 text-left transition-all group',
+                        showMessage ? 'ring-violet-200 bg-violet-50/50' : 'ring-gray-100 bg-white hover:ring-violet-200 hover:bg-violet-50/40')}>
+                      <Chip icon={Send} />
+                      <span className="min-w-0 mr-auto">
+                        <span className="block text-xs font-semibold text-gray-900">{t.applicationDetail.sendMessage}</span>
+                        <span className="block text-[11px] text-gray-500 truncate">{t.applicationDetail.actionMessageDesc}</span>
+                      </span>
+                      <ChevronRight size={15} className={cn('text-gray-300 group-hover:text-gray-700 flex-shrink-0 transition-transform', showMessage && 'rotate-90')} />
                     </button>
-                  );
-                })}
-                <button
-                  onClick={() => setShowMessage(!showMessage)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all',
-                    showMessage
-                      ? 'text-blue-600 border-blue-300 bg-blue-50'
-                      : 'text-gray-600 border-gray-200 hover:bg-blue-50 hover:border-gray-300'
-                  )}
-                >
-                  <Send size={12} /> {t.applicationDetail.sendMessage}
-                </button>
-              </div>
-              {showMessage && (
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mt-3">
-                  <textarea
-                    value={messageText}
-                    onChange={e => setMessageText(e.target.value)}
-                    placeholder={t.applicationDetail.messagePlaceholder}
-                    className="w-full text-xs text-gray-700 border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none"
-                    rows={3}
-                  />
-                  <div className="flex justify-end mt-2">
-                    <button
-                      onClick={handleSendMessage}
-                      disabled={sendingMessage || !messageText.trim()}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
-                    >
-                      <Send size={11} /> {sendingMessage ? t.applicationDetail.sending : t.applicationDetail.sendMessage}
-                    </button>
+                  </li>
+                </ul>
+                {showMessage && (
+                  <div className="mt-3 rounded-2xl bg-gray-50/70 ring-1 ring-gray-100 p-3">
+                    <textarea
+                      value={messageText}
+                      onChange={e => setMessageText(e.target.value)}
+                      placeholder={t.applicationDetail.messagePlaceholder}
+                      className="w-full text-xs text-gray-700 rounded-xl bg-white ring-1 ring-gray-200 border-0 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-violet-300 resize-none"
+                      rows={3}
+                    />
+                    <div className="flex justify-end mt-2">
+                      <button onClick={handleSendMessage} disabled={sendingMessage || !messageText.trim()}
+                        className="inline-flex items-center gap-1.5 h-8 px-4 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black transition-colors disabled:opacity-50">
+                        <Send size={11} /> {sendingMessage ? t.applicationDetail.sending : t.applicationDetail.sendMessage}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Founder & company */}
+            <section className={cn(CARD, 'overflow-hidden')}>
+              <div className="px-5 pt-5 pb-4 bg-gradient-to-r from-orange-50/80 to-transparent">
+                <div className="flex items-center gap-3">
+                  <span className="w-12 h-12 rounded-full bg-gradient-to-br from-violet-200 to-orange-200 text-violet-800 font-bold text-sm flex items-center justify-center ring-2 ring-white shadow flex-shrink-0">{founderInitials}</span>
+                  <div className="min-w-0 mr-auto">
+                    <p className="text-sm font-bold text-gray-900 truncate">{app.founderName || '—'}</p>
+                    <p className="text-[11px] text-gray-500 truncate">{app.founderRole || t.applicationDetail.founderDetails}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {app.founderEmail && <a href={`mailto:${app.founderEmail}`} title={app.founderEmail} aria-label={t.applicationDetail.email} className="w-8 h-8 rounded-full bg-white ring-1 ring-gray-200 flex items-center justify-center text-gray-500 hover:text-violet-700 hover:ring-violet-200"><Mail size={14} /></a>}
+                    {app.founderPhone && <a href={`tel:${app.founderPhone}`} title={app.founderPhone} aria-label={t.applicationDetail.phone} className="w-8 h-8 rounded-full bg-white ring-1 ring-gray-200 flex items-center justify-center text-gray-500 hover:text-violet-700 hover:ring-violet-200"><Phone size={14} /></a>}
+                    {app.founderLinkedin && <a href={app.founderLinkedin} target="_blank" rel="noopener noreferrer" title={t.applicationDetail.linkedIn} aria-label={t.applicationDetail.linkedIn} className="w-8 h-8 rounded-full bg-white ring-1 ring-gray-200 flex items-center justify-center text-[11px] font-bold text-gray-500 hover:text-violet-700 hover:ring-violet-200">in</a>}
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+              <div className="px-5 pb-4 divide-y divide-gray-100">
+                <InfoRow icon={Mail} label={t.applicationDetail.email} value={app.founderEmail} href={app.founderEmail ? `mailto:${app.founderEmail}` : undefined} />
+                <InfoRow icon={Phone} label={t.applicationDetail.phone} value={app.founderPhone} href={app.founderPhone ? `tel:${app.founderPhone}` : undefined} />
+                <InfoRow icon={Users} label={t.applicationDetail.coFounders} value={app.coFounders} />
+              </div>
+              <div className="px-5 pt-3 pb-4 border-t border-gray-100 bg-gray-50/40">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t.applicationDetail.companyInfo}</p>
+                <div className="divide-y divide-gray-100">
+                  <InfoRow icon={Globe} label={t.applicationDetail.website} value={app.companyWebsite ? app.companyWebsite.replace(/^https?:\/\//, '') : undefined} href={website || undefined} />
+                  <InfoRow icon={Building2} label={t.applicationDetail.industry} value={app.companyIndustry} />
+                  <InfoRow icon={Layers} label={t.applicationDetail.stage} value={app.companyStage} />
+                  <InfoRow icon={MapPin} label={t.applicationDetail.location} value={app.companyLocation} />
+                  <InfoRow icon={Calendar} label={t.applicationDetail.founded} value={app.foundedYear} />
+                </div>
+              </div>
+            </section>
           </div>
-
-          )}
         </div>
       </div>
     </div>

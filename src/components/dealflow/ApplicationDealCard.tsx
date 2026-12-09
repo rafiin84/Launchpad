@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, GitPullRequestArrow, Loader2, Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Button } from '../ui/Button';
 import {
   DuplicateDealError, createDeal, emptyDealInput, fetchDealAccess, fetchDealOptions, fetchDealsForApplication,
   isDealPermissionError, type PipelineDeal,
@@ -62,9 +61,9 @@ export default function ApplicationDealCard({ app }: { app: InvestmentApplicatio
   if (!deal && (!SCREENED.has(app.status) || !canCreate)) return null;
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-4">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><GitPullRequestArrow size={14} /></span>
+    <div className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] p-5">
+      <div className="flex items-center gap-3 mb-3">
+        <span className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center"><GitPullRequestArrow size={15} /></span>
         <h3 className="text-sm font-semibold text-gray-900">{t.appCardTitle}</h3>
       </div>
       {deal ? (
@@ -73,7 +72,7 @@ export default function ApplicationDealCard({ app }: { app: InvestmentApplicatio
             {t.appCardInPipeline}
             <StageBadge stage={deal.stage} stages={stages} />
           </div>
-          <Link to={`/deal-flow/${deal.id}`} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline whitespace-nowrap">
+          <Link to={`/deal-flow/${deal.id}`} className="inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black whitespace-nowrap">
             {t.appCardView} <ArrowRight size={12} />
           </Link>
         </div>
@@ -81,10 +80,11 @@ export default function ApplicationDealCard({ app }: { app: InvestmentApplicatio
         <>
           <p className="text-xs text-gray-500 mb-3">{t.appCardNotYet}</p>
           {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
-          <Button variant="primary" size="sm" onClick={() => void add()} disabled={adding}>
-            {adding ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <Plus size={13} className="mr-1.5" />}
+          <button type="button" onClick={() => void add()} disabled={adding}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black transition-colors disabled:opacity-50">
+            {adding ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
             {adding ? t.appCardAdding : t.appCardAdd}
-          </Button>
+          </button>
         </>
       )}
     </div>

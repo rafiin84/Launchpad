@@ -1353,6 +1353,20 @@ const ja: TranslationKeys = {
     failedToRequestDocuments: 'ドキュメントの要求に失敗しました',
     failedToApprove: '申請の承認に失敗しました',
     failedToScheduleMeeting: 'ミーティングの予定設定に失敗しました',
+    // Redesigned page
+    heroSub: 'この申請での希望額 · {status}',
+    aiScore: 'AIスコア',
+    founderReported: '創業者の報告値',
+    notProvided: '未入力',
+    storySub: '創業者自身の言葉による事業内容',
+    traction: 'トラクション',
+    materials: 'ピッチと資料',
+    docsReceived: '{total}件中{n}件受領',
+    awaitingFounder: '創業者の対応待ち',
+    actionInfoDesc: '創業者に詳細を依頼する',
+    actionDocsDesc: '必要な書類を依頼する',
+    actionMeetingDesc: '創業者との面談を設定する',
+    actionMessageDesc: '創業者に直接メッセージを送る',
   },
 
   // ─── Language names (displayed in selector) ──────────────────────────────
