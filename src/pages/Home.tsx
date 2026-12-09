@@ -19,6 +19,8 @@ import ReviewerDashboard from './ReviewerDashboard';
 import DealFlowBoard from '../components/dashboard/DealFlowBoard';
 import InvestorOverview from '../components/dashboard/InvestorOverview';
 import { fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
+import { fetchAllFinanceReports } from '../services/crmFinanceReports';
+import type { FinanceReport } from '../lib/financeReports';
 
 export default function Home() {
   const { currentUser, isFounder, isReviewer } = useAuth();
@@ -47,6 +49,7 @@ export default function Home() {
   const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
   const [loadingInvestments, setLoadingInvestments] = useState(true);
   const [investmentsFailed, setInvestmentsFailed] = useState(false);
+  const [financeReports, setFinanceReports] = useState<FinanceReport[]>([]);
 
   const [orgName, setOrgName] = useState<string | null>(null);
   // Investor dashboard view: the deal-flow board (default) or the portfolio overview. Remembered per browser.
@@ -68,6 +71,8 @@ export default function Home() {
       .then(list => { setInvestments(list); setInvestmentsFailed(false); })
       .catch(() => setInvestmentsFailed(true))
       .finally(() => setLoadingInvestments(false));
+    // Founders' finance updates — each company's growth. A failure just leaves the trends empty.
+    fetchAllFinanceReports().then(setFinanceReports).catch(() => {});
     fetchCRMPortfolio()
       .then(list => {
         setPortfolio(list);
@@ -181,7 +186,7 @@ export default function Home() {
         <DealFlowBoard logoFor={logoFor} websiteFor={websiteFor} />
       ) : (
         <InvestorOverview
-          portfolio={portfolio} applications={applications} investments={investments} insights={aiInsights}
+          portfolio={portfolio} applications={applications} investments={investments} insights={aiInsights} financeReports={financeReports}
           foundersCount={foundersCount} applicantsCount={applicantsCount}
           loadingPortfolio={loadingPortfolio} loadingApps={loadingApps} loadingFounders={loadingFounders}
           loadingApplicants={loadingApplicants} loadingInvestments={loadingInvestments} investmentsFailed={investmentsFailed}

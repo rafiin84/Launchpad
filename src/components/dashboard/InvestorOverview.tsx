@@ -7,6 +7,8 @@ import {
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { cn } from '../../lib/cn';
 import { companyPerformance, perfTotals } from '../../lib/companyPerformance';
+import { reportsByCompany } from '../../lib/companyGrowth';
+import type { FinanceReport } from '../../lib/financeReports';
 import { formatAmount } from '../../lib/investmentCalc';
 import type { AIInsight } from '../../services/aiEngine';
 import type { CRMApplication } from '../../services/crmApplications';
@@ -67,11 +69,13 @@ function CardHead({ title, sub, right }: { title: string; sub?: string; right?: 
  * token by Home); nothing is estimated — a figure without data shows "—".
  */
 export default function InvestorOverview({
-  portfolio, applications, investments, insights, foundersCount, applicantsCount,
+  portfolio, applications, investments, insights, foundersCount, applicantsCount, financeReports,
   loadingPortfolio, loadingApps, loadingFounders, loadingApplicants, loadingInvestments, investmentsFailed, connected,
   logoFor, websiteFor,
 }: {
   portfolio: CRMPortfolioRecord[]; applications: CRMApplication[]; investments: InvestmentRecord[]; insights: AIInsight[];
+  /** Founders' finance updates (all companies the investor can read) — for each company's growth. */
+  financeReports: FinanceReport[];
   foundersCount: number; applicantsCount: number;
   loadingPortfolio: boolean; loadingApps: boolean; loadingFounders: boolean; loadingApplicants: boolean; loadingInvestments: boolean;
   investmentsFailed: boolean; connected: boolean;
@@ -116,6 +120,8 @@ export default function InvestorOverview({
       moicCurrency: main?.currency ?? '',
     };
   }, [investments, portfolio]);
+
+  const finance = useMemo(() => reportsByCompany(financeReports, portfolio), [financeReports, portfolio]);
 
   const funnel = useMemo(() => {
     const rows = FUNNEL.map(s => ({ ...s, count: applications.filter(a => a.pipelineStage === s.id).length }));
@@ -238,7 +244,7 @@ export default function InvestorOverview({
       {/* ── Company-wise performance ─────────────────────────────────── */}
       {connected && (
         <CompanyPerformanceCard investments={investments} companies={portfolio} loading={loadingPortfolio || loadingInvestments}
-          failed={investmentsFailed} logoFor={logoFor} websiteFor={websiteFor} />
+          failed={investmentsFailed} logoFor={logoFor} websiteFor={websiteFor} finance={finance} />
       )}
 
       {/* ── Analytics ─────────────────────────────────────────────────── */}

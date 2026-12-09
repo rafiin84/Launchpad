@@ -54,6 +54,7 @@ function fromRecord(r: ZohoRecord): FinanceReport {
     id: r.id,
     name: str(r['Name']),
     founderCompanyId: lookupId(r['Founder_Company']),
+    founderCompanyName: r['Founder_Company'] && typeof r['Founder_Company'] === 'object' ? str((r['Founder_Company'] as Record<string, unknown>).name) : '',
     frequency: str(r['Frequency']),
     year: num(r['Period_Year']) ?? 0,
     number: num(r['Period_Number']) ?? 0,
@@ -92,6 +93,18 @@ export async function fetchReportsForInvestor(founderCompanyId: string): Promise
     per_page: '200', sort_by: 'Modified_Time', sort_order: 'desc', fields: FIELDS,
   });
   return records.map(fromRecord).filter(r => r.founderCompanyId === founderCompanyId && r.status !== STATUS.draft && isFrequency(r.frequency));
+}
+
+/**
+ * Every finance update the investor's token can read, across all companies
+ * (no drafts) — for the dashboard's per-company growth. Same plain list +
+ * client-side filter as above; it never widens what CRM returns.
+ */
+export async function fetchAllFinanceReports(): Promise<FinanceReport[]> {
+  const records = await zohoList(FINANCE_MODULE, {
+    per_page: '200', sort_by: 'Modified_Time', sort_order: 'desc', fields: FIELDS,
+  });
+  return records.map(fromRecord).filter(r => r.status !== STATUS.draft && isFrequency(r.frequency));
 }
 
 /** A founder's own reports, drafts included — Zoho returns only the portal user's own records. */

@@ -104,6 +104,8 @@ export interface FinanceReport extends Metrics {
   modifiedTime: string;
   /** The metrics the company had agreed to report when this version was saved; null = standard set (or saved before agreements existed). */
   agreedMetrics: MetricKey[] | null;
+  /** Display name of the linked Founder_Companies record, as the lookup returns it ('' when unknown). */
+  founderCompanyName?: string;
 }
 
 // ─── Calendar periods ────────────────────────────────────────────────────────

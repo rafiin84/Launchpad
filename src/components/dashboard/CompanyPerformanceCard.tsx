@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Info, Minus, Plus } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, BarChart3, ChevronDown, Info, Minus, Plus, TrendingDown, TrendingUp } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { cn } from '../../lib/cn';
 import { formatAmount } from '../../lib/investmentCalc';
 import { companyPerformance, perfState, perfTotals, type CompanyPerformance, type PerfCompany, type PerfInvestment, type PerfState } from '../../lib/companyPerformance';
 import { CompanyLogo } from '../ui/CompanyLogo';
+import { growthSeries, type GrowthPoint } from '../../lib/companyGrowth';
+import type { FinanceReport } from '../../lib/financeReports';
+import CompanyGrowthPanel, { ChangeBadge } from './CompanyGrowthPanel';
 import { useLanguage } from '../../context/LanguageContext';
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
@@ -27,8 +30,10 @@ type Filter = 'all' | PerfState;
  * lib/companyPerformance.ts — a company without a holding value is shown as
  * "not valued yet", never as a gain or a loss.
  */
-export default function CompanyPerformanceCard({ investments, companies, loading, failed, logoFor, websiteFor }: {
+export default function CompanyPerformanceCard({ investments, companies, loading, failed, logoFor, websiteFor, finance }: {
   investments: PerfInvestment[]; companies: PerfCompany[]; loading: boolean; failed: boolean;
+  /** Founders' finance updates per Companies record id (lib/companyGrowth.ts reportsByCompany). */
+  finance?: Map<string, FinanceReport[]>;
   logoFor: (name: string) => string | undefined; websiteFor: (id: string) => string | undefined;
 }) {
   const { t, language } = useLanguage();
@@ -36,6 +41,15 @@ export default function CompanyPerformanceCard({ investments, companies, loading
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
   const [filter, setFilter] = useState<Filter>('all');
   const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState<CompanyPerformance | null>(null);
+  const NO_REPORTS: FinanceReport[] = [];
+  const reportsFor = (id: string) => (id && finance?.get(id)) || NO_REPORTS;
+  // Revenue trend per company (last 8 periods) for the row sparkline.
+  const trends = useMemo(() => {
+    const m = new Map<string, GrowthPoint[]>();
+    for (const [id, list] of finance ?? []) m.set(id, growthSeries(list, 'revenue').points.slice(-8));
+    return m;
+  }, [finance]);
 
   const rows = useMemo(() => companyPerformance(investments, companies), [investments, companies]);
   const totals = useMemo(() => perfTotals(rows), [rows]);
@@ -90,7 +104,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
 
       {failed && <p role="alert" className="mx-5 sm:mx-6 mb-3 text-xs text-orange-800 bg-orange-50 ring-1 ring-orange-100 rounded-xl px-3.5 py-2.5">{cp.investmentsFailed}</p>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem] border-t border-gray-100">
+      <div className="grid grid-cols-1 2xl:grid-cols-[minmax(0,1fr)_20rem] border-t border-gray-100">
         {/* Ranked list */}
         <div className="min-w-0">
           <div className="px-5 sm:px-6 py-3">
@@ -113,7 +127,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
             <p className="text-sm text-gray-500 text-center py-14 border-t border-gray-100">{rows.length ? cp.noneInFilter : cp.empty}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[46rem] text-sm">
+              <table className="w-full min-w-[58rem] text-sm">
                 <thead>
                   <tr className="bg-gray-50/80 border-y border-gray-100">
                     <th className={cn(th, 'pl-5 sm:pl-6')}>{cp.colCompany}</th>
@@ -121,7 +135,8 @@ export default function CompanyPerformanceCard({ investments, companies, loading
                     <th className={cn(th, 'text-right')}>{cp.currentValue}</th>
                     <th className={cn(th, 'text-right')}>{cp.profitLoss}</th>
                     <th className={th}>{cp.colReturn}</th>
-                    <th className={cn(th, 'pr-5 sm:pr-6')}>{cp.colValuedOn}</th>
+                    <th className={th}>{cp.colValuedOn}</th>
+                    <th className={cn(th, 'pr-5 sm:pr-6')}>{cp.colGrowth}</th>
                   </tr>
                 </thead>
                 <tbody>{visible.map(renderRow)}</tbody>
@@ -139,7 +154,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
         </div>
 
         {/* Side panel: allocation + valuation coverage */}
-        <aside className="border-t xl:border-t-0 xl:border-l border-gray-100 bg-gradient-to-b from-violet-50/70 to-white p-5 sm:p-6 space-y-6">
+        <aside className="border-t 2xl:border-t-0 2xl:border-l border-gray-100 bg-gradient-to-b from-violet-50/70 to-white p-5 sm:p-6 grid gap-6 md:grid-cols-2 2xl:grid-cols-1 content-start">
           <div>
             <h3 className="text-sm font-bold text-gray-900">{cp.allocation}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.allocationSub}</p>
@@ -177,7 +192,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
             )}
           </div>
 
-          <div className="pt-5 border-t border-gray-100">
+          <div className="pt-5 border-t border-gray-100 md:pt-0 md:border-t-0 md:pl-6 md:border-l 2xl:pl-0 2xl:border-l-0 2xl:pt-5 2xl:border-t">
             <h3 className="text-sm font-bold text-gray-900">{cp.coverage}</h3>
             <p className="text-[11px] text-gray-500 mt-0.5">{cp.coverageText.replace('{n}', String(valuedCount)).replace('{total}', String(rows.length))}</p>
             <div className="mt-3 h-2 rounded-full bg-white ring-1 ring-gray-100 overflow-hidden">
@@ -214,8 +229,32 @@ export default function CompanyPerformanceCard({ investments, companies, loading
       <p className="px-5 sm:px-6 py-3.5 border-t border-gray-100 flex items-start gap-1.5 text-[11px] text-gray-400">
         <Info size={12} className="mt-0.5 flex-shrink-0" />{cp.method}
       </p>
+
+      {open && (
+        <CompanyGrowthPanel row={open} reports={reportsFor(open.companyId)} logoUrl={logoFor(open.companyName)} website={websiteFor(open.companyId)}
+          onClose={() => setOpen(null)} />
+      )}
     </section>
   );
+
+  /** Revenue trend from the founder's finance updates: sparkline + latest change, or "No updates yet". */
+  function trendCell(r: CompanyPerformance) {
+    const pts = trends.get(r.companyId) ?? [];
+    const last = pts[pts.length - 1];
+    if (!last) {
+      return (
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-gray-400 group-hover:text-violet-600">
+          <BarChart3 size={13} /> {cp.noUpdates}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-2.5">
+        <Sparkline values={pts.map(p => p.value)} up={last.up} />
+        <ChangeBadge change={last.change} up={last.up} pct={pct} compact />
+      </span>
+    );
+  }
 
   function renderRow(r: CompanyPerformance) {
     const state = perfState(r);
@@ -224,9 +263,10 @@ export default function CompanyPerformanceCard({ investments, companies, loading
     const ratio = r.multiple !== null ? Math.min(r.multiple, 3) / 3 : 0;
     const share = r.invested !== null && cur(r.currency) === allocation.currency ? r.invested / maxInvested : 0;
     return (
-      <tr key={r.key} className="group border-t border-gray-100 first:border-t-0 hover:bg-gray-50/70 transition-colors">
+      <tr key={r.key} onClick={() => setOpen(r)} title={cp.openGrowth}
+        className="group border-t border-gray-100 first:border-t-0 hover:bg-violet-50/40 transition-colors cursor-pointer">
         <td className="pl-5 sm:pl-6 px-3 py-3">
-          <Link to={r.companyId ? `/portfolio/${r.companyId}` : '/investments'} className="flex items-center gap-3 min-w-0">
+          <Link to={r.companyId ? `/portfolio/${r.companyId}` : '/investments'} onClick={e => e.stopPropagation()} className="flex items-center gap-3 min-w-0">
             <CompanyLogo name={r.companyName || '?'} website={websiteFor(r.companyId)} logoUrl={logoFor(r.companyName)} size={9} className="rounded-xl" />
             <div className="min-w-0">
               <p className="font-semibold text-gray-900 truncate group-hover:text-violet-600">{r.companyName || '—'}</p>
@@ -241,7 +281,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
           {share > 0 && <div className="mt-1.5 h-1 w-32 rounded-full bg-gray-100 overflow-hidden"><div className="h-full rounded-full bg-violet-400" style={{ width: `${share * 100}%` }} /></div>}
         </td>
         {r.gain === null ? (
-          <td colSpan={4} className="px-3 py-3 pr-5 sm:pr-6">
+          <td colSpan={4} className="px-3 py-3">
             <span title={cp.notValuedHint}
               className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 ring-1 ring-orange-100 px-2.5 py-1 text-[11px] font-medium text-orange-700">
               <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
@@ -255,7 +295,10 @@ export default function CompanyPerformanceCard({ investments, companies, loading
               {r.realized !== null && <p className="text-[11px] text-gray-400">{cp.plusReturned.replace('{amount}', money(r.realized, r.currency))}</p>}
             </td>
             <td className={cn('px-3 py-3 text-right font-bold tabular-nums', up ? 'text-emerald-600' : down ? 'text-rose-600' : 'text-gray-500')}>
-              {signed(r.gain, r.currency)}
+              <span className="inline-flex items-center gap-1.5">
+                {up ? <TrendingUp size={15} /> : down ? <TrendingDown size={15} /> : <Minus size={14} />}
+                {signed(r.gain, r.currency)}
+              </span>
             </td>
             <td className="px-3 py-3">
               <div className="flex items-center gap-2.5">
@@ -269,10 +312,27 @@ export default function CompanyPerformanceCard({ investments, companies, loading
                 </span>
               </div>
             </td>
-            <td className="px-3 py-3 pr-5 sm:pr-6 text-gray-600 whitespace-nowrap">{dateText(r.valueAsOf) || '—'}</td>
+            <td className="px-3 py-3 text-gray-600 whitespace-nowrap">{dateText(r.valueAsOf) || '—'}</td>
           </>
         )}
+        <td className="px-3 py-3 pr-5 sm:pr-6">{trendCell(r)}</td>
       </tr>
     );
   }
+}
+
+/** A tiny line of the last periods — green when the latest period grew, red when it fell. */
+function Sparkline({ values, up }: { values: number[]; up: boolean | null }) {
+  const w = 72, h = 24;
+  if (values.length < 2) return <span className="w-[72px] h-6 flex items-center"><span className="w-1.5 h-1.5 rounded-full bg-violet-300" /></span>;
+  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * (w - 4) + 2},${h - 3 - ((v - lo) / span) * (h - 6)}`);
+  const color = up === false ? '#f43f5e' : up ? '#10b981' : '#8b7cf6';
+  const [lx, ly] = pts[pts.length - 1].split(',');
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden className="flex-shrink-0">
+      <polyline points={pts.join(' ')} fill="none" stroke={color} strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={lx} cy={ly} r={2.5} fill={color} />
+    </svg>
+  );
 }
