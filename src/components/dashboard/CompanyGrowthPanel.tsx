@@ -73,9 +73,9 @@ export default function CompanyGrowthPanel({ row, reports, logoUrl, website, onC
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`${row.companyName} — ${cp.growthTitle}`}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={`${row.companyName} — ${cp.growthTitle}`}>
       <button type="button" aria-label={cp.close} onClick={onClose} className="absolute inset-0 bg-gray-900/30 backdrop-blur-[2px] cursor-default" />
-      <aside className="relative w-full max-w-2xl h-full overflow-y-auto bg-white shadow-2xl sm:rounded-l-3xl">
+      <aside className="relative w-full max-w-3xl h-full sm:h-auto sm:max-h-[90vh] overflow-y-auto bg-white shadow-2xl sm:rounded-3xl">
         {/* Header */}
         <header className="sticky top-0 z-10 bg-gradient-to-r from-violet-50/90 to-white/95 backdrop-blur px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center gap-3">
           <CompanyLogo name={row.companyName || '?'} website={website} logoUrl={logoUrl} size={10} className="rounded-xl" />
