@@ -1389,6 +1389,11 @@ export default function ApplicationDetail() {
   const ask = parseFloat(app.fundingAsk);
   const valuation = parseFloat(app.currentValuation);
   const statusLabel = (getStatusConfig(t)[app.status] ?? getStatusConfig(t).submitted).label;
+  /** The funding-ask card turns deep rose once the application is turned down; teal otherwise. */
+  const declined = app.status === 'rejected' || app.status === 'not_shortlisted';
+  const hero = declined
+    ? { bg: 'from-[#2a0f1a] via-[#3a1424] to-[#5c1a33] shadow-[0_20px_40px_-24px_rgba(76,5,25,0.7)]', glowA: 'bg-rose-400/30', glowB: 'bg-pink-300/20', chip: 'bg-rose-300/15 text-rose-200', pill: 'text-rose-100 bg-rose-300/15 ring-rose-200/20' }
+    : { bg: 'from-[#0b1d2a] via-[#0e2e3b] to-[#0f4d4b] shadow-[0_20px_40px_-24px_rgba(8,47,73,0.7)]', glowA: 'bg-teal-400/30', glowB: 'bg-sky-400/25', chip: 'bg-teal-300/15 text-teal-200', pill: 'text-teal-100 bg-teal-300/15 ring-teal-200/20' };
 
   /** The founder's headline figures, as tiles. Missing ones say so instead of showing 0. */
   const tiles: { label: string; value?: string; icon: React.ElementType; cost?: boolean }[] = [
@@ -1492,14 +1497,14 @@ export default function ApplicationDetail() {
       <div className="relative space-y-4">
         {/* ── Headline: the ask + the founder's figures ───────────────────── */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1d2a] via-[#0e2e3b] to-[#0f4d4b] text-white p-6 shadow-[0_20px_40px_-24px_rgba(8,47,73,0.7)]">
-            <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-teal-400/30 blur-3xl" aria-hidden />
-            <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-sky-400/25 blur-3xl" aria-hidden />
+          <section className={cn('xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br text-white p-6', hero.bg)}>
+            <div className={cn('pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full blur-3xl', hero.glowA)} aria-hidden />
+            <div className={cn('pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full blur-3xl', hero.glowB)} aria-hidden />
             <div className="relative">
               <div className="flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-teal-300/15 text-teal-200 flex items-center justify-center"><Wallet size={15} /></span>
+                <span className={cn('w-8 h-8 rounded-xl flex items-center justify-center', hero.chip)}><Wallet size={15} /></span>
                 <p className="text-sm font-medium text-gray-300">{t.applicationDetail.fundingAsk}</p>
-                {app.companyStage && <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-teal-100 bg-teal-300/15 ring-1 ring-teal-200/20 rounded-full px-2.5 py-0.5">{app.companyStage}</span>}
+                {app.companyStage && <span className={cn('ml-auto text-[10px] font-semibold uppercase tracking-wide ring-1 rounded-full px-2.5 py-0.5', hero.pill)}>{app.companyStage}</span>}
               </div>
               <p className="mt-4 text-4xl sm:text-[2.75rem] font-bold tracking-tight tabular-nums">{formatCurrency(ask)}</p>
               <p className="mt-1 text-sm text-gray-400">
