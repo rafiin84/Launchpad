@@ -56,8 +56,8 @@ body {
 ::view-transition-group(growth-card),
 ::view-transition-group(growth-logo),
 ::view-transition-group(growth-name) {
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-duration: 850ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 ::view-transition-group(growth-card) {
   border-radius: 24px;
@@ -74,10 +74,11 @@ body {
 }
 ::view-transition-old(growth-card) {
   object-position: left center;
-  animation-duration: 200ms;
+  animation-duration: 340ms;
 }
 ::view-transition-new(growth-card) {
   object-position: top center;
-  animation-duration: 380ms;
-  animation-delay: 90ms;
+  animation-duration: 620ms;
+  animation-delay: 140ms;
+  animation-timing-function: ease-in-out;
 }
