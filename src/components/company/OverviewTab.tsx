@@ -1,31 +1,18 @@
 import { useMemo } from 'react';
-import { Briefcase, Globe, MapPin, Building2, Calendar, Users, Tag, ExternalLink, Layers } from 'lucide-react';
+import { Globe, MapPin, Building2, Calendar, Users, Tag, ExternalLink, Layers, Sparkles, Wallet, Package, Target, Lightbulb, Shield, Info } from 'lucide-react';
 import FounderProfile from './FounderProfile';
 import FounderReportedProfile from './FounderReportedProfile';
-import { Kpi, Pill, Table } from '../reports/reportUi';
+import { CARD, CardHead, InfoRow, StoryBlock } from './companyUi';
+import { cn } from '../../lib/cn';
 import type { CRMPortfolioRecord } from '../../services/crmPortfolio';
 import type { CompanyData } from '../../services/companyProfile';
 import { amountsOf, type InvestmentRecord } from '../../services/crmInvestments';
-import { formatAmount, roundRank, sumByCurrency } from '../../lib/investmentCalc';
+import { formatAmount, roundRank } from '../../lib/investmentCalc';
 import { formatDate } from '../../lib/portfolioFormat';
 import { optionLabel, type PortfolioOptions } from '../../lib/usePortfolioOptions';
 import type { TranslationKeys } from '../../i18n';
 
 type T = TranslationKeys['companyDetail'];
-
-/** One profile section, as the founder wrote it on their Founder Companies record. */
-function ProfileBlock({ title, value, t }: { title: string; value: string; t: T }) {
-  return (
-    <div className="min-w-0">
-      {title && <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">{title}</h4>}
-      {value.trim()
-        ? <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">{value.trim()}</p>
-        : <p className="text-sm text-gray-400">{t.notProvided}</p>}
-    </div>
-  );
-}
-
-const card = 'bg-white border border-gray-100 rounded-3xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]';
 
 export default function OverviewTab({
   record, founderData, investments, options, founderPhotoUrl, locale, t,
@@ -42,126 +29,116 @@ export default function OverviewTab({
 }) {
   const tags = record.tags ? record.tags.split(',').map(x => x.trim()).filter(Boolean) : [];
   const rounds = useMemo(() => [...investments].sort((a, b) => roundRank(a.round) - roundRank(b.round) || a.investmentDate.localeCompare(b.investmentDate)), [investments]);
-  const money = (items: Array<{ currency: string; amount: number }>) =>
-    items.length === 0 ? '—' : items.map(i => formatAmount(i.amount, i.currency, locale)).join(' · ');
-  const funded = sumByCurrency(investments.map(i => ({ ...i, f: amountsOf(i).funded })), i => i.f);
-  const committed = sumByCurrency(investments, i => i.committedAmount);
-  const latestPost = [...investments].filter(i => i.postMoney !== null).sort((a, b) => b.valuationDate.localeCompare(a.valuationDate))[0];
-  // The company record holds one investment, with no currency of its own — shown as recorded.
-  const plain = (n: string) => (n && Number(n) ? new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(Number(n)) : '—');
-
-  const infoRow = (icon: React.ReactNode, label: string, value: React.ReactNode) => (
-    <div className="flex items-start gap-2.5">
-      <span className="text-gray-300 mt-0.5 flex-shrink-0">{icon}</span>
-      <div className="min-w-0"><p className="text-[11px] text-gray-400">{label}</p><div className="text-sm text-gray-700 break-words">{value}</div></div>
-    </div>
-  );
+  // The company record holds one investment, with no currency of its own — shown in $, as on the dashboard.
+  const plain = (n: string) => (n && Number(n) ? `$${new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(Number(n))}` : '—');
+  const th = 'px-4 py-3 font-medium whitespace-nowrap';
+  const td = 'px-4 py-3 whitespace-nowrap';
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-      <div className="xl:col-span-2 space-y-5">
-        <section className={card}>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">{t.ovAbout}</h3>
-          {record.shortDescription && <p className="text-sm font-medium text-gray-800 mb-2">{record.shortDescription}</p>}
-          {record.fullDescription
-            ? <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">{record.fullDescription}</p>
-            : !record.shortDescription && <p className="text-sm text-gray-400">{t.notProvided}</p>}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="lg:col-span-8 space-y-4 min-w-0">
+        <section className={cn(CARD, 'p-5 sm:p-6')}>
+          <CardHead icon={Building2} title={t.ovAbout} sub={record.shortDescription || undefined} />
+          <div className="mt-4">
+            {record.fullDescription
+              ? <p className="text-[13px] text-gray-700 leading-relaxed whitespace-pre-line">{record.fullDescription}</p>
+              : <p className="text-[13px] text-gray-400">{record.shortDescription ? '' : t.notProvided}</p>}
+          </div>
         </section>
 
         {/* Company details are kept on the founder's Founder Companies record — one place, no copy on the investor record. */}
-        <section className={card}>
-          <div className="flex items-center gap-2 mb-4">
-            <h3 className="text-sm font-semibold text-gray-900">{t.sectionProfile}</h3>
-            {founderData && <Pill tone="indigo">{t.reportedByFounder}</Pill>}
+        <section className={cn(CARD, 'overflow-hidden')}>
+          <div className="px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-r from-teal-50/80 to-transparent">
+            <CardHead icon={Sparkles} tone="bg-white text-teal-600 ring-1 ring-teal-100" title={t.sectionProfile}
+              sub={founderData ? t.reportedByFounder : undefined} />
           </div>
-          {!founderData ? (
-            <p className="text-sm text-gray-500">{t.noFounderProfile}</p>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
-                <ProfileBlock t={t} title={t.ovBusinessModel} value={founderData.revenueModel} />
-                <ProfileBlock t={t} title={t.ovProducts} value={founderData.productDescription} />
-                <ProfileBlock t={t} title={t.ovProblem} value={founderData.problemStatement} />
-                <ProfileBlock t={t} title={t.ovSolution} value={founderData.solution} />
-                <ProfileBlock t={t} title={t.ovTargetMarket} value={founderData.targetMarket} />
-                <ProfileBlock t={t} title={t.ovCompetitive}
-                  value={[founderData.keyCompetitors, founderData.differentiator].filter(Boolean).join('\n')} />
+          <div className="px-5 sm:px-6 pb-6 pt-2">
+            {!founderData ? (
+              <p className="text-sm text-gray-500 rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3">{t.noFounderProfile}</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <StoryBlock icon={Wallet} label={t.ovBusinessModel} text={founderData.revenueModel} empty={t.notProvided} />
+                <StoryBlock icon={Package} label={t.ovProducts} text={founderData.productDescription} empty={t.notProvided} />
+                <StoryBlock icon={Target} label={t.ovProblem} text={founderData.problemStatement} empty={t.notProvided} />
+                <StoryBlock icon={Lightbulb} label={t.ovSolution} text={founderData.solution} empty={t.notProvided} />
+                <StoryBlock icon={Globe} label={t.ovTargetMarket} text={founderData.targetMarket} empty={t.notProvided} />
+                <StoryBlock icon={Shield} label={t.ovCompetitive} empty={t.notProvided}
+                  text={[founderData.keyCompetitors, founderData.differentiator].filter(Boolean).join('\n')} />
+                <StoryBlock wide icon={Users} label={t.ovTeamInfo} empty={t.notProvided}
+                  text={[founderData.teamInformation, founderData.founderNames, founderData.openRoles && `${founderData.openRoles} open roles`,
+                    (founderData.teamSize || record.teamSize) && `${t.ovTeamSize}: ${founderData.teamSize || record.teamSize}`].filter(Boolean).join('\n')} />
               </div>
-              <div className="mt-5 pt-4 border-t border-gray-50">
-                <ProfileBlock t={t} title={t.ovTeamInfo}
-                  value={[founderData.teamInformation, founderData.founderNames, founderData.openRoles && `${founderData.openRoles} open roles`].filter(Boolean).join('\n')} />
-                {(founderData.teamSize || record.teamSize) && (
-                  <p className="mt-3 text-xs text-gray-500">{t.ovTeamSize}: <span className="font-semibold text-gray-800">{founderData.teamSize || record.teamSize}</span></p>
-                )}
-              </div>
-            </>
-          )}
+            )}
+          </div>
         </section>
 
-        <section>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">{t.ovFounderInfo}</h3>
-          <FounderProfile founderEmail={record.founderEmail || ''} photoUrl={founderPhotoUrl}
-            fallback={{ name: record.founderName || '', email: record.founderEmail || '', phone: record.founderPhone || '', linkedin: record.founderLinkedin || '' }} />
-        </section>
-
-        <section>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">{t.ovFunding}</h3>
-          {rounds.length > 0 ? (
-            <Table head={[t.fhRound, t.fhDate, t.fhInstrument, t.fhAmount, t.fhValuation, t.fhStatus]}>
-              {rounds.map(r => (
-                <tr key={r.id} className="border-b border-gray-50 last:border-0">
-                  <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{r.round || '—'}</td>
-                  <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{formatDate(r.investmentDate, locale)}</td>
-                  <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{r.instrument || '—'}</td>
-                  <td className="px-4 py-3 tabular-nums whitespace-nowrap">{formatAmount(amountsOf(r).funded, r.currency, locale)}</td>
-                  <td className="px-4 py-3 tabular-nums whitespace-nowrap">{formatAmount(r.postMoney, r.currency, locale)}</td>
-                  <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{r.status || '—'}</td>
-                </tr>
-              ))}
-            </Table>
-          ) : Number(record.investmentAmount) > 0 ? (
-            <Table head={[t.fhRound, t.fhDate, t.fhAmount, t.sumPreMoney]}>
-              <tr>
-                <td className="px-4 py-3 font-medium text-gray-900">{record.stage ? optionLabel(options.stage, record.stage) : '—'}</td>
-                <td className="px-4 py-3 text-gray-600">{formatDate(record.investmentDate, locale)}</td>
-                <td className="px-4 py-3 tabular-nums">{plain(record.investmentAmount)}</td>
-                <td className="px-4 py-3 tabular-nums">{plain(record.preMoneyValuation)}</td>
-              </tr>
-              <tr><td colSpan={4} className="px-4 pb-3 text-[11px] text-gray-400">{t.fhRecorded}</td></tr>
-            </Table>
-          ) : <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl px-4 py-3">{t.fhEmpty}</p>}
+        <section className={cn(CARD, 'p-5 sm:p-6')}>
+          <CardHead icon={Layers} tone="bg-sky-50 text-sky-600" title={t.ovFunding}
+            sub={rounds.length ? undefined : Number(record.investmentAmount) > 0 ? t.fhRecorded : undefined} />
+          <div className="mt-4">
+            {rounds.length > 0 || Number(record.investmentAmount) > 0 ? (
+              <div className="overflow-x-auto rounded-2xl ring-1 ring-gray-100">
+                <table className="w-full text-sm min-w-[36rem]">
+                  <thead>
+                    <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400 bg-gray-50/70">
+                      {(rounds.length ? [t.fhRound, t.fhDate, t.fhInstrument, t.fhAmount, t.fhValuation, t.fhStatus] : [t.fhRound, t.fhDate, t.fhAmount, t.sumPreMoney])
+                        .map(h => <th key={h} scope="col" className={th}>{h}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rounds.length > 0 ? rounds.map(r => (
+                      <tr key={r.id} className="border-t border-gray-50">
+                        <td className={cn(td, 'font-semibold text-gray-900')}>{r.round || '—'}</td>
+                        <td className={cn(td, 'text-gray-600')}>{formatDate(r.investmentDate, locale)}</td>
+                        <td className={cn(td, 'text-gray-600')}>{r.instrument || '—'}</td>
+                        <td className={cn(td, 'tabular-nums font-semibold text-gray-900')}>{formatAmount(amountsOf(r).funded, r.currency, locale)}</td>
+                        <td className={cn(td, 'tabular-nums text-gray-700')}>{formatAmount(r.postMoney, r.currency, locale)}</td>
+                        <td className={td}>{r.status ? <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 ring-1 ring-teal-100">{r.status}</span> : '—'}</td>
+                      </tr>
+                    )) : (
+                      <tr className="border-t border-gray-50">
+                        <td className={cn(td, 'font-semibold text-gray-900')}>{record.stage ? optionLabel(options.stage, record.stage) : '—'}</td>
+                        <td className={cn(td, 'text-gray-600')}>{formatDate(record.investmentDate, locale)}</td>
+                        <td className={cn(td, 'tabular-nums font-semibold text-gray-900')}>{plain(record.investmentAmount)}</td>
+                        <td className={cn(td, 'tabular-nums text-gray-700')}>{plain(record.preMoneyValuation)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="text-sm text-gray-500 rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3">{t.fhEmpty}</p>}
+          </div>
         </section>
 
         <FounderReportedProfile founderEmail={record.founderEmail || ''} />
       </div>
 
-      <div className="space-y-5">
-        <section>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">{t.ovSummary}</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <Kpi icon={Briefcase} tone="emerald" label={t.sumTotalFunded} value={investments.length ? money(funded) : plain(record.investmentAmount)} />
-            <Kpi icon={Briefcase} tone="amber" label={t.sumCommitted} value={money(committed)} />
-            <Kpi icon={Layers} tone="indigo" label={t.sumRounds} value={investments.length || (Number(record.investmentAmount) > 0 ? 1 : 0)} />
-            <Kpi icon={Building2} tone="violet" label={t.sumOwnership} value={record.ownershipPct ? `${record.ownershipPct}%` : '—'} />
-            <Kpi icon={Briefcase} tone="sky" label={t.sumPreMoney} value={plain(record.preMoneyValuation)} />
-            <Kpi icon={Briefcase} tone="rose" label={t.sumPostMoney} value={latestPost ? formatAmount(latestPost.postMoney, latestPost.currency, locale) : '—'} />
-          </div>
-          {record.investmentDate && <p className="mt-2 text-[11px] text-gray-400">{t.sumInvestmentDate}: {formatDate(record.investmentDate, locale)}</p>}
-        </section>
+      <div className="lg:col-span-4 space-y-4 min-w-0 order-first lg:order-none">
+        <FounderProfile founderEmail={record.founderEmail || ''} photoUrl={founderPhotoUrl} title={t.ovFounderInfo}
+          fallback={{ name: record.founderName || '', email: record.founderEmail || '', phone: record.founderPhone || '', linkedin: record.founderLinkedin || '' }} />
 
-        <section className={card}>
-          <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">{t.ovCompanyInfo}</h3>
-          <div className="space-y-3.5">
-            {record.website && infoRow(<Globe size={14} />, t.ovWebsite,
-              <a href={record.website.startsWith('http') ? record.website : `https://${record.website}`} target="_blank" rel="noopener noreferrer"
-                className="text-indigo-500 hover:underline inline-flex items-center gap-1 break-all">{record.website}<ExternalLink size={10} /></a>)}
-            {record.location && infoRow(<MapPin size={14} />, t.ovLocation, record.location)}
-            {record.industry && infoRow(<Building2 size={14} />, t.ovIndustry, optionLabel(options.industry, record.industry))}
-            {record.stage && infoRow(<Layers size={14} />, t.ovStage, optionLabel(options.stage, record.stage))}
-            {record.foundedYear && infoRow(<Calendar size={14} />, t.ovFounded, record.foundedYear)}
-            {record.teamSize && infoRow(<Users size={14} />, t.ovTeamSize, record.teamSize)}
-            {tags.length > 0 && infoRow(<Tag size={14} />, t.ovTags,
-              <div className="flex flex-wrap gap-1.5 mt-0.5">{tags.map(x => <span key={x} className="text-xs bg-gray-100 text-gray-600 px-2.5 py-0.5 rounded-full">{x}</span>)}</div>)}
+        <section className={cn(CARD, 'p-5')}>
+          <CardHead icon={Info} tone="bg-sky-50 text-sky-600" title={t.ovCompanyInfo} />
+          <div className="mt-3">
+            {record.website && (
+              <InfoRow icon={Globe} label={t.ovWebsite}>
+                <a href={record.website.startsWith('http') ? record.website : `https://${record.website}`} target="_blank" rel="noopener noreferrer"
+                  className="text-teal-700 font-medium hover:underline inline-flex items-center gap-1 break-all">{record.website.replace(/^https?:\/\/(www\.)?/, '')}<ExternalLink size={10} /></a>
+              </InfoRow>
+            )}
+            {record.location && <InfoRow icon={MapPin} label={t.ovLocation}>{record.location}</InfoRow>}
+            {record.industry && <InfoRow icon={Building2} label={t.ovIndustry}>{optionLabel(options.industry, record.industry)}</InfoRow>}
+            {record.stage && <InfoRow icon={Layers} label={t.ovStage}>{optionLabel(options.stage, record.stage)}</InfoRow>}
+            {record.foundedYear && <InfoRow icon={Calendar} label={t.ovFounded}>{record.foundedYear}</InfoRow>}
+            {record.teamSize && <InfoRow icon={Users} label={t.ovTeamSize}>{record.teamSize}</InfoRow>}
+            {tags.length > 0 && (
+              <InfoRow icon={Tag} label={t.ovTags}>
+                <div className="flex flex-wrap gap-1.5 mt-1">{tags.map(x => <span key={x} className="text-[11px] font-medium bg-teal-50 text-teal-700 ring-1 ring-teal-100 px-2.5 py-0.5 rounded-full">{x}</span>)}</div>
+              </InfoRow>
+            )}
+            {!record.website && !record.location && !record.industry && !record.stage && !record.foundedYear && !record.teamSize && tags.length === 0 && (
+              <p className="text-sm text-gray-400">{t.notProvided}</p>
+            )}
           </div>
         </section>
       </div>

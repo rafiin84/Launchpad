@@ -2585,6 +2585,13 @@ const ja: TranslationKeys = {
     sumPreMoney: 'プレマネー評価額',
     sumInvestmentDate: '投資日',
     sumPostMoney: '最新のポストマネー',
+    heroTitle: '投資総額',
+    heroRounds: '記録された{n}件の投資ラウンド',
+    heroFromRecord: '企業レコードに記録された金額',
+    heroNone: 'まだ投資は記録されていません',
+    notRecorded: '未記録',
+    tileInvestment: '投資レコードより',
+    tileCompany: '企業情報',
 
     fhRound: 'ラウンド',
     fhDate: '日付',

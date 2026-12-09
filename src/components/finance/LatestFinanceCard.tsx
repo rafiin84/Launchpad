@@ -39,11 +39,11 @@ export default function LatestFinanceCard({ founderCompanyId, t, locale, onOpen 
   const period = periodLabel(latest.frequency as Frequency, latest.year, latest.number, locale);
 
   return (
-    <section className="relative overflow-hidden mb-5 rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5">
-      <span aria-hidden className="absolute -top-14 -right-10 w-44 h-44 rounded-full bg-violet-100/60" />
+    <section className="relative overflow-hidden mb-4 rounded-3xl ring-1 ring-teal-100 bg-gradient-to-br from-teal-50 via-white to-sky-50 p-5 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]">
+      <span aria-hidden className="absolute -top-14 -right-10 w-44 h-44 rounded-full bg-sky-100/60 blur-2xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-2xl bg-indigo-100 text-indigo-500 flex items-center justify-center"><TrendingUp size={17} /></span>
+          <span className="w-9 h-9 rounded-xl bg-white ring-1 ring-teal-100 text-teal-600 flex items-center justify-center"><TrendingUp size={17} /></span>
           <div>
             <p className="text-sm font-semibold text-gray-900">{t.latestUpdateTitle.replace('{period}', period)}</p>
             <p className="text-[11px] text-gray-500">
@@ -54,7 +54,7 @@ export default function LatestFinanceCard({ founderCompanyId, t, locale, onOpen 
         </div>
         <div className="flex items-center gap-2">
           <Pill tone={statusTone(latest.status)}>{statusText(t, latest.status)}</Pill>
-          <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline">
+          <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 px-3 py-1.5 rounded-full">
             {t.viewAllUpdates}<ArrowRight size={12} />
           </button>
         </div>
@@ -63,7 +63,7 @@ export default function LatestFinanceCard({ founderCompanyId, t, locale, onOpen 
         {SHOWN.map(k => {
           const def = METRICS.find(m => m.key === k)!;
           return (
-            <div key={k} className="bg-white/80 border border-white rounded-2xl px-3 py-2.5 min-w-0">
+            <div key={k} className="bg-white/90 ring-1 ring-white rounded-2xl px-3 py-2.5 min-w-0 shadow-sm">
               <dt className="text-[11px] text-gray-400 truncate">{metricLabel(t, k)}</dt>
               <dd className="text-sm font-bold text-gray-900 tabular-nums truncate">{formatMetric(t, def, latest[k], latest.currency, locale)}</dd>
             </div>

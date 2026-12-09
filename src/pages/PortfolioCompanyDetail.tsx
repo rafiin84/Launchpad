@@ -1,9 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Edit2, Trash2, MapPin, Globe, Clock } from 'lucide-react';
+import {
+  ArrowLeft, Edit2, Trash2, Globe, Wallet, Handshake, Layers, TrendingUp, BarChart3, Users, CalendarDays,
+  LayoutGrid, LineChart, Rocket, MessagesSquare, Activity, FileText, Flag, Inbox,
+} from 'lucide-react';
 import { getCRMPortfolioRecord, deleteCRMPortfolioRecord, type CRMPortfolioRecord } from '../services/crmPortfolio';
 import { fetchCompanyProfileByName, fetchCompanyProfileFromCrm, type CompanyData } from '../services/companyProfile';
-import { fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
+import { amountsOf, fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
+import { formatAmount, sumByCurrency } from '../lib/investmentCalc';
+import { HeaderActions } from '../components/layout/DesktopHeader';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { CARD } from '../components/company/companyUi';
 import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import OverviewTab from '../components/company/OverviewTab';
@@ -26,8 +33,8 @@ type Tab = 'overview' | 'finance' | 'fundraising' | 'relations' | 'activities' |
 
 /** CRM-defined picklist values get a soft colour by value; anything else is neutral. */
 const TONE: Record<string, string> = {
-  active: 'bg-emerald-50 text-emerald-600', exited: 'bg-indigo-50 text-indigo-600',
-  'written-off': 'bg-rose-50 text-rose-500', 'follow-on': 'bg-amber-50 text-amber-600',
+  active: 'bg-emerald-50 text-emerald-700 ring-emerald-200', exited: 'bg-sky-50 text-sky-700 ring-sky-200',
+  'written-off': 'bg-rose-50 text-rose-600 ring-rose-200', 'follow-on': 'bg-teal-50 text-teal-700 ring-teal-200',
 };
 
 export default function PortfolioCompanyDetail() {
@@ -38,6 +45,7 @@ export default function PortfolioCompanyDetail() {
   const t = all.companyDetail;
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
   const options = usePortfolioOptions();
+  useHeaderInPage();
 
   const [record, setRecord] = useState<CRMPortfolioRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,9 +102,11 @@ export default function PortfolioCompanyDetail() {
   // A company can be named differently on the investor record and on the founder's own profile; match on both.
   const companyNames = useMemo(() => [...new Set([record?.companyName, profile?.data?.name].map(n => (n ?? '').trim()).filter(Boolean))], [record?.companyName, profile]);
 
-  const tabs: Array<{ key: Tab; label: string }> = useMemo(() => [
-    { key: 'overview', label: t.tabOverview }, { key: 'finance', label: t.tabFinance }, { key: 'fundraising', label: t.tabFundraising }, { key: 'relations', label: t.tabRelations }, { key: 'activities', label: t.tabActivities },
-    { key: 'documents', label: t.tabDocuments }, { key: 'milestones', label: t.tabMilestones },
+  const tabs: Array<{ key: Tab; label: string; icon: React.ElementType }> = useMemo(() => [
+    { key: 'overview', label: t.tabOverview, icon: LayoutGrid }, { key: 'finance', label: t.tabFinance, icon: LineChart },
+    { key: 'fundraising', label: t.tabFundraising, icon: Rocket }, { key: 'relations', label: t.tabRelations, icon: MessagesSquare },
+    { key: 'activities', label: t.tabActivities, icon: Activity }, { key: 'documents', label: t.tabDocuments, icon: FileText },
+    { key: 'milestones', label: t.tabMilestones, icon: Flag },
   ], [t]);
 
   const handleDelete = async () => {
@@ -108,73 +118,173 @@ export default function PortfolioCompanyDetail() {
 
   if (loading) {
     return (
-      <div className="w-full px-4 sm:px-6 lg:px-8 pt-3 pb-6">
-        <div className="h-28 bg-white border border-gray-100 rounded-3xl animate-pulse mb-5" />
-        <div className="h-64 bg-white border border-gray-100 rounded-3xl animate-pulse" />
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-4 pb-6 space-y-4">
+        <div className="h-12 w-72 max-w-full bg-white/70 rounded-full animate-pulse" />
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="xl:col-span-5 h-72 rounded-3xl bg-gray-200/70 animate-pulse" />
+          <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-32 rounded-3xl bg-white ring-1 ring-gray-100 animate-pulse" />)}
+          </div>
+        </div>
+        <div className="h-64 rounded-3xl bg-white ring-1 ring-gray-100 animate-pulse" />
       </div>
     );
   }
   if (error || !record) {
     return (
       <div className="w-full px-4 sm:px-6 lg:px-8 pt-4 pb-8">
-        <Link to="/portfolio" className="md:hidden inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 mb-6"><ArrowLeft size={15} /> {all.nav.company}</Link>
-        <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center"><p className="text-sm font-medium text-red-600">{error || 'Record not found'}</p></div>
+        <Link to="/portfolio" className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 mb-6"><ArrowLeft size={15} /> {all.nav.company}</Link>
+        <div className={cn(CARD, 'p-10 text-center')}>
+          <span className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center"><Inbox size={24} /></span>
+          <p className="text-sm font-semibold text-gray-900">{error || 'Record not found'}</p>
+        </div>
       </div>
     );
   }
 
-  const pill = (value: string, list: typeof options.stage, tone?: string) => (
-    <span className={cn('text-xs font-semibold px-2.5 py-0.5 rounded-full', tone ?? 'bg-gray-100 text-gray-600')}>{optionLabel(list, value)}</span>
-  );
+  const statusTone = record.status ? TONE[record.status.toLowerCase()] : undefined;
+
+  // ── Investment figures (this company's Investments records; else the one on the company record) ──
+  const funded = sumByCurrency(investments.map(i => ({ ...i, f: amountsOf(i).funded })), i => i.f);
+  const committed = sumByCurrency(investments, i => i.committedAmount);
+  const latestPost = [...investments].filter(i => i.postMoney !== null).sort((a, b) => b.valuationDate.localeCompare(a.valuationDate))[0];
+  // The company record's own amounts carry no currency — shown in $, as on the dashboard.
+  const plain = (n: string) => (n && Number(n) ? `$${new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(Number(n))}` : '');
+  const money = (items: Array<{ currency: string; amount: number }>) => items.map(i => formatAmount(i.amount, i.currency, locale));
+  const investedList = investments.length ? money(funded) : [plain(record.investmentAmount)].filter(Boolean);
+  const roundCount = investments.length || (Number(record.investmentAmount) > 0 ? 1 : 0);
+  const heroSub = investments.length
+    ? t.heroRounds.replace('{n}', String(investments.length))
+    : investedList.length ? t.heroFromRecord : t.heroNone;
+  const teamSize = profile?.data?.teamSize || record.teamSize;
+  const foundedYear = record.foundedYear || profile?.data?.foundedYear;
+
+  const tiles: { label: string; value: string; icon: React.ElementType; sky?: boolean }[] = [
+    { label: t.sumCommitted, value: money(committed).join(' · '), icon: Handshake },
+    { label: t.sumRounds, value: roundCount ? String(roundCount) : '', icon: Layers },
+    { label: t.sumPreMoney, value: plain(record.preMoneyValuation), icon: TrendingUp },
+    { label: t.sumPostMoney, value: latestPost ? formatAmount(latestPost.postMoney, latestPost.currency, locale) : '', icon: BarChart3 },
+    { label: t.ovTeamSize, value: teamSize ? String(teamSize) : '', icon: Users, sky: true },
+    { label: t.ovFounded, value: foundedYear ? String(foundedYear) : '', icon: CalendarDays, sky: true },
+  ];
+
+  const subtitle = [
+    record.industry && optionLabel(options.industry, record.industry),
+    record.location,
+    record.founderName,
+    record.modifiedTime && `${t.colLastUpdated} ${formatDate(record.modifiedTime, locale)}`,
+  ].filter(Boolean) as string[];
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 pb-12">
+    <div className="relative w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12">
+      {/* Soft teal / sky wash behind the top of the page. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(153,246,228,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(186,230,253,0.4),transparent_70%)]" />
       {showDeleteModal && (
         <DeleteConfirmModal title="Delete Company" message={`Are you sure you want to delete "${record.companyName || 'this company'}"? This action cannot be undone.`}
           onConfirm={handleDelete} onCancel={() => setShowDeleteModal(false)} deleting={deleting} />
       )}
 
-      <div className="pt-2 pb-4">
-        <Link to="/portfolio" className="md:hidden inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-900 transition-colors"><ArrowLeft size={15} /> {all.nav.company}</Link>
-      </div>
-
-      {/* Header: the company's real logo and live CRM facts */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-5 sm:p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] mb-5">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <CompanyLogo name={record.companyName || '?'} website={record.website} logoUrl={profile?.logo} size={16} className="flex-shrink-0 rounded-2xl" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight break-words">{record.companyName}</h1>
-            <div className="flex flex-wrap items-center gap-2 mt-2">
-              {record.industry && pill(record.industry, options.industry)}
-              {record.stage && pill(record.stage, options.stage, 'bg-violet-50 text-violet-600')}
-              {record.status && pill(record.status, options.status, TONE[record.status.toLowerCase()] ?? undefined)}
+      <div className="relative">
+        {/* ── Heading row ─────────────────────────────────────────────────── */}
+        <div className="relative z-20 flex flex-wrap items-center gap-3 mb-4 px-1">
+          <Link to="/portfolio" aria-label={all.nav.company} title={all.nav.company}
+            className="w-10 h-10 rounded-full bg-white ring-1 ring-gray-200 shadow-sm flex items-center justify-center text-gray-500 hover:text-gray-900 flex-shrink-0">
+            <ArrowLeft size={16} />
+          </Link>
+          <CompanyLogo name={record.companyName || '?'} website={record.website} logoUrl={profile?.logo} size={12} className="flex-shrink-0 rounded-2xl shadow-sm" />
+          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight text-gray-900 break-words">{record.companyName}</h1>
+              {record.status && (
+                <span className={cn('text-[11px] font-semibold px-2.5 py-1 rounded-full ring-1 whitespace-nowrap', statusTone ?? 'bg-gray-50 text-gray-600 ring-gray-200')}>
+                  {optionLabel(options.status, record.status)}
+                </span>
+              )}
+              {record.stage && <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 ring-1 ring-teal-100 whitespace-nowrap">{optionLabel(options.stage, record.stage)}</span>}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 text-xs text-gray-400">
-              {record.location && <span className="inline-flex items-center gap-1"><MapPin size={11} />{record.location}</span>}
-              {record.website && <span className="inline-flex items-center gap-1"><Globe size={11} />{record.website.replace(/^https?:\/\//, '')}</span>}
-              {record.modifiedTime && <span className="inline-flex items-center gap-1"><Clock size={11} />{t.colLastUpdated}: {formatDate(record.modifiedTime, locale)}</span>}
-            </div>
+            {subtitle.length > 0 && <p className="mt-0.5 text-xs text-gray-500 truncate">{subtitle.join(' · ')}</p>}
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Link to={`/portfolio/${id}/edit`} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-full hover:bg-gray-50 transition-colors">
+          <div className="flex items-center gap-2 ml-auto sm:ml-0">
+            <Link to={`/portfolio/${id}/edit`} className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800 bg-white ring-1 ring-gray-200 px-3 py-1.5 rounded-full hover:bg-gray-50 transition-colors">
               <Edit2 size={13} /><span className="hidden sm:inline">{all.common.edit}</span>
             </Link>
-            <button onClick={() => setShowDeleteModal(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-rose-500 bg-white border border-rose-100 px-3 py-1.5 rounded-full hover:bg-rose-50 transition-colors">
+            <button onClick={() => setShowDeleteModal(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 bg-white ring-1 ring-rose-100 px-3 py-1.5 rounded-full hover:bg-rose-50 transition-colors">
               <Trash2 size={13} /><span className="hidden sm:inline">{all.common.delete}</span>
             </button>
           </div>
+          <div className="hidden md:flex items-center gap-2"><HeaderActions /></div>
         </div>
-      </div>
 
-      {/* Tabs */}
-      <div className="inline-flex p-1 bg-gray-100/80 rounded-full overflow-x-auto max-w-full mb-5" role="tablist">
-        {tabs.map(tab => (
-          <button key={tab.key} role="tab" aria-selected={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}
-            className={cn('px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all', activeTab === tab.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        {/* ── Headline: what the fund has in it + the company's key figures ── */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 mb-5">
+          <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1d2a] via-[#0e2e3b] to-[#0f4d4b] text-white p-6 shadow-[0_20px_40px_-24px_rgba(8,47,73,0.7)]">
+            <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-teal-400/30 blur-3xl" aria-hidden />
+            <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-sky-400/25 blur-3xl" aria-hidden />
+            <div className="relative">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-teal-300/15 text-teal-200 flex items-center justify-center"><Wallet size={15} /></span>
+                <p className="text-sm font-medium text-gray-300">{t.heroTitle}</p>
+                {record.website && (
+                  <a href={record.website.startsWith('http') ? record.website : `https://${record.website}`} target="_blank" rel="noopener noreferrer"
+                    className="ml-auto inline-flex items-center gap-1 min-w-0 max-w-[50%] text-[11px] font-semibold text-teal-100 bg-teal-300/15 ring-1 ring-teal-200/20 rounded-full px-2.5 py-0.5 hover:bg-teal-300/25">
+                    <Globe size={11} className="flex-shrink-0" /><span className="truncate">{record.website.replace(/^https?:\/\/(www\.)?/, '')}</span>
+                  </a>
+                )}
+              </div>
+              <p className="mt-4 text-4xl sm:text-[2.75rem] font-bold tracking-tight tabular-nums truncate">{investedList[0] || '—'}</p>
+              {investedList.length > 1 && <p className="mt-1 text-sm font-semibold text-teal-100 tabular-nums">+ {investedList.slice(1).join(' · ')}</p>}
+              <p className="mt-1 text-sm text-gray-400">{heroSub}</p>
+
+              {(record.shortDescription || profile?.data?.tagline) && (
+                <div className="mt-5 rounded-2xl bg-white/[0.06] ring-1 ring-white/10 px-4 py-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t.ovAbout}</p>
+                  <p className="mt-1 text-xs text-gray-200 leading-relaxed line-clamp-3">{record.shortDescription || profile?.data?.tagline}</p>
+                </div>
+              )}
+
+              <div className="mt-6 grid grid-cols-3 gap-3 pt-5 border-t border-white/10">
+                {[
+                  [t.sumOwnership, record.ownershipPct ? `${record.ownershipPct}%` : '—'],
+                  [t.sumInvestmentDate, record.investmentDate ? formatDate(record.investmentDate, locale) : '—'],
+                  [t.ovStage, record.stage ? optionLabel(options.stage, record.stage) : '—'],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <p className="text-base font-bold tabular-nums truncate">{value}</p>
+                    <p className="text-[11px] text-gray-400 truncate">{label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {tiles.map(tile => (
+              <div key={tile.label} className={cn('rounded-3xl ring-1 p-5 shadow-[0_10px_30px_-22px_rgba(16,24,40,0.35)] min-w-0',
+                tile.sky ? 'bg-gradient-to-br from-sky-100/80 to-white ring-sky-100' : 'bg-gradient-to-br from-teal-100/80 to-white ring-teal-100')}>
+                <span className={cn('w-9 h-9 rounded-xl bg-white flex items-center justify-center', tile.sky ? 'text-sky-600' : 'text-teal-600')}><tile.icon size={15} /></span>
+                <p className={cn('mt-4 text-2xl font-bold tabular-nums tracking-tight truncate', tile.value ? 'text-gray-900' : 'text-gray-900/30')} title={tile.value}>
+                  {tile.value || '—'}
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-gray-800 truncate">{tile.label}</p>
+                <p className="text-[11px] text-gray-600/70 truncate">{tile.value ? (tile.sky ? t.tileCompany : t.tileInvestment) : t.notRecorded}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Tabs ────────────────────────────────────────────────────────── */}
+        <div className="mb-5 overflow-x-auto -mx-1 px-1">
+          <div className="inline-flex items-center gap-1 p-1 bg-white rounded-full ring-1 ring-gray-100 shadow-[0_10px_30px_-24px_rgba(16,24,40,0.3)]" role="tablist">
+            {tabs.map(tab => (
+              <button key={tab.key} role="tab" aria-selected={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}
+                className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all',
+                  activeTab === tab.key ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50')}>
+                <tab.icon size={14} className={activeTab === tab.key ? 'text-teal-300' : 'text-gray-400'} />
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
       {activeTab === 'overview' && profile?.recordId && (
         <LatestFinanceCard founderCompanyId={profile.recordId} t={all.finance} locale={locale} onOpen={() => setActiveTab('finance')} />
@@ -201,6 +311,7 @@ export default function PortfolioCompanyDetail() {
         <InvestorMilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
           reviewerName={currentUser?.name ?? ''} t={all.milestonesHub} relT={all.relations} locale={locale} />
       )}
+      </div>
     </div>
   );
 }

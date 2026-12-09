@@ -43,10 +43,12 @@ function Row({
   icon: Icon, label, children,
 }: { icon: typeof Mail; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2.5 py-2 border-b border-gray-50 last:border-0">
-      <Icon size={13} className="text-gray-300 flex-shrink-0 mt-0.5" />
-      <span className="text-xs text-gray-400 w-32 flex-shrink-0">{label}</span>
-      <span className="text-sm text-gray-800 min-w-0 break-words">{children}</span>
+    <div className="flex items-start gap-3 py-2.5 border-b border-gray-50 last:border-0">
+      <span className="w-7 h-7 rounded-xl bg-gray-50 text-gray-400 flex items-center justify-center flex-shrink-0"><Icon size={13} /></span>
+      <div className="min-w-0">
+        <p className="text-[11px] text-gray-400">{label}</p>
+        <div className="text-sm text-gray-800 break-words">{children}</div>
+      </div>
     </div>
   );
 }
@@ -54,18 +56,23 @@ function Row({
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1.5">{title}</p>
-      <div className="bg-gray-50/60 rounded-xl px-3.5 py-1">{children}</div>
+      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{title}</p>
+      <div>{children}</div>
     </div>
   );
 }
 
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
+const ICON_BTN = 'w-8 h-8 rounded-full bg-white ring-1 ring-gray-200 flex items-center justify-center text-gray-500 hover:text-teal-700 hover:ring-teal-200';
+
 export default function FounderProfile({
-  founderEmail, fallback, photoUrl,
+  founderEmail, fallback, photoUrl, title = 'Founder',
 }: {
   founderEmail: string;
   fallback: Fallback;
   photoUrl?: string;
+  /** Card heading. */
+  title?: string;
 }) {
   const [contact, setContact] = useState<CRMFounder | null>(null);
   const [loading, setLoading] = useState(!!founderEmail);
@@ -97,7 +104,7 @@ export default function FounderProfile({
 
   if (loading) {
     return (
-      <div className="bg-white border border-gray-100 rounded-2xl p-6">
+      <div className={`${CARD} p-5`}>
         <div className="flex items-center gap-3 text-sm text-gray-400">
           <Loader2 size={16} className="animate-spin" /> Loading founder record…
         </div>
@@ -107,8 +114,8 @@ export default function FounderProfile({
 
   if (!hasAnything) {
     return (
-      <div className="bg-white border border-gray-100 rounded-2xl p-6">
-        <h3 className="text-sm font-semibold text-gray-900 mb-3">Founder</h3>
+      <div className={`${CARD} p-5`}>
+        <h3 className="text-sm font-bold text-gray-900 mb-3">{title}</h3>
         <p className="text-sm text-gray-400">No founder information on this company yet.</p>
         <p className="text-xs text-gray-400 mt-1">
           Add the founder's email to the portfolio record and their full profile appears here.
@@ -129,42 +136,49 @@ export default function FounderProfile({
     : '';
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-6 space-y-5">
+    <div className={`${CARD} overflow-hidden`}>
       {/* Identity */}
-      <div className="flex items-start gap-5 flex-wrap">
-        <Avatar src={photoUrl || undefined} name={name || '?'} size="xl" />
-        <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold text-gray-900">{name || 'Unnamed founder'}</p>
-          <p className="text-xs text-gray-500 mt-0.5">
-            {[contact?.title || 'Founder', contact?.department].filter(Boolean).join(' · ')}
-          </p>
-          {contact?.company && (
-            <p className="text-xs text-gray-400 mt-0.5 inline-flex items-center gap-1">
-              <Building2 size={11} /> {contact.company}
+      <div className="px-5 pt-5 pb-4 bg-gradient-to-r from-teal-50/80 to-sky-50/40">
+        <p className="text-[11px] font-semibold text-teal-700 uppercase tracking-wide mb-3">{title}</p>
+        <div className="flex items-center gap-3">
+          <Avatar src={photoUrl || undefined} name={name || '?'} size="lg" />
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-bold text-gray-900 truncate">{name || 'Unnamed founder'}</p>
+            <p className="text-xs text-gray-500 truncate">
+              {[contact?.title || 'Founder', contact?.department].filter(Boolean).join(' · ')}
             </p>
-          )}
+            {contact?.company && (
+              <p className="text-[11px] text-gray-400 mt-0.5 inline-flex items-center gap-1">
+                <Building2 size={11} /> {contact.company}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          {email && <a href={`mailto:${email}`} title={email} aria-label="Email" className={ICON_BTN}><Mail size={14} /></a>}
+          {phone && <a href={`tel:${phone}`} title={phone} aria-label="Phone" className={ICON_BTN}><Phone size={14} /></a>}
+          {linked && <a href={href(linked)} target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="LinkedIn" className={`${ICON_BTN} text-[11px] font-bold`}>in</a>}
           {contact && (
-            <Link
-              to={`/applicants/${contact.id}`}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
-            >
+            <Link to={`/applicants/${contact.id}`}
+              className="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-gray-900 hover:bg-gray-800 px-3 py-1.5 rounded-full">
               Open full record <ExternalLink size={11} />
             </Link>
           )}
         </div>
       </div>
 
+      <div className="px-5 pb-5 pt-3 space-y-4">
       {/* The lookup failed, or there is no Contact yet — say which, because
           "only four fields" otherwise looks like the founder supplied nothing. */}
       {error && (
-        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 flex items-start gap-1.5">
+        <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 flex items-start gap-1.5">
           <AlertCircle size={12} className="flex-shrink-0 mt-0.5" />
           Showing what the portfolio record holds — the founder's full record could
           not be loaded: {error}
         </p>
       )}
       {!error && !contact && founderEmail && (
-        <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 flex items-start gap-1.5">
+        <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 flex items-start gap-1.5">
           <AlertCircle size={12} className="flex-shrink-0 mt-0.5" />
           No contact record found for {founderEmail}, so this is only what was typed
           on the portfolio record. Invite them from Portal Users to create one.
@@ -174,12 +188,12 @@ export default function FounderProfile({
       <Group title="Contact">
         {email && (
           <Row icon={Mail} label="Email">
-            <a href={`mailto:${email}`} className="text-indigo-600 hover:underline">{email}</a>
+            <a href={`mailto:${email}`} className="text-teal-700 hover:underline">{email}</a>
           </Row>
         )}
         {contact?.secondaryEmail && (
           <Row icon={Mail} label="Secondary email">
-            <a href={`mailto:${contact.secondaryEmail}`} className="text-indigo-600 hover:underline">
+            <a href={`mailto:${contact.secondaryEmail}`} className="text-teal-700 hover:underline">
               {contact.secondaryEmail}
             </a>
           </Row>
@@ -197,7 +211,7 @@ export default function FounderProfile({
         {linked && (
           <Row icon={Link2} label="LinkedIn">
             <a href={href(linked)} target="_blank" rel="noopener noreferrer"
-               className="text-indigo-600 hover:underline inline-flex items-center gap-1">
+               className="text-teal-700 hover:underline inline-flex items-center gap-1">
               {linked.replace(/^https?:\/\/(www\.)?/, '')} <ExternalLink size={10} />
             </a>
           </Row>
@@ -206,7 +220,7 @@ export default function FounderProfile({
           <Row icon={AtSign} label="Twitter / X">
             <a href={href(contact.twitter.replace(/^@/, 'https://x.com/'))}
                target="_blank" rel="noopener noreferrer"
-               className="text-indigo-600 hover:underline">{contact.twitter}</a>
+               className="text-teal-700 hover:underline">{contact.twitter}</a>
           </Row>
         )}
         {place && <Row icon={MapPin} label="Location">{place}</Row>}
@@ -250,6 +264,7 @@ export default function FounderProfile({
           )}
         </Group>
       )}
+      </div>
     </div>
   );
 }

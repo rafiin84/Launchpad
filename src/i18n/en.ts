@@ -2609,6 +2609,13 @@ const en = {
     sumPreMoney: 'Pre-money valuation',
     sumInvestmentDate: 'Investment date',
     sumPostMoney: 'Latest post-money',
+    heroTitle: 'Total invested',
+    heroRounds: 'Across {n} recorded investment rounds',
+    heroFromRecord: 'As recorded on the company record',
+    heroNone: 'No investment recorded yet',
+    notRecorded: 'Not recorded',
+    tileInvestment: 'From the investment records',
+    tileCompany: 'Company detail',
 
     fhRound: 'Round',
     fhDate: 'Date',

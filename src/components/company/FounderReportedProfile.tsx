@@ -34,16 +34,16 @@ function Section({
   if (!shownFields.length && !shownProse.length) return null;
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-5">
-      <div className="flex items-center gap-2 mb-3.5">
-        <Icon size={14} className="text-gray-400" />
+    <div className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] p-5 sm:p-6">
+      <div className="flex items-center gap-3 mb-4">
+        <span className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center flex-shrink-0"><Icon size={15} /></span>
         <h4 className="text-sm font-bold text-gray-900">{title}</h4>
       </div>
 
       {shownFields.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-3.5 mb-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-3">
           {shownFields.map(f => (
-            <div key={f.label} className="min-w-0">
+            <div key={f.label} className="min-w-0 rounded-2xl bg-gray-50/70 ring-1 ring-gray-100 px-3 py-2.5">
               <p className="text-[11px] text-gray-400 mb-0.5">{f.label}</p>
               <p className="text-sm font-semibold text-gray-900 break-words">{f.value}</p>
             </div>
@@ -53,8 +53,8 @@ function Section({
 
       {shownProse.map(f => (
         <div key={f.label} className="mt-3 first:mt-0">
-          <p className="text-[11px] text-gray-400 mb-1">{f.label}</p>
-          <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{f.value}</p>
+          <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide mb-1">{f.label}</p>
+          <p className="text-[13px] text-gray-700 leading-relaxed whitespace-pre-line">{f.value}</p>
         </div>
       ))}
     </div>
@@ -94,7 +94,7 @@ export default function FounderReportedProfile({
 
   if (loading) {
     return (
-      <div className={cn('bg-white border border-gray-100 rounded-2xl p-6', className)}>
+      <div className={cn('bg-white rounded-3xl ring-1 ring-gray-100 p-6', className)}>
         <div className="flex items-center gap-3 text-sm text-gray-400">
           <Loader2 size={16} className="animate-spin" /> Loading the founder's profile…
         </div>
@@ -104,7 +104,7 @@ export default function FounderReportedProfile({
 
   if (error) {
     return (
-      <div className={cn('bg-amber-50 border border-amber-100 rounded-2xl px-5 py-4', className)}>
+      <div className={cn('bg-amber-50 ring-1 ring-amber-100 rounded-3xl px-5 py-4', className)}>
         <p className="text-sm font-semibold text-amber-900 flex items-center gap-2">
           <AlertCircle size={14} /> The founder's profile could not be loaded
         </p>
@@ -115,7 +115,7 @@ export default function FounderReportedProfile({
 
   if (!data) {
     return (
-      <div className={cn('bg-gray-50 border border-gray-200 rounded-2xl px-5 py-4', className)}>
+      <div className={cn('bg-white ring-1 ring-gray-100 rounded-3xl px-5 py-4', className)}>
         <p className="text-sm font-semibold text-gray-700">No founder-reported profile yet</p>
         <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
           {founderEmail} has not filled in their company profile. Everything above
@@ -131,18 +131,18 @@ export default function FounderReportedProfile({
   return (
     <div className={cn('space-y-4', className)}>
       {/* Provenance, stated once and up front */}
-      <div className="flex items-start gap-3 bg-indigo-50/60 border border-indigo-100 rounded-2xl px-4 py-3">
+      <div className="flex items-start gap-3 bg-gradient-to-r from-teal-50 to-sky-50/60 ring-1 ring-teal-100 rounded-3xl px-5 py-4">
         {logo
           ? <img src={logo} alt="" className="w-9 h-9 rounded-xl object-cover flex-shrink-0" />
-          : <div className="w-9 h-9 rounded-xl bg-indigo-100 flex items-center justify-center flex-shrink-0">
-              <Building2 size={15} className="text-indigo-600" />
+          : <div className="w-9 h-9 rounded-xl bg-white ring-1 ring-teal-100 flex items-center justify-center flex-shrink-0">
+              <Building2 size={15} className="text-teal-600" />
             </div>}
         <div className="min-w-0">
-          <p className="text-sm font-bold text-indigo-900">
+          <p className="text-sm font-bold text-gray-900">
             {data.name || 'Founder-reported profile'}
-            {data.tagline && <span className="font-medium text-indigo-700"> — {data.tagline}</span>}
+            {data.tagline && <span className="font-medium text-teal-700"> — {data.tagline}</span>}
           </p>
-          <p className="text-[11px] text-indigo-700/80 mt-0.5 leading-relaxed">
+          <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
             Maintained by the founder ({founderEmail}) on their own Company page.
             Self-reported and unverified — where it disagrees with the portfolio
             record above, the portfolio record is what your fund recorded.
