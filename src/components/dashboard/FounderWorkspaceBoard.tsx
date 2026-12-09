@@ -335,7 +335,7 @@ export default function FounderWorkspaceBoard() {
         <div className="flex flex-wrap items-center gap-3 bg-amber-50 border border-amber-100 rounded-2xl px-4 py-3">
           <Building2 size={15} className="text-amber-500" />
           <p className="flex-1 text-xs text-amber-800">{t.noCompany}</p>
-          <Link to="/company" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg">{t.goCompany}</Link>
+          <Link to="/company" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full">{t.goCompany}</Link>
         </div>
       )}
 
@@ -354,7 +354,7 @@ export default function FounderWorkspaceBoard() {
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-700">{t.loadFailed}</p>
           <p className="text-xs text-red-500 mt-1 break-words">{error}</p>
-          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
+          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
         </div>
       ) : (
         <div className="overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">

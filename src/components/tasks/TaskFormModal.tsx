@@ -171,7 +171,7 @@ export default function TaskFormModal({
               const on = form.type === type;
               return (
                 <button key={type} type="button" role="radio" aria-checked={on} onClick={() => pickType(type)}
-                  className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors',
+                  className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors',
                     on ? cn(st.chip, 'ring-2 ring-offset-1 ring-gray-900/10') : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50')}>
                   <st.icon size={13} /> {label(t.types, type)}
                 </button>
@@ -220,7 +220,7 @@ export default function TaskFormModal({
                 <div className="flex flex-wrap gap-1.5">
                   {WEEK_ORDER.map(code => (
                     <button key={code} type="button" onClick={() => toggleDay(code)} aria-pressed={form.repeatOn.includes(code)}
-                      className={cn('w-10 h-8 rounded-lg text-xs font-medium border transition-colors',
+                      className={cn('w-10 h-8 rounded-full text-xs font-medium border transition-colors',
                         form.repeatOn.includes(code) ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-100')}>
                       {t.weekdaysShort[code]}
                     </button>
@@ -252,7 +252,7 @@ export default function TaskFormModal({
         )}
 
         {role === 'Founder' ? (
-          <label className="col-span-full flex items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50/60 px-3 py-2.5 cursor-pointer">
+          <label className="col-span-full flex items-start gap-2.5 rounded-full border border-gray-100 bg-gray-50/60 px-3 py-2.5 cursor-pointer">
             <input type="checkbox" className="mt-0.5 rounded border-gray-300" checked={form.shareWithInvestors || toInvestor} disabled={toInvestor} onChange={e => update('shareWithInvestors', e.target.checked)} />
             <span><span className="block text-sm font-medium text-gray-800">{t.fShareWithInvestors}</span><span className="block text-xs text-gray-500">{t.fShareInvestorsHelp}</span></span>
           </label>

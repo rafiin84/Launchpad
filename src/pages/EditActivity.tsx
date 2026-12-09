@@ -277,11 +277,11 @@ export default function EditActivity() {
                 <Image size={15} className="text-gray-400" /> Image
                 <span className="text-xs font-normal text-gray-400">(optional)</span>
               </p>
-              <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+              <div className="flex gap-1 bg-gray-100 rounded-full p-1">
                 {(['upload', 'url'] as const).map(mode => (
                   <button key={mode} type="button"
                     onClick={() => { setImageMode(mode); clearImage(); }}
-                    className={cn('text-xs font-medium px-3 py-1 rounded-md transition-all capitalize',
+                    className={cn('text-xs font-medium px-3 py-1 rounded-full transition-all capitalize',
                       imageMode === mode ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'
                     )}
                   >
@@ -378,11 +378,11 @@ export default function EditActivity() {
 
           <div className="flex gap-3 pb-8">
             <Link to={`/activities/${id}`}
-              className="flex-1 text-center px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+              className="flex-1 text-center px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors">
               Cancel
             </Link>
             <button type="submit" disabled={saving || compressing}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-xl transition-colors disabled:opacity-60">
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-full transition-colors disabled:opacity-60">
               {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : <><Send size={14} /> Save Changes</>}
             </button>
           </div>

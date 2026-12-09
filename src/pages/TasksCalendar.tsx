@@ -398,19 +398,19 @@ function TasksCalendarPage() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       <div className="flex flex-wrap items-center gap-2 mb-5">
-        <div className="inline-flex bg-gray-100 rounded-xl p-1" role="group" aria-label={t.viewLabel}>
+        <div className="inline-flex bg-gray-100 rounded-full p-1" role="group" aria-label={t.viewLabel}>
           {modes.map(([m, text, Icon]) => (
             <button key={m} onClick={() => changeMode(m)} aria-pressed={mode === m}
-              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
                 mode === m ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
               <Icon size={14} /> <span className="hidden sm:inline">{text}</span>
             </button>
           ))}
         </div>
-        <div className="inline-flex bg-gray-100 rounded-xl p-1" role="group" aria-label={t.scopeLabel}>
+        <div className="inline-flex bg-gray-100 rounded-full p-1" role="group" aria-label={t.scopeLabel}>
           {(isFounder ? [['mine', t.scopeMineFounder], ['delegated', t.scopeShared], ['all', t.scopeAll]] as const : [['mine', t.scopeMine], ['delegated', t.scopeDelegated], ['all', t.scopeAll]] as const).map(([s, text]) => (
             <button key={s} onClick={() => changeScope(s)} aria-pressed={scope === s}
-              className={cn('px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+              className={cn('px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
                 scope === s ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
               {text}
             </button>
@@ -452,7 +452,7 @@ function TasksCalendarPage() {
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-700">{t.loadFailed}</p>
           <p className="text-xs text-red-500 mt-1 break-words">{error}</p>
-          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
+          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full">
             <RefreshCw size={12} /> {t.retry}
           </button>
         </div>

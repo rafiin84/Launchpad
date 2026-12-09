@@ -128,7 +128,7 @@ function ListEditor({ title, addText, rows, onAdd, onText, onRemove, onExtra, ex
           <div key={r.id} className="flex items-center gap-2">
             <div className="flex-1"><Input aria-label={placeholder} placeholder={placeholder} value={r.text} onChange={e => onText(r.id, e.target.value)} /></div>
             {onExtra && extraOptions && <div className="w-40"><Select aria-label={t.owner} value={r.extra ?? ''} onChange={e => onExtra(r.id, e.target.value)} options={extraOptions} /></div>}
-            <button type="button" aria-label={t.remove} onClick={() => onRemove(r.id)} className="p-2 rounded-lg text-gray-300 hover:text-rose-500 hover:bg-rose-50"><Trash2 size={14} /></button>
+            <button type="button" aria-label={t.remove} onClick={() => onRemove(r.id)} className="p-2 rounded-full text-gray-300 hover:text-rose-500 hover:bg-rose-50"><Trash2 size={14} /></button>
           </div>
         ))}
       </div>

@@ -127,7 +127,7 @@ export default function RoundFormModal({ initial, isNew, options, saving, error,
                 </div>
                 <div className="col-span-10 sm:col-span-2"><Input label={i === 0 ? t.fNote : undefined} value={x.note} onChange={e => setFund(x.id, { note: e.target.value })} /></div>
                 <button type="button" onClick={() => set('useOfFunds', v.useOfFunds.filter(y => y.id !== x.id))} aria-label={t.fRemove}
-                  className="col-span-2 sm:col-span-1 mb-1 p-2 rounded-lg text-gray-400 hover:text-rose-500 hover:bg-rose-50 justify-self-end"><Trash2 size={14} /></button>
+                  className="col-span-2 sm:col-span-1 mb-1 p-2 rounded-full text-gray-400 hover:text-rose-500 hover:bg-rose-50 justify-self-end"><Trash2 size={14} /></button>
               </div>
             ))}
           </div>

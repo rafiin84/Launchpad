@@ -311,7 +311,7 @@ export default function Documents() {
         </div>
         <Link
           to="/documents/new"
-          className="inline-flex items-center gap-1.5 text-sm font-medium bg-black text-white px-4 py-2.5 rounded-xl hover:bg-gray-800 transition-colors flex-shrink-0 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-sm font-medium bg-black text-white px-4 py-2.5 rounded-full hover:bg-gray-800 transition-colors flex-shrink-0 whitespace-nowrap"
         >
           <Plus size={14} /> {t.documentsPage.upload}
         </Link>
@@ -354,7 +354,7 @@ export default function Documents() {
         <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center">
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm text-red-600 mb-3">{error}</p>
-          <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg transition-colors">
+          <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full transition-colors">
             <RefreshCw size={12} /> {t.documentsPage.retry}
           </button>
         </div>
@@ -371,7 +371,7 @@ export default function Documents() {
           </p>
           <Link
             to="/documents/new"
-            className="inline-flex items-center gap-1.5 text-xs font-medium bg-black text-white px-3 py-1.5 rounded-lg"
+            className="inline-flex items-center gap-1.5 text-xs font-medium bg-black text-white px-3 py-1.5 rounded-full"
           >
             <Plus size={12} /> {t.documentsPage.uploadDocument}
           </Link>
@@ -466,7 +466,7 @@ export default function Documents() {
               <button
                 onClick={handleClearAll}
                 disabled={clearingAll}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-red-500 hover:text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-full transition-colors disabled:opacity-50"
               >
                 <Trash2 size={12} className={clearingAll ? 'animate-pulse' : ''} />
                 {clearingAll ? 'Deleting...' : `Clear All (${listDocs.length})`}
@@ -540,7 +540,7 @@ export default function Documents() {
                     <button
                       onClick={() => handleView(doc)}
                       disabled={viewerLoading && viewerDoc?.id === doc.id}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-50"
+                      className="p-1.5 rounded-full text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-50"
                       title={t.documentsPage.view}
                     >
                       <Eye size={14} className={viewerLoading && viewerDoc?.id === doc.id ? 'animate-pulse' : ''} />
@@ -548,14 +548,14 @@ export default function Documents() {
                     <button
                       onClick={() => handleDownload(doc)}
                       disabled={downloading === doc.id}
-                      className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-50"
+                      className="p-1.5 rounded-full text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-50"
                       title={t.documentsPage.download}
                     >
                       <Download size={14} className={downloading === doc.id ? 'animate-pulse' : ''} />
                     </button>
                     <button
                       onClick={() => setPendingDeleteId(doc.id)}
-                      className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="p-1.5 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
                       title={t.common.delete}
                     >
                       <Trash2 size={13} />

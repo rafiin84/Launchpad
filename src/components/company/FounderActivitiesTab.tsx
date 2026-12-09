@@ -52,7 +52,7 @@ export default function FounderActivitiesTab({ companyName, authorName, locale, 
       <div role="alert" className="bg-red-50 border border-red-100 rounded-3xl p-6 text-center">
         <AlertCircle size={20} className="text-red-300 mx-auto mb-2" />
         <p className="text-sm text-red-600">{error}</p>
-        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
+        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
       </div>
     );
   }

@@ -112,7 +112,7 @@ function KPIEditor({ kpis, onSave, onClose }: {
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-bold text-gray-900">Update KPIs</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400"><X size={16} /></button>
+          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400"><X size={16} /></button>
         </div>
         <div className="grid grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1">
           {local.map((kpi, i) => (
@@ -135,10 +135,10 @@ function KPIEditor({ kpis, onSave, onClose }: {
           ))}
         </div>
         <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-gray-100">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-xl">Cancel</button>
+          <button onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-full">Cancel</button>
           <button
             onClick={() => { onSave(local); onClose(); }}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-xl hover:bg-gray-800 flex items-center gap-2"
+            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 flex items-center gap-2"
           >
             <Check size={14} /> Save KPIs
           </button>
@@ -508,7 +508,7 @@ export default function FounderDashboard() {
         </div>
         <button
           onClick={() => setShowKPIEditor(true)}
-          className="flex items-center gap-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:border-gray-400 px-3 py-2 rounded-xl transition-all flex-shrink-0"
+          className="flex items-center gap-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:border-gray-400 px-3 py-2 rounded-full transition-all flex-shrink-0"
         >
           <Edit3 size={14} /> {t.dashboard.updateKPIs}
         </button>
@@ -529,13 +529,13 @@ export default function FounderDashboard() {
               <div className="flex flex-wrap gap-2">
                 <Link
                   to="/company"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-black hover:bg-gray-800 px-4 py-2 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-black hover:bg-gray-800 px-4 py-2 rounded-full transition-colors"
                 >
                   <Building2 size={13} /> {t.dashboard.setupCompanyProfile}
                 </Link>
                 <button
                   onClick={() => setShowKPIEditor(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-full transition-colors"
                 >
                   <Edit3 size={13} /> {t.dashboard.addYourKPIs}
                 </button>
@@ -553,7 +553,7 @@ export default function FounderDashboard() {
             <p className="text-sm font-medium text-indigo-900">{t.dashboard.kpisNotSet.replace('{count}', String(emptyCount)).replace('{s}', emptyCount > 1 ? 's' : '')}</p>
             <p className="text-xs text-indigo-600 mt-0.5">{t.dashboard.kpisNudge}</p>
           </div>
-          <button onClick={() => setShowKPIEditor(true)} className="text-xs font-semibold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap">
+          <button onClick={() => setShowKPIEditor(true)} className="text-xs font-semibold text-indigo-700 bg-indigo-100 hover:bg-indigo-200 px-3 py-1.5 rounded-full transition-colors whitespace-nowrap">
             {t.dashboard.fillInKPIs}
           </button>
         </div>
@@ -573,7 +573,7 @@ export default function FounderDashboard() {
               </p>
               <Link
                 to="/applications/apply"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 px-4 py-2 rounded-full transition-colors"
               >
                 <FileText size={13} /> {t.dashboard.submitApplication}
               </Link>
@@ -596,7 +596,7 @@ export default function FounderDashboard() {
               </p>
               <Link
                 to="/applications/apply"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-full transition-colors"
               >
                 <ArrowRight size={13} /> {t.dashboard.continueApplication}
               </Link>
@@ -789,7 +789,7 @@ export default function FounderDashboard() {
                 <button
                   onClick={addMilestone}
                   disabled={!newMilestone.trim()}
-                  className="px-3 py-1.5 bg-black text-white text-xs font-medium rounded-xl disabled:opacity-30"
+                  className="px-3 py-1.5 bg-black text-white text-xs font-medium rounded-full disabled:opacity-30"
                 >
                   <Plus size={12} />
                 </button>
@@ -805,7 +805,7 @@ export default function FounderDashboard() {
                     <button
                       onClick={() => toggleMilestone(m.id)}
                       className={cn(
-                        'mt-0.5 w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center transition-colors',
+                        'mt-0.5 w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors',
                         m.done ? 'bg-emerald-500 border-emerald-500' : 'border-gray-300 hover:border-gray-500'
                       )}
                     >
@@ -861,7 +861,7 @@ export default function FounderDashboard() {
               {t.dashboard.regularUpdates}
             </p>
             <Link to="/activities/new"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white text-indigo-700 px-3 py-1.5 rounded-full hover:bg-indigo-50 transition-colors"
             >
               <Plus size={12} /> {t.dashboard.postUpdate}
             </Link>

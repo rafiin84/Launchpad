@@ -116,7 +116,7 @@ export function NotificationBell({ className, size = 17 }: NotificationBellProps
       <button
         ref={btnRef}
         onClick={toggleDropdown}
-        className="relative p-2 rounded-xl hover:bg-gray-100 transition-colors"
+        className="relative p-2 rounded-full hover:bg-gray-100 transition-colors"
       >
         <Bell size={size} className="text-gray-600" />
         {unreadCount > 0 && (
@@ -145,7 +145,7 @@ export function NotificationBell({ className, size = 17 }: NotificationBellProps
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllAsRead}
-                  className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
+                  className="p-1.5 rounded-full hover:bg-gray-100 transition-colors text-gray-500 hover:text-gray-700"
                   title={t.notifications.markAllRead}
                 >
                   <CheckCheck size={14} />
@@ -154,7 +154,7 @@ export function NotificationBell({ className, size = 17 }: NotificationBellProps
               {notifications.length > 0 && (
                 <button
                   onClick={handleClearAll}
-                  className="p-1.5 rounded-lg hover:bg-red-50 transition-colors text-gray-400 hover:text-red-500"
+                  className="p-1.5 rounded-full hover:bg-red-50 transition-colors text-gray-400 hover:text-red-500"
                   title={t.notifications.clearAll}
                 >
                   <Trash2 size={14} />

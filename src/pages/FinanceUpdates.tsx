@@ -176,7 +176,7 @@ function FinanceUpdatesPage() {
         <span className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-400 inline-flex items-center justify-center mb-4"><Building2 size={24} /></span>
         <p className="text-base font-semibold text-gray-900">{t.pageNoProfileTitle}</p>
         <p className="text-sm text-gray-500 mt-1">{t.pageNoProfile}</p>
-        <Link to="/company" className="inline-flex items-center gap-1.5 mt-5 text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-xl hover:bg-gray-800">{t.openCompany}<ChevronRight size={14} /></Link>
+        <Link to="/company" className="inline-flex items-center gap-1.5 mt-5 text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-full hover:bg-gray-800">{t.openCompany}<ChevronRight size={14} /></Link>
       </div>
     );
   }
@@ -186,7 +186,7 @@ function FinanceUpdatesPage() {
         <AlertCircle size={22} className="text-red-300 mx-auto mb-2" />
         <p className="text-sm font-medium text-red-600">{t.loadFailed}</p>
         <p className="text-xs text-red-400 mt-1 break-words">{error}</p>
-        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
+        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
       </div>
     );
   }
@@ -221,18 +221,18 @@ function FinanceUpdatesPage() {
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 bg-gray-100/80 rounded-2xl" role="tablist">
+        <div className="inline-flex p-1 bg-gray-100/80 rounded-full" role="tablist">
           {([['reports', t.tabReports, BarChart3], ['trends', t.tabTrends, LineChart]] as const).map(([id, text, Icon]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-              className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all', tab === id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
+              className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all', tab === id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
               <Icon size={14} />{text}
             </button>
           ))}
         </div>
-        <div className="inline-flex p-1 bg-gray-100/80 rounded-2xl overflow-x-auto max-w-full" role="tablist" aria-label={t.formFrequency}>
+        <div className="inline-flex p-1 bg-gray-100/80 rounded-full overflow-x-auto max-w-full" role="tablist" aria-label={t.formFrequency}>
           {frequencies.map(f => (
             <button key={f} role="tab" aria-selected={activeFreq === f} onClick={() => { setFreq(f); setYearFilter(''); }}
-              className={cn('px-3.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all', activeFreq === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{f}</button>
+              className={cn('px-3.5 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all', activeFreq === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{f}</button>
           ))}
         </div>
       </div>

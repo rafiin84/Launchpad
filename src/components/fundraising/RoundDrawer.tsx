@@ -52,7 +52,7 @@ export default function RoundDrawer({ round, t, locale, onClose, onEdit, onRevie
               <h2 className="text-xl font-bold text-gray-900 break-words">{round.name}</h2>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5"><StatusPill status={round.status} t={t} /><ConfirmationPill status={round.confirmationStatus} t={t} /></div>
             </div>
-            <button onClick={onClose} aria-label={t.close} className="p-1.5 rounded-lg text-gray-400 hover:bg-white hover:text-gray-700"><X size={18} /></button>
+            <button onClick={onClose} aria-label={t.close} className="p-1.5 rounded-full text-gray-400 hover:bg-white hover:text-gray-700"><X size={18} /></button>
           </div>
           <div className="relative mt-4">
             <div className="flex items-end justify-between text-sm mb-1.5">
@@ -62,10 +62,10 @@ export default function RoundDrawer({ round, t, locale, onClose, onEdit, onRevie
             <RaiseBar round={round} t={t} />
             <div className="mt-2"><RaiseLegend t={t} /></div>
           </div>
-          <div className="relative mt-4 inline-flex p-1 bg-white/80 rounded-xl border border-gray-100" role="tablist">
+          <div className="relative mt-4 inline-flex p-1 bg-white/80 rounded-full border border-gray-100" role="tablist">
             {([['overview', t.tabOverview], ['funds', t.tabFunds], ['conversations', `${t.tabConversations} (${round.conversations.length})`]] as const).map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={cn('px-3 py-1.5 rounded-lg text-xs font-medium', tab === id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800')}>{label}</button>
+                className={cn('px-3 py-1.5 rounded-full text-xs font-medium', tab === id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800')}>{label}</button>
             ))}
           </div>
         </header>

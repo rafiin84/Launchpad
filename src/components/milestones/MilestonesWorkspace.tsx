@@ -68,10 +68,10 @@ export default function MilestonesWorkspace({ milestones, role, t, locale, today
         <div className="flex items-center gap-2">
           {toolbar}
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={visible.length === 0}><Download size={12} className="mr-1.5" />{t.exportCsv}</Button>
-          <div className="inline-flex p-1 bg-gray-100/80 rounded-xl" role="tablist">
+          <div className="inline-flex p-1 bg-gray-100/80 rounded-full" role="tablist">
             {([['roadmap', t.viewRoadmap, GanttChart], ['board', t.viewBoard, Columns3], ['list', t.viewList, List]] as const).map(([id, label, Icon]) => (
               <button key={id} role="tab" aria-selected={view === id} onClick={() => pickView(id)} title={label}
-                className={cn('inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium', view === id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}><Icon size={13} /><span className="hidden sm:inline">{label}</span></button>
+                className={cn('inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium', view === id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}><Icon size={13} /><span className="hidden sm:inline">{label}</span></button>
             ))}
           </div>
         </div>

@@ -200,11 +200,11 @@ export default function InvestorFounders() {
           />
         </div>
         <div className="flex items-center gap-2 ml-auto">
-          <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
+          <div className="flex items-center bg-gray-100 rounded-full p-0.5">
             <button
               onClick={() => setView('list')}
               className={cn(
-                'p-1.5 rounded-md transition-all',
+                'p-1.5 rounded-full transition-all',
                 view === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
               )}
             >
@@ -213,7 +213,7 @@ export default function InvestorFounders() {
             <button
               onClick={() => setView('grid')}
               className={cn(
-                'p-1.5 rounded-md transition-all',
+                'p-1.5 rounded-full transition-all',
                 view === 'grid' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'
               )}
             >

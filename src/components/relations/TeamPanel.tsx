@@ -67,8 +67,8 @@ function TeamEditor({ team, t, onClose, onSave }: { team: TeamContact[]; t: RelT
             <div className="sm:col-span-3"><Input label={t.teamEmail} type="email" value={c.email} onChange={e => set(c.id, { email: e.target.value })} /></div>
             <div className="sm:col-span-2"><Input label={t.teamPhone} value={c.phone} onChange={e => set(c.id, { phone: e.target.value })} /></div>
             <div className="sm:col-span-1 flex sm:flex-col items-center gap-2 pb-1">
-              <button type="button" title={t.teamPrimary} aria-pressed={c.primary} onClick={() => set(c.id, { primary: true })} className={cn('p-1.5 rounded-lg', c.primary ? 'text-amber-500 bg-amber-50' : 'text-gray-300 hover:text-amber-400')}><Star size={14} className={c.primary ? 'fill-amber-300' : ''} /></button>
-              <button type="button" aria-label={t.remove} onClick={() => setList(l => l.filter(x => x.id !== c.id))} className="p-1.5 rounded-lg text-gray-300 hover:text-rose-500 hover:bg-rose-50"><Trash2 size={14} /></button>
+              <button type="button" title={t.teamPrimary} aria-pressed={c.primary} onClick={() => set(c.id, { primary: true })} className={cn('p-1.5 rounded-full', c.primary ? 'text-amber-500 bg-amber-50' : 'text-gray-300 hover:text-amber-400')}><Star size={14} className={c.primary ? 'fill-amber-300' : ''} /></button>
+              <button type="button" aria-label={t.remove} onClick={() => setList(l => l.filter(x => x.id !== c.id))} className="p-1.5 rounded-full text-gray-300 hover:text-rose-500 hover:bg-rose-50"><Trash2 size={14} /></button>
             </div>
           </div>
         ))}

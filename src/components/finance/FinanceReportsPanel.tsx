@@ -123,7 +123,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
         <AlertCircle size={20} className="text-red-300 mx-auto mb-2" />
         <p className="text-sm font-medium text-red-600">{t.loadFailed}</p>
         <p className="text-xs text-red-400 mt-1 break-words">{error}</p>
-        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
+        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
       </div>
     );
   }
@@ -139,10 +139,10 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex p-1 bg-gray-100/80 rounded-2xl overflow-x-auto max-w-full" role="tablist">
+        <div className="inline-flex p-1 bg-gray-100/80 rounded-full overflow-x-auto max-w-full" role="tablist">
           {frequencies.map(f => (
             <button key={f} role="tab" aria-selected={activeFreq === f} onClick={() => setFreq(f)}
-              className={cn('px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all', activeFreq === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{f}</button>
+              className={cn('px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all', activeFreq === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{f}</button>
           ))}
         </div>
       </div>

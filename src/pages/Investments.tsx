@@ -203,7 +203,7 @@ function InvestmentsPage() {
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-700">{t.loadFailed}</p>
           <p className="text-xs text-red-500 mt-1 break-words">{error}</p>
-          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
+          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full">
             <RefreshCw size={12} /> {t.retry}
           </button>
         </div>
@@ -238,7 +238,7 @@ function InvestmentsPage() {
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.colStatus}>
               {(['all', ...TX_STATUSES] as StatusFilter[]).map(f => (
                 <button key={f} onClick={() => setStatus(f)} aria-pressed={status === f}
-                  className={cn('px-3 py-1.5 rounded-xl text-xs font-medium transition-colors',
+                  className={cn('px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
                     status === f ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>
                   {f === 'all' ? t.filterAll : statusLabel(t, f)}
                   <span className="ml-1.5 opacity-60 tabular-nums">{f === 'all' ? records.length : counts[f] ?? 0}</span>

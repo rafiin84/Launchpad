@@ -102,7 +102,7 @@ export function Sidebar() {
         {expanded && <span className="flex-1 min-w-0 text-lg font-bold tracking-tight text-gray-900 truncate">Zoho VC CRM</span>}
         <button type="button" onClick={toggle} aria-expanded={expanded}
           title={expanded ? t.nav.collapseMenu : t.nav.expandMenu} aria-label={expanded ? t.nav.collapseMenu : t.nav.expandMenu}
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors flex-shrink-0">
+          className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors flex-shrink-0">
           {expanded ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
         </button>
       </div>

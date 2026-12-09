@@ -64,12 +64,12 @@ export default function MilestoneDrawer({ m, role, t, locale, today, founder, re
                 <span className={cn('text-[11px] font-medium', due.tone === 'rose' ? 'text-rose-600' : due.tone === 'amber' ? 'text-amber-700' : due.tone === 'emerald' ? 'text-emerald-600' : 'text-gray-500')}>{due.text}</span></div>
             </div>
             <ProgressRing value={p} size={60} />
-            <button onClick={onClose} aria-label={t.close} className="p-1.5 rounded-lg text-gray-400 hover:bg-white hover:text-gray-700"><X size={18} /></button>
+            <button onClick={onClose} aria-label={t.close} className="p-1.5 rounded-full text-gray-400 hover:bg-white hover:text-gray-700"><X size={18} /></button>
           </div>
           <div className="relative mt-4 inline-flex flex-wrap p-1 bg-white/80 rounded-xl border border-gray-100" role="tablist">
             {tabs.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={cn('px-3 py-1.5 rounded-lg text-xs font-medium', tab === id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800')}>{label}</button>
+                className={cn('px-3 py-1.5 rounded-full text-xs font-medium', tab === id ? 'bg-gray-900 text-white' : 'text-gray-500 hover:text-gray-800')}>{label}</button>
             ))}
           </div>
         </header>
@@ -88,9 +88,9 @@ export default function MilestoneDrawer({ m, role, t, locale, today, founder, re
                     <li key={f.attachmentId} className="flex items-center gap-3 rounded-2xl border border-gray-100 px-3 py-2.5">
                       <span className="w-8 h-8 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center"><FileText size={14} /></span>
                       <span className="flex-1 min-w-0 text-sm text-gray-800 truncate">{f.fileName || f.attachmentId}</span>
-                      <button type="button" aria-label={f.fileName} disabled={busy} className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50"
+                      <button type="button" aria-label={f.fileName} disabled={busy} className="p-1.5 rounded-full text-gray-400 hover:text-indigo-600 hover:bg-indigo-50"
                         onClick={() => void openMilestoneFile(m, f.attachmentId).then(url => { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60_000); }).catch(() => setMsg({ ok: false, text: t.fileFailed }))}><Download size={14} /></button>
-                      {role === 'Founder' && <button type="button" aria-label={t.remove} disabled={busy} className="p-1.5 rounded-lg text-gray-300 hover:text-rose-500 hover:bg-rose-50"
+                      {role === 'Founder' && <button type="button" aria-label={t.remove} disabled={busy} className="p-1.5 rounded-full text-gray-300 hover:text-rose-500 hover:bg-rose-50"
                         onClick={() => { if (window.confirm(t.removeConfirm)) void run(() => removeMilestoneFile(m, f.attachmentId), t.saved); }}><Trash2 size={14} /></button>}
                     </li>
                   ))}
@@ -220,7 +220,7 @@ function FollowUpsTab({ m, role, t, locale, busy, onSend, onResolve, onReview }:
           <div role="radiogroup" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {REVIEW_STATUSES.map(s => (
               <button key={s} type="button" role="radio" aria-checked={review === s} onClick={() => setReview(s)}
-                className={cn('rounded-xl border px-2 py-1.5 text-xs font-medium', review === s ? 'border-gray-900 bg-white text-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-300')}>{reviewLabel(t, s)}</button>
+                className={cn('rounded-full border px-2 py-1.5 text-xs font-medium', review === s ? 'border-gray-900 bg-white text-gray-900' : 'border-gray-200 text-gray-500 hover:border-gray-300')}>{reviewLabel(t, s)}</button>
             ))}
           </div>
           <Textarea label={t.reviewNote} value={note} onChange={e => setNote(e.target.value)} rows={2} />

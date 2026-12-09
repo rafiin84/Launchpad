@@ -213,7 +213,7 @@ export default function AgendaItemDetail({
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t.votes}>
                   {VOTE_OPTIONS.map(o => (
                     <button key={o} type="button" role="radio" aria-checked={vote.vote === o} onClick={() => setVote(p => ({ ...p, vote: o }))}
-                      className={cn('px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors', vote.vote === o ? VOTE_STYLE[o].on : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50')}>
+                      className={cn('px-3 py-1.5 rounded-full border text-xs font-medium transition-colors', vote.vote === o ? VOTE_STYLE[o].on : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50')}>
                       {label(t.voteOptions, o)}
                     </button>
                   ))}

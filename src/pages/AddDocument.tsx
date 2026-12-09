@@ -233,7 +233,7 @@ export default function AddDocument() {
                   <p className="text-sm font-medium text-gray-900 truncate">{form.fileName}</p>
                   <p className="text-xs text-gray-500">{formatBytes(form.fileSize)}</p>
                 </div>
-                <button type="button" onClick={clearFile} className="flex-shrink-0 p-1.5 rounded-lg hover:bg-gray-200 transition-colors text-gray-400 hover:text-gray-600">
+                <button type="button" onClick={clearFile} className="flex-shrink-0 p-1.5 rounded-full hover:bg-gray-200 transition-colors text-gray-400 hover:text-gray-600">
                   <X className="w-4 h-4" />
                 </button>
               </div>

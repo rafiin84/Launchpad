@@ -44,7 +44,7 @@ export function Modal({ isOpen, onClose, title, children, size = 'md', footer }:
             <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-500"
+              className="p-1.5 rounded-full hover:bg-gray-100 transition-colors text-gray-500"
             >
               <X size={18} />
             </button>

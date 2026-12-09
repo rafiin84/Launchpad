@@ -75,8 +75,8 @@ function CRMCompanyCard({ c, onDelete, logoUrl }: { c: CRMPortfolioRecord; onDel
           </div>
         </Link>
         <div className="flex items-center gap-0.5 flex-shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
-          <Link to={`/portfolio/${c.id}/edit`} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100" title={t.common.edit}><Pencil size={13} /></Link>
-          <button onClick={() => onDelete(c.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50" title={t.common.delete}><Trash2 size={13} /></button>
+          <Link to={`/portfolio/${c.id}/edit`} className="p-1.5 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100" title={t.common.edit}><Pencil size={13} /></Link>
+          <button onClick={() => onDelete(c.id)} className="p-1.5 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50" title={t.common.delete}><Trash2 size={13} /></button>
         </div>
       </div>
       <Link to={`/portfolio/${c.id}`} className="block">
@@ -158,8 +158,8 @@ function PortfolioTable({ companies, onDelete, logoMap }: { companies: CRMPortfo
               <td className="px-3 py-3.5 text-gray-600 whitespace-nowrap">{c.modifiedTime ? formatDate(c.modifiedTime, language === 'ja' ? 'ja-JP' : 'en-US') : '—'}</td>
               <td className="px-3 py-3.5 pr-5 sm:pr-7">
                 <div className="flex items-center gap-1 justify-end opacity-60 group-hover:opacity-100 transition-opacity">
-                  <Link to={`/portfolio/${c.id}/edit`} className="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100" title={t.common.edit}><Pencil size={13} /></Link>
-                  <button onClick={() => onDelete(c.id)} className="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50" title={t.common.delete}><Trash2 size={13} /></button>
+                  <Link to={`/portfolio/${c.id}/edit`} className="flex items-center justify-center w-7 h-7 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100" title={t.common.edit}><Pencil size={13} /></Link>
+                  <button onClick={() => onDelete(c.id)} className="flex items-center justify-center w-7 h-7 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50" title={t.common.delete}><Trash2 size={13} /></button>
                 </div>
               </td>
             </tr>
@@ -361,7 +361,7 @@ export default function Portfolio() {
               <p className="text-sm font-medium text-amber-800">{t.portfolioPage.connectCRM}</p>
               <p className="text-xs text-amber-600 mt-0.5">{t.portfolioPage.connectCRMDesc}</p>
             </div>
-            <Link to="/login" className="text-xs font-semibold text-amber-700 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg transition-colors flex-shrink-0">
+            <Link to="/login" className="text-xs font-semibold text-amber-700 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full transition-colors flex-shrink-0">
               {t.portfolioPage.connect}
             </Link>
           </div>
@@ -379,7 +379,7 @@ export default function Portfolio() {
                 <button
                   onClick={handleFetchModules}
                   disabled={modulesLoading}
-                  className="flex-shrink-0 flex items-center gap-1.5 text-xs font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors"
+                  className="flex-shrink-0 flex items-center gap-1.5 text-xs font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-full transition-colors"
                 >
                   {modulesLoading
                     ? <><Loader2 size={12} className="animate-spin" /> {t.common.loading}…</>
@@ -462,7 +462,7 @@ export default function Portfolio() {
             <Building2 size={28} className="text-gray-200 mx-auto mb-3" />
             <p className="text-sm font-medium text-gray-500 mb-1">{t.investorDashboard.noPortfolioCompanies}</p>
             <p className="text-xs text-gray-400 mb-4">{t.portfolioPage.noCompaniesDesc}</p>
-            <Link to="/portfolio/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors">
+            <Link to="/portfolio/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors">
               <Plus size={14} /> {t.investorDashboard.addCompany}
             </Link>
           </div>

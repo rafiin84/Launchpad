@@ -94,7 +94,7 @@ function InvestorProfile() {
         action={
           <button
             onClick={() => navigate('/profile/edit')}
-            className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-4 py-2 rounded-xl hover:border-gray-400 hover:bg-gray-50 transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-4 py-2 rounded-full hover:border-gray-400 hover:bg-gray-50 transition-colors"
           >
             <Edit3 size={14} /> {t.profile.editProfile}
           </button>
@@ -227,7 +227,7 @@ function InvestorProfile() {
               <p className="text-xs text-gray-400 mb-4">{t.profile.addBioLocationSkills}</p>
               <button
                 onClick={() => navigate('/profile/edit')}
-                className="inline-flex items-center gap-2 text-sm font-medium bg-black text-white px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-medium bg-black text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
               >
                 <Edit3 size={13} /> {t.profile.completeProfile}
               </button>
@@ -243,7 +243,7 @@ function InvestorProfile() {
               </div>
               <button
                 onClick={handleLogout}
-                className="inline-flex items-center gap-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 px-4 py-2 rounded-xl transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 px-4 py-2 rounded-full transition-colors"
               >
                 <LogOut size={14} /> {t.profile.signOut}
               </button>
@@ -340,7 +340,7 @@ function FounderProfile() {
         action={
           <button
             onClick={() => navigate('/profile/edit')}
-            className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-4 py-2 rounded-xl hover:border-gray-400 hover:bg-gray-50 transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-4 py-2 rounded-full hover:border-gray-400 hover:bg-gray-50 transition-colors"
           >
             <Edit3 size={14} /> {t.profile.editProfile}
           </button>
@@ -445,7 +445,7 @@ function FounderProfile() {
                 <p className="text-xs text-gray-400 mb-4">{t.profile.addBioLocationSkills}</p>
                 <button
                   onClick={() => navigate('/profile/edit')}
-                  className="inline-flex items-center gap-2 text-sm font-medium bg-black text-white px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-medium bg-black text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
                 >
                   <Edit3 size={13} /> {t.profile.completeProfile}
                 </button>
@@ -460,7 +460,7 @@ function FounderProfile() {
                 </div>
                 <button
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 px-4 py-2 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-100 px-4 py-2 rounded-full transition-colors"
                 >
                   <LogOut size={14} /> {t.profile.signOut}
                 </button>

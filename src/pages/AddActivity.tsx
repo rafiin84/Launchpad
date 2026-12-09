@@ -303,14 +303,14 @@ export default function AddActivity() {
                 <Image size={15} className="text-gray-400" />
                 Image <span className="text-xs font-normal text-gray-400">(optional)</span>
               </p>
-              <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+              <div className="flex gap-1 bg-gray-100 rounded-full p-1">
                 {(['upload', 'url'] as const).map(mode => (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => { setImageMode(mode); clearImage(); }}
                     className={cn(
-                      'text-xs font-medium px-3 py-1 rounded-md transition-all capitalize',
+                      'text-xs font-medium px-3 py-1 rounded-full transition-all capitalize',
                       imageMode === mode ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'
                     )}
                   >

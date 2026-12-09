@@ -44,7 +44,7 @@ function DealCard({ deal, onDelete, showAI }: { deal: CRMDeal; onDelete: (id: st
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-5 hover:border-gray-200 hover:shadow-sm transition-all group">
       <div className="flex items-start gap-4">
-        <Link to={`/deals/${deal.id}`} className="w-10 h-10 rounded-xl bg-gray-100 flex-shrink-0 flex items-center justify-center">
+        <Link to={`/deals/${deal.id}`} className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center">
           <TrendingUp size={16} className="text-gray-400" />
         </Link>
         <div className="flex-1 min-w-0">
@@ -70,7 +70,7 @@ function DealCard({ deal, onDelete, showAI }: { deal: CRMDeal; onDelete: (id: st
           {aiScore && <AIScoreRing score={aiScore.score} size={40} label="Score" />}
           <button
             onClick={() => onDelete(deal.id)}
-            className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
             title="Delete"
           >
             <Trash2 size={13} />
@@ -183,7 +183,7 @@ export default function DealFlow() {
             <button
               onClick={() => setShowAI(!showAI)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all',
+                'flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all',
                 showAI
                   ? 'bg-gradient-to-r from-violet-500 to-indigo-600 text-white shadow-sm'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -191,7 +191,7 @@ export default function DealFlow() {
             >
               <Sparkles size={12} /> AI Scores
             </button>
-            <Link to="/deals/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors">
+            <Link to="/deals/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors">
               <Plus size={15} /> Add Deal
             </Link>
           </div>
@@ -206,7 +206,7 @@ export default function DealFlow() {
             <p className="text-sm font-medium text-amber-800">Connect Zoho CRM to see live data</p>
             <p className="text-xs text-amber-600 mt-0.5">Go to Login and sign in with Zoho CRM.</p>
           </div>
-          <Link to="/login" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg transition-colors">Connect</Link>
+          <Link to="/login" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full transition-colors">Connect</Link>
         </div>
       )}
 
@@ -237,7 +237,7 @@ export default function DealFlow() {
             <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center">
               <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
               <p className="text-sm text-red-600 mb-3">{error}</p>
-              <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg transition-colors">
+              <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full transition-colors">
                 <RefreshCw size={12} /> Retry
               </button>
             </div>
@@ -249,7 +249,7 @@ export default function DealFlow() {
               <TrendingUp size={28} className="text-gray-200 mx-auto mb-3" />
               <p className="text-sm font-medium text-gray-500 mb-1">No deals yet</p>
               <p className="text-xs text-gray-400 mb-4">Add your first deal to get started.</p>
-              <Link to="/deals/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl">
+              <Link to="/deals/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full">
                 <Plus size={14} /> Add Deal
               </Link>
             </div>

@@ -25,7 +25,7 @@ export function Tabs({ tabs, activeTab, onChange, className, variant = 'underlin
             key={tab.id}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all',
               activeTab === tab.id
                 ? 'bg-black text-white'
                 : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'

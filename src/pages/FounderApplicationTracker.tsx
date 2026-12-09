@@ -440,7 +440,7 @@ function GenericDocUpload({ app, onRefresh }: { app: InvestmentApplication; onRe
                   <button
                     onClick={() => handleRemove(docType)}
                     disabled={isBusy}
-                    className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40 transition-colors"
+                    className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40 transition-colors"
                   >
                     <Trash2 size={9} /> {isBusy ? 'Removing…' : 'Delete & re-send'}
                   </button>
@@ -452,7 +452,7 @@ function GenericDocUpload({ app, onRefresh }: { app: InvestmentApplication; onRe
                     <button
                       onClick={() => triggerFile(docType)}
                       disabled={isBusy}
-                      className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg bg-yellow-500 text-white hover:bg-yellow-600 disabled:opacity-40 transition-colors"
+                      className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-full bg-yellow-500 text-white hover:bg-yellow-600 disabled:opacity-40 transition-colors"
                     >
                       <Upload size={9} /> {isBusy && fileTarget === docType ? 'Uploading…' : 'Upload'}
                     </button>
@@ -711,14 +711,14 @@ function ApplicationCard({ app, expanded, onToggle, onRefresh, onDelete, hidePro
           <>
             <Link
               to={`/applications/apply?edit=${app.id}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full transition-colors"
             >
               <FileText size={12} /> {t.applicationTracker.continueEditing}
             </Link>
             {onDelete && (
               <button
                 onClick={() => { if (window.confirm('Delete this draft?')) onDelete(); }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-full transition-colors"
               >
                 <Trash2 size={12} /> Delete
               </button>
@@ -728,7 +728,7 @@ function ApplicationCard({ app, expanded, onToggle, onRefresh, onDelete, hidePro
           <>
             <button
               onClick={onToggle}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 py-1.5 rounded-full transition-colors"
             >
               {expanded ? t.applicationTracker.hideDetails : t.applicationTracker.viewDetails}
               <ArrowRight size={12} className={cn('transition-transform', expanded && 'rotate-90')} />
@@ -736,7 +736,7 @@ function ApplicationCard({ app, expanded, onToggle, onRefresh, onDelete, hidePro
             {!isApplicationLocked(app) && (
               <Link
                 to={`/applications/apply?edit=${app.id}`}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-full transition-colors"
               >
                 <Edit2 size={12} /> {t.applicationTracker.editApplication}
               </Link>
@@ -814,7 +814,7 @@ export default function FounderApplicationTracker() {
         <div className="flex justify-end mb-4">
           <Link
             to="/applications/apply"
-            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
           >
             <Plus size={14} /> {applications.some(a => a.status === 'rejected') ? t.applicationTracker.reApply : t.applicationTracker.newApplication}
           </Link>
@@ -838,7 +838,7 @@ export default function FounderApplicationTracker() {
           <p className="text-xs text-gray-500 mb-5">Your sign-in has timed out. Please sign in again to see your applications.</p>
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
           >
             Sign in again
           </Link>
@@ -853,7 +853,7 @@ export default function FounderApplicationTracker() {
           <p className="text-xs text-gray-400 mb-5">{t.applicationTracker.noApplicationDesc}</p>
           <Link
             to="/applications/apply"
-            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
           >
             <Plus size={14} /> {t.applicationTracker.applyNow}
           </Link>

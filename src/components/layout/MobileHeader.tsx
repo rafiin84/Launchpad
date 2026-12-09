@@ -26,7 +26,7 @@ export function MobileHeader() {
         <div className="flex items-center gap-3 px-4 py-3">
           <button
             onClick={() => navigate(backPath)}
-            className="p-1.5 rounded-xl hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-full hover:bg-gray-100 transition-colors"
           >
             <ArrowLeft size={18} className="text-gray-600" />
           </button>
@@ -95,7 +95,7 @@ export function MobileHeader() {
 
           {isSearchOnly && (
             <button
-              className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-full hover:bg-gray-100 transition-colors"
               title="Search"
               onClick={() => document.getElementById('page-search')?.focus()}
             >
@@ -106,7 +106,7 @@ export function MobileHeader() {
           {isDocuments && (
             <>
               <button
-                className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-full hover:bg-gray-100 transition-colors"
                 title="Search"
                 onClick={() => document.getElementById('page-search')?.focus()}
               >
@@ -114,7 +114,7 @@ export function MobileHeader() {
               </button>
               <Link
                 to="/documents/new"
-                className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-full hover:bg-gray-100 transition-colors"
                 title="Add Document"
               >
                 <Plus size={18} className="text-gray-600" />
@@ -126,7 +126,7 @@ export function MobileHeader() {
             <>
               <Link
                 to="/portfolio/new"
-                className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-full hover:bg-gray-100 transition-colors"
                 title="Add Company"
               >
                 <Plus size={18} className="text-gray-600" />
@@ -138,7 +138,7 @@ export function MobileHeader() {
           {isApplications && isFounder && (
             <Link
               to="/applications/apply"
-              className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+              className="p-2 rounded-full hover:bg-gray-100 transition-colors"
               title="Add Application"
             >
               <Plus size={18} className="text-gray-600" />
@@ -148,7 +148,7 @@ export function MobileHeader() {
           {isFounders && (
             <>
               <button
-                className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+                className="p-2 rounded-full hover:bg-gray-100 transition-colors"
                 title="Add Founder"
                 onClick={() => {
                   // Dispatch custom event that the Founders page listens for

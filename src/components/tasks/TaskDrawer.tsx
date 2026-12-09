@@ -141,7 +141,7 @@ export default function TaskDrawer({
               </h2>
               <WhenLabel status={status} t={t} locale={locale} className="mt-1" />
             </div>
-            <button onClick={actions.onClose} aria-label={t.close} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X size={18} /></button>
+            <button onClick={actions.onClose} aria-label={t.close} className="p-1.5 rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700"><X size={18} /></button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -271,13 +271,13 @@ export default function TaskDrawer({
                             {mark && <span className="text-[11px] text-gray-500">{mark.status === 'done' ? t.occDone : t.occSkipped}</span>}
                             {perms.progress && (mark ? (
                               <button disabled={busy} onClick={() => actions.onOccurrence(o.key, null)} title={t.occReopen}
-                                className="p-1 rounded-lg text-gray-400 hover:bg-gray-100"><RotateCcw size={13} /></button>
+                                className="p-1 rounded-full text-gray-400 hover:bg-gray-100"><RotateCcw size={13} /></button>
                             ) : (
                               <>
                                 <button disabled={busy} onClick={() => actions.onOccurrence(o.key, 'done')} title={t.occMarkDone}
-                                  className="p-1 rounded-lg text-emerald-600 hover:bg-emerald-50"><Check size={14} /></button>
+                                  className="p-1 rounded-full text-emerald-600 hover:bg-emerald-50"><Check size={14} /></button>
                                 <button disabled={busy} onClick={() => actions.onOccurrence(o.key, 'skipped')} title={t.occSkip}
-                                  className="p-1 rounded-lg text-gray-400 hover:bg-gray-100"><SkipForward size={13} /></button>
+                                  className="p-1 rounded-full text-gray-400 hover:bg-gray-100"><SkipForward size={13} /></button>
                               </>
                             ))}
                           </li>

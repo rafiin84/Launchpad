@@ -162,7 +162,7 @@ export default function Notifications() {
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllAsRead}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   {t.notifications.markAllRead}
@@ -170,7 +170,7 @@ export default function Notifications() {
               )}
               <button
                 onClick={handleClearAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-gray-200 rounded-lg hover:bg-red-50 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-gray-200 rounded-full hover:bg-red-50 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {t.notifications.clearAll}

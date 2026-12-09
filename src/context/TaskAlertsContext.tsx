@@ -135,7 +135,7 @@ export function TaskAlertsProvider({ children }: { children: ReactNode }) {
                   className="text-xs font-medium text-indigo-600 hover:underline mt-1">{t.open}</button>
               </div>
               <button onClick={() => setToasts(prev => prev.filter(y => y.key !== x.key))} aria-label={t.dismiss}
-                className="self-start p-1 rounded-lg text-gray-400 hover:bg-gray-100"><X size={14} /></button>
+                className="self-start p-1 rounded-full text-gray-400 hover:bg-gray-100"><X size={14} /></button>
             </div>
           ))}
         </div>

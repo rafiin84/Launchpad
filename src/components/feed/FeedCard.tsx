@@ -125,7 +125,7 @@ export function FeedCard({ post, onUpdate }: FeedCardProps) {
               key={r.emoji}
               onClick={() => handleReact(r.emoji)}
               className={cn(
-                'flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-sm transition-all',
+                'flex items-center gap-1 px-2.5 py-1.5 rounded-full text-sm transition-all',
                 r.userReacted
                   ? 'bg-indigo-50 text-indigo-700 font-medium'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
@@ -138,7 +138,7 @@ export function FeedCard({ post, onUpdate }: FeedCardProps) {
           {localPost.reactions.length < 3 && (
             <button
               onClick={() => handleReact('👍')}
-              className="px-2.5 py-1.5 rounded-xl text-sm text-gray-400 hover:bg-gray-50 hover:text-gray-700 transition-all"
+              className="px-2.5 py-1.5 rounded-full text-sm text-gray-400 hover:bg-gray-50 hover:text-gray-700 transition-all"
             >
               +
             </button>
@@ -149,7 +149,7 @@ export function FeedCard({ post, onUpdate }: FeedCardProps) {
         <button
           onClick={() => setShowComments(!showComments)}
           className={cn(
-            'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all',
+            'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all',
             showComments ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:bg-gray-50'
           )}
         >
@@ -174,7 +174,7 @@ export function FeedCard({ post, onUpdate }: FeedCardProps) {
                   <button
                     key={r.emoji}
                     className={cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs mt-1.5 mr-1',
+                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs mt-1.5 mr-1',
                       r.userReacted ? 'bg-indigo-50 text-indigo-700' : 'bg-white text-gray-600 border border-gray-200'
                     )}
                   >

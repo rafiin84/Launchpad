@@ -105,7 +105,7 @@ function ArticleDetail({ article, onClose }: { article: KnowledgeArticle; onClos
             <button
               onClick={handleHelpful}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all',
                 marked ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               )}
             >
@@ -215,7 +215,7 @@ export default function Knowledge() {
             key={cat}
             onClick={() => setCategory(cat)}
             className={cn(
-              'px-3 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap flex-shrink-0',
+              'px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap flex-shrink-0',
               category === cat ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             )}
           >

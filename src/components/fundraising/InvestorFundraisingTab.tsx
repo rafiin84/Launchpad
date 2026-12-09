@@ -49,7 +49,7 @@ export default function InvestorFundraisingTab({ founderCompanyId, portfolioId, 
         <AlertCircle size={20} className="text-red-300 mx-auto mb-2" />
         <p className="text-sm font-medium text-red-600">{t.loadFailed}</p>
         <p className="text-xs text-red-400 mt-1 break-words">{error}</p>
-        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
+        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
       </div>
     );
   }
@@ -140,7 +140,7 @@ function ConfirmModal({ round, portfolioId, reviewerName, t, locale, onClose, on
         <div role="radiogroup" aria-label={t.confirmStatusLabel} className="grid grid-cols-3 gap-2">
           {Object.values(CONFIRMATION).map(s => (
             <button key={s} type="button" role="radio" aria-checked={status === s} onClick={() => setStatus(s)}
-              className={`rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${status === s ? (s === CONFIRMATION.confirmed ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : s === CONFIRMATION.query ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-gray-300 bg-gray-50 text-gray-800') : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
+              className={`rounded-full border px-3 py-2 text-sm font-medium transition-colors ${status === s ? (s === CONFIRMATION.confirmed ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : s === CONFIRMATION.query ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-gray-300 bg-gray-50 text-gray-800') : 'border-gray-200 text-gray-500 hover:border-gray-300'}`}>
               {confirmLabel(t, s)}
             </button>
           ))}

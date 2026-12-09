@@ -103,7 +103,7 @@ export function CreatePost({ onPost }: CreatePostProps) {
             <button
               key={pt.type}
               onClick={() => { setPostType(pt.type); setExpanded(true); }}
-              className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all', pt.bg, pt.text, 'hover:opacity-80')}
+              className={cn('flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all', pt.bg, pt.text, 'hover:opacity-80')}
             >
               <span>{pt.emoji}</span>
               <span className="hidden sm:inline">{pt.label}</span>
@@ -131,7 +131,7 @@ export function CreatePost({ onPost }: CreatePostProps) {
             </button>
           </div>
         </div>
-        <button onClick={() => setExpanded(false)} className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-400">
+        <button onClick={() => setExpanded(false)} className="p-1.5 rounded-full hover:bg-gray-100 transition-colors text-gray-400">
           <X size={16} />
         </button>
       </div>
@@ -145,7 +145,7 @@ export function CreatePost({ onPost }: CreatePostProps) {
               key={pt.type}
               onClick={() => setPostType(pt.type)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
                 postType === pt.type
                   ? cn(pt.activeBg, pt.text, 'border-current')
                   : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
@@ -185,7 +185,7 @@ export function CreatePost({ onPost }: CreatePostProps) {
               key={v}
               onClick={() => setVisibility(v)}
               className={cn(
-                'flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all',
+                'flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium transition-all',
                 visibility === v ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100'
               )}
             >

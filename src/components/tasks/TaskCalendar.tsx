@@ -91,7 +91,7 @@ function MonthCell({
         </button>
         {canCreate && (
           <button onClick={() => onCreate(key)} aria-label={t.addOn.replace('{date}', day.toLocaleDateString(locale, { month: 'short', day: 'numeric' }))}
-            className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded-md text-gray-400 hover:bg-gray-200 hover:text-gray-700 transition-opacity">
+            className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded-full text-gray-400 hover:bg-gray-200 hover:text-gray-700 transition-opacity">
             <Plus size={12} />
           </button>
         )}

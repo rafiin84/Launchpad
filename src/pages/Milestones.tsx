@@ -99,7 +99,7 @@ function MilestonesPage() {
         <span className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-400 inline-flex items-center justify-center mb-4"><Building2 size={24} /></span>
         <p className="text-base font-semibold text-gray-900">{t.noProfileTitle}</p>
         <p className="text-sm text-gray-500 mt-1">{t.noProfile}</p>
-        <Link to="/company" className="inline-flex items-center gap-1.5 mt-5 text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-xl hover:bg-gray-800">{t.openCompany}<ChevronRight size={14} /></Link>
+        <Link to="/company" className="inline-flex items-center gap-1.5 mt-5 text-sm font-medium bg-gray-900 text-white px-4 py-2 rounded-full hover:bg-gray-800">{t.openCompany}<ChevronRight size={14} /></Link>
       </div>
     );
   }
@@ -109,7 +109,7 @@ function MilestonesPage() {
         <AlertCircle size={22} className="text-red-300 mx-auto mb-2" />
         <p className="text-sm font-medium text-red-600">{t.loadFailed}</p>
         <p className="text-xs text-red-400 mt-1 break-words">{error}</p>
-        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
+        <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-500 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
       </div>
     );
   }

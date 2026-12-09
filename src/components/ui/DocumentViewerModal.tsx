@@ -23,14 +23,14 @@ export function DocumentViewerModal({ title, fileName, url, loading, error, prev
           <button
             onClick={onDownload}
             disabled={!url}
-            className="p-2 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40"
+            className="p-2 rounded-full text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40"
             title="Download"
           >
             <Download size={18} />
           </button>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+            className="p-2 rounded-full text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
             title="Close"
           >
             <X size={18} />
@@ -60,7 +60,7 @@ export function DocumentViewerModal({ title, fileName, url, loading, error, prev
               <p className="text-sm text-gray-200 max-w-sm">Preview isn't available for this file type.</p>
               <button
                 onClick={onDownload}
-                className="inline-flex items-center gap-1.5 text-xs font-medium bg-white text-gray-900 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium bg-white text-gray-900 px-3 py-1.5 rounded-full hover:bg-gray-100 transition-colors"
               >
                 <Download size={12} /> Download file
               </button>

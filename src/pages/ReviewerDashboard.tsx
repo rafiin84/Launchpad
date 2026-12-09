@@ -100,7 +100,7 @@ export default function ReviewerDashboard() {
 
       <Link
         to="/applications"
-        className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-gray-800 transition-colors"
+        className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2.5 rounded-full hover:bg-gray-800 transition-colors"
       >
         {t.reviewerDashboard.goToQueue} <ArrowRight size={14} />
       </Link>

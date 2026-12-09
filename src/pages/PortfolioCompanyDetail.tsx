@@ -156,10 +156,10 @@ export default function PortfolioCompanyDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <Link to={`/portfolio/${id}/edit`} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-xl hover:bg-gray-50 transition-colors">
+            <Link to={`/portfolio/${id}/edit`} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-full hover:bg-gray-50 transition-colors">
               <Edit2 size={13} /><span className="hidden sm:inline">{all.common.edit}</span>
             </Link>
-            <button onClick={() => setShowDeleteModal(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-rose-500 bg-white border border-rose-100 px-3 py-1.5 rounded-xl hover:bg-rose-50 transition-colors">
+            <button onClick={() => setShowDeleteModal(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-rose-500 bg-white border border-rose-100 px-3 py-1.5 rounded-full hover:bg-rose-50 transition-colors">
               <Trash2 size={13} /><span className="hidden sm:inline">{all.common.delete}</span>
             </button>
           </div>
@@ -167,10 +167,10 @@ export default function PortfolioCompanyDetail() {
       </div>
 
       {/* Tabs */}
-      <div className="inline-flex p-1 bg-gray-100/80 rounded-2xl overflow-x-auto max-w-full mb-5" role="tablist">
+      <div className="inline-flex p-1 bg-gray-100/80 rounded-full overflow-x-auto max-w-full mb-5" role="tablist">
         {tabs.map(tab => (
           <button key={tab.key} role="tab" aria-selected={activeTab === tab.key} onClick={() => setActiveTab(tab.key)}
-            className={cn('px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all', activeTab === tab.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
+            className={cn('px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all', activeTab === tab.key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
             {tab.label}
           </button>
         ))}

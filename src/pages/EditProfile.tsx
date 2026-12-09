@@ -196,7 +196,7 @@ function ImageCropModal({ imageSrc, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={() => setZoom(z => Math.max(0.2, z - 0.15))}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
             title="Zoom out"
           >
             <ZoomOut size={14} />
@@ -213,7 +213,7 @@ function ImageCropModal({ imageSrc, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={() => setZoom(z => Math.min(5, z + 0.15))}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
             title="Zoom in"
           >
             <ZoomIn size={14} />
@@ -221,7 +221,7 @@ function ImageCropModal({ imageSrc, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={() => setRotation(r => (r + 90) % 360)}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
             title="Rotate"
           >
             <RotateCw size={14} />
@@ -229,7 +229,7 @@ function ImageCropModal({ imageSrc, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={() => { setOffset({ x: 0, y: 0 }); setZoom(1); setRotation(0); }}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
             title="Reset"
           >
             <Move size={14} />
@@ -240,14 +240,14 @@ function ImageCropModal({ imageSrc, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl transition-colors"
+            className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-full transition-colors"
           >
             {t.common.cancel}
           </button>
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-xl transition-colors"
+            className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-full transition-colors"
           >
             {t.profile.apply}
           </button>
@@ -556,14 +556,14 @@ function InvestorEditProfile() {
                 <button
                   type="button"
                   onClick={() => coverFileRef.current?.click()}
-                  className="flex items-center gap-1 text-xs font-medium text-white bg-black/60 backdrop-blur-sm px-2.5 py-1.5 rounded-lg hover:bg-black/80 transition-colors"
+                  className="flex items-center gap-1 text-xs font-medium text-white bg-black/60 backdrop-blur-sm px-2.5 py-1.5 rounded-full hover:bg-black/80 transition-colors"
                 >
                   <ImagePlus size={12} /> {t.profile.change}
                 </button>
                 <button
                   type="button"
                   onClick={removeCover}
-                  className="flex items-center gap-1 text-xs font-medium text-white bg-red-500/80 backdrop-blur-sm px-2.5 py-1.5 rounded-lg hover:bg-red-600 transition-colors"
+                  className="flex items-center gap-1 text-xs font-medium text-white bg-red-500/80 backdrop-blur-sm px-2.5 py-1.5 rounded-full hover:bg-red-600 transition-colors"
                 >
                   <X size={12} /> {t.common.remove}
                 </button>
@@ -744,7 +744,7 @@ function InvestorEditProfile() {
             />
             <button
               onClick={addTag}
-              className="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl flex items-center justify-center transition-colors"
+              className="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full flex items-center justify-center transition-colors"
             >
               <Plus size={14} />
             </button>
@@ -1172,7 +1172,7 @@ function FounderEditProfile() {
             />
             <button
               onClick={addTag}
-              className="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl flex items-center justify-center transition-colors"
+              className="w-10 h-10 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full flex items-center justify-center transition-colors"
             >
               <Plus size={14} />
             </button>

@@ -26,11 +26,11 @@ export function AIToggle({
   onToggle: (mode: 'manual' | 'ai') => void;
 }) {
   return (
-    <div className="flex items-center bg-gray-100 rounded-xl p-1 gap-0.5">
+    <div className="flex items-center bg-gray-100 rounded-full p-1 gap-0.5">
       <button
         onClick={() => onToggle('manual')}
         className={cn(
-          'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all',
+          'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all',
           mode === 'manual'
             ? 'bg-white text-gray-900 shadow-sm'
             : 'text-gray-500 hover:text-gray-700'
@@ -41,7 +41,7 @@ export function AIToggle({
       <button
         onClick={() => onToggle('ai')}
         className={cn(
-          'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all',
+          'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all',
           mode === 'ai'
             ? 'bg-gradient-to-r from-violet-500 to-indigo-600 text-white shadow-sm'
             : 'text-gray-500 hover:text-gray-700'

@@ -345,15 +345,15 @@ export default function EditApplication() {
               <FieldLabel label="Pitch Video" />
 
               {/* Tab toggle */}
-              <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-3">
+              <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-full w-fit mb-3">
                 <button type="button"
                   onClick={() => { setVideoTab('url'); setForm(p => ({ ...p, pitchVideoData: '' })); }}
-                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-all', videoTab === 'url' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}>
+                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full transition-all', videoTab === 'url' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}>
                   <Link2 size={12} /> Video URL
                 </button>
                 <button type="button"
                   onClick={() => { setVideoTab('upload'); setForm(p => ({ ...p, pitchVideoUrl: '' })); }}
-                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-all', videoTab === 'upload' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}>
+                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full transition-all', videoTab === 'upload' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}>
                   <Upload size={12} /> Upload File
                 </button>
               </div>
@@ -443,11 +443,11 @@ export default function EditApplication() {
           {/* Actions */}
           <div className="flex gap-3 pb-8">
             <Link to={`/applications/${id}`}
-              className="flex-1 text-center px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">
+              className="flex-1 text-center px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors">
               Cancel
             </Link>
             <button type="submit" disabled={saving}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-xl transition-colors disabled:opacity-60">
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-full transition-colors disabled:opacity-60">
               {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : 'Save Changes'}
             </button>
           </div>

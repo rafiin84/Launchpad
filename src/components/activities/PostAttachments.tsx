@@ -199,7 +199,7 @@ export function LocationCard({ name, coords }: { name: string; coords?: string }
       target="_blank"
       rel="noopener noreferrer"
       onClick={e => e.stopPropagation()}
-      className="mt-2 mb-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-gray-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors"
+      className="mt-2 mb-1 flex items-center gap-2.5 px-3 py-2.5 rounded-full border border-gray-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors"
     >
       <div className="w-8 h-8 rounded-lg bg-rose-50 flex items-center justify-center flex-shrink-0">
         <MapPin size={14} className="text-rose-500" />
@@ -221,7 +221,7 @@ export function LinkCard({ url }: { url: string }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={e => e.stopPropagation()}
-      className="mt-2 mb-1 flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-gray-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors overflow-hidden"
+      className="mt-2 mb-1 flex items-center gap-2.5 px-3 py-2.5 rounded-full border border-gray-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40 transition-colors overflow-hidden"
     >
       <img
         src={`https://www.google.com/s2/favicons?domain=${domain}&sz=32`}

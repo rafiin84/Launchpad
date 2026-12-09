@@ -116,7 +116,7 @@ export default function ConversationDetail() {
                       <button
                         key={r.emoji}
                         className={cn(
-                          'flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs',
+                          'flex items-center gap-1 px-2 py-0.5 rounded-full text-xs',
                           r.userReacted ? 'bg-indigo-50 text-indigo-700' : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
                         )}
                       >

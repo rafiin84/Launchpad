@@ -91,13 +91,13 @@ function IntroCard({ intro, onStatusUpdate }: { intro: Introduction; onStatusUpd
           <div className="flex flex-col gap-1.5 flex-shrink-0">
             <button
               onClick={() => onStatusUpdate(intro.id, 'facilitated')}
-              className="px-3 py-1.5 bg-black text-white text-xs font-medium rounded-xl hover:bg-gray-800 transition-colors"
+              className="px-3 py-1.5 bg-black text-white text-xs font-medium rounded-full hover:bg-gray-800 transition-colors"
             >
               Facilitate
             </button>
             <button
               onClick={() => onStatusUpdate(intro.id, 'declined')}
-              className="px-3 py-1.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-xl hover:bg-gray-200 transition-colors"
+              className="px-3 py-1.5 bg-gray-100 text-gray-600 text-xs font-medium rounded-full hover:bg-gray-200 transition-colors"
             >
               Decline
             </button>
@@ -177,7 +177,7 @@ function RequestIntroModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
                 key={type}
                 onClick={() => setForm({ ...form, purposeType: type })}
                 className={cn(
-                  'px-3 py-1.5 rounded-xl text-xs font-medium border transition-all capitalize',
+                  'px-3 py-1.5 rounded-full text-xs font-medium border transition-all capitalize',
                   form.purposeType === type ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-600 hover:border-gray-400'
                 )}
               >
@@ -263,7 +263,7 @@ export default function Introductions() {
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              'px-3 py-1.5 rounded-xl text-xs font-medium transition-all capitalize',
+              'px-3 py-1.5 rounded-full text-xs font-medium transition-all capitalize',
               filter === f ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             )}
           >

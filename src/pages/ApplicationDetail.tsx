@@ -284,7 +284,7 @@ function RequestDocsModal({
             <h3 className="text-sm font-bold text-gray-900">{t.applicationDetail.requestDocumentsTitle}</h3>
             <p className="text-xs text-gray-500 mt-0.5">{t.applicationDetail.requestDocumentsDesc}</p>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
             <X size={16} className="text-gray-400" />
           </button>
         </div>
@@ -299,7 +299,7 @@ function RequestDocsModal({
                 <label
                   key={type}
                   className={cn(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all border',
+                    'flex items-center gap-3 px-3 py-2.5 rounded-full cursor-pointer transition-all border',
                     isSelected
                       ? 'bg-indigo-50 border-indigo-200'
                       : 'bg-white border-gray-100 hover:bg-gray-50',
@@ -328,7 +328,7 @@ function RequestDocsModal({
               return (
                 <label
                   key={type}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all border bg-indigo-50 border-indigo-200"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-full cursor-pointer transition-all border bg-indigo-50 border-indigo-200"
                 >
                   <input
                     type="checkbox"
@@ -372,14 +372,14 @@ function RequestDocsModal({
           <div className="flex gap-2">
             <button
               onClick={onClose}
-              className="text-xs font-medium text-gray-600 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+              className="text-xs font-medium text-gray-600 px-3 py-1.5 rounded-full hover:bg-gray-100 transition-colors"
             >
               {t.applicationDetail.cancel}
             </button>
             <button
               onClick={handleSubmit}
               disabled={selected.size === 0}
-              className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+              className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-1.5 rounded-full transition-colors disabled:opacity-50"
             >
               {t.applicationDetail.requestDocumentsButton}
             </button>
@@ -490,13 +490,13 @@ function ActionConfirmModal({
         <div className="flex gap-2 px-6 pb-6">
           <button
             onClick={onClose}
-            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-xl transition-colors"
+            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-full transition-colors"
           >
             {t.applicationDetail.cancel}
           </button>
           <button
             onClick={onConfirm}
-            className={cn('flex-1 text-xs font-semibold text-white px-4 py-2.5 rounded-xl transition-colors', config.confirmColor)}
+            className={cn('flex-1 text-xs font-semibold text-white px-4 py-2.5 rounded-full transition-colors', config.confirmColor)}
           >
             {config.confirmLabel}
           </button>
@@ -629,7 +629,7 @@ function ApproveApplicationModal({
                     type="button"
                     onClick={() => { setPaymentType(pt); setErrors(p => ({ ...p, paymentType: '' })); }}
                     className={cn(
-                      'text-[11px] font-medium px-3 py-1.5 rounded-lg border transition-all',
+                      'text-[11px] font-medium px-3 py-1.5 rounded-full border transition-all',
                       paymentType === pt
                         ? 'bg-green-50 border-green-300 text-green-700'
                         : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
@@ -674,13 +674,13 @@ function ApproveApplicationModal({
         <div className="flex gap-2 px-6 pb-6">
           <button
             onClick={onClose}
-            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-xl transition-colors"
+            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-full transition-colors"
           >
             {t.applicationDetail.cancel}
           </button>
           <button
             onClick={requestConfirm}
-            className="flex-1 text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2.5 rounded-xl transition-colors"
+            className="flex-1 text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2.5 rounded-full transition-colors"
           >
             {t.applicationDetail.approveInvestButton}
           </button>
@@ -811,13 +811,13 @@ function ScheduleMeetingModal({
         <div className="flex gap-2 px-6 pb-6">
           <button
             onClick={onClose}
-            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-xl transition-colors"
+            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-full transition-colors"
           >
             {t.applicationDetail.cancel}
           </button>
           <button
             onClick={handleSubmit}
-            className="flex-1 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 px-4 py-2.5 rounded-xl transition-colors"
+            className="flex-1 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 px-4 py-2.5 rounded-full transition-colors"
           >
             {t.applicationDetail.scheduleMeetingButton}
           </button>

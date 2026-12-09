@@ -101,7 +101,7 @@ export default function ConfirmDecisionDialog({
           <button
             onClick={onBack}
             disabled={submitting}
-            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-200 rounded-lg transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50"
           >
             <ChevronLeft size={13} /> {t.confirmDecision.back}
           </button>
@@ -109,7 +109,7 @@ export default function ConfirmDecisionDialog({
             onClick={onConfirm}
             disabled={submitting}
             className={cn(
-              'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white rounded-lg transition-colors disabled:opacity-50',
+              'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white rounded-full transition-colors disabled:opacity-50',
               style.btn,
             )}
           >

@@ -816,7 +816,7 @@ export default function FounderApplicationForm() {
             <button
               type="button"
               onClick={() => pitchDeckRef.current?.click()}
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-full text-sm text-gray-700 hover:bg-gray-50 transition-colors"
             >
               <Upload className="w-4 h-4" />
               {form.pitchDeckName ? t.applicationForm.replaceFile : t.applicationForm.uploadFile}
@@ -1033,7 +1033,7 @@ export default function FounderApplicationForm() {
         <p className="text-sm text-gray-500 mb-6">{t.recordLock.cannotEdit}</p>
         <button
           onClick={() => navigate('/applications')}
-          className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-gray-800 transition-colors"
+          className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-gray-800 transition-colors"
         >
           {t.applicationForm.viewMyApplication}
         </button>
@@ -1053,7 +1053,7 @@ export default function FounderApplicationForm() {
         </p>
         <button
           onClick={() => navigate('/applications')}
-          className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-5 py-2.5 rounded-xl hover:bg-gray-800 transition-colors"
+          className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-gray-800 transition-colors"
         >
           {t.applicationForm.viewMyApplication}
         </button>
@@ -1095,7 +1095,7 @@ export default function FounderApplicationForm() {
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
                 {t.applicationForm.previous}
@@ -1109,7 +1109,7 @@ export default function FounderApplicationForm() {
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 {saving ? t.applicationForm.savingDraft : t.applicationForm.saveAsDraft}
@@ -1121,7 +1121,7 @@ export default function FounderApplicationForm() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="flex items-center gap-1.5 px-5 py-2.5 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 px-5 py-2.5 bg-black text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
                 {submitting ? t.applicationForm.submitting : editId && originalStatus && originalStatus !== 'draft' ? t.applicationForm.saveChanges : t.applicationForm.submitApplication}
@@ -1130,7 +1130,7 @@ export default function FounderApplicationForm() {
               <button
                 type="button"
                 onClick={handleNext}
-                className="flex items-center gap-1.5 px-5 py-2.5 bg-black text-white rounded-xl text-sm font-medium hover:bg-gray-800 transition-colors"
+                className="flex items-center gap-1.5 px-5 py-2.5 bg-black text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-colors"
               >
                 {t.common.next}
                 <ChevronRight className="w-4 h-4" />

@@ -55,7 +55,7 @@ export default function RelationsWorkspace({ role, items, t, locale, user, compa
         <div className="flex gap-1 overflow-x-auto max-w-full" role="tablist">
           {filters.map(([f, label]) => (
             <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)}
-              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors',
+              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors',
                 filter === f ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100', f === 'awaiting' && counts.awaiting > 0 && filter !== f && 'text-amber-700')}>
               {label}{counts[f] > 0 && <span className={cn('text-[10px] rounded-full px-1.5', filter === f ? 'bg-white/20' : 'bg-gray-100 text-gray-500')}>{counts[f]}</span>}
             </button>
@@ -67,7 +67,7 @@ export default function RelationsWorkspace({ role, items, t, locale, user, compa
       <div className="grid lg:grid-cols-[22rem_1fr] min-h-[30rem]">
         <div className={cn('border-r border-gray-100 flex flex-col', selected && 'hidden lg:flex')}>
           <div className="p-3 border-b border-gray-50">
-            <label className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2">
+            <label className="flex items-center gap-2 bg-gray-50 rounded-full px-3 py-2">
               <Search size={13} className="text-gray-400" />
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.search} aria-label={t.search} className="bg-transparent text-sm outline-none flex-1 min-w-0" />
             </label>

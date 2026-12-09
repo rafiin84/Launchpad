@@ -282,7 +282,7 @@ function PortfolioManagementPage() {
         {actions}
         <div className="relative">
           <button type="button" onClick={() => setRequestOpen(o => !o)} aria-expanded={requestOpen} title={t.pvRequestUpdateHint}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full ring-1 ring-gray-900 text-sm font-semibold text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-900 text-xs font-medium text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
             <Send size={13} /> {t.pvRequestUpdate}
           </button>
           {requestOpen && (
@@ -328,7 +328,7 @@ function PortfolioManagementPage() {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.colHealth}>
             {(['all', ...HEALTH_FILTERS] as Filter[]).map(f => (
               <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
-                className={cn('px-3 py-1.5 rounded-xl text-xs font-medium transition-colors',
+                className={cn('px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
                   filter === f ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200')}>
                 {f === 'all' ? t.filterAll : healthLabel(t, f)}
                 <span className="ml-1.5 opacity-60 tabular-nums">{f === 'all' ? rows.length : counts[f]}</span>
@@ -364,7 +364,7 @@ function PortfolioManagementPage() {
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-700">{t.loadFailed}</p>
           <p className="text-xs text-red-500 mt-1 break-words">{error}</p>
-          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
+          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full">
             <RefreshCw size={12} /> {t.retry}
           </button>
         </div>

@@ -273,18 +273,18 @@ export default function AddApplication() {
               <p className="block text-sm font-medium text-gray-700 mb-2">Pitch Video</p>
 
               {/* Tab toggle */}
-              <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-xl w-fit mb-3">
+              <div className="flex items-center gap-1 p-1 bg-gray-100 rounded-full w-fit mb-3">
                 <button
                   type="button"
                   onClick={() => { setVideoTab('url'); setForm(p => ({ ...p, pitchVideoData: '' })); }}
-                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-all', videoTab === 'url' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}
+                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full transition-all', videoTab === 'url' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}
                 >
                   <Link2 size={12} /> Video URL
                 </button>
                 <button
                   type="button"
                   onClick={() => { setVideoTab('upload'); setForm(p => ({ ...p, pitchVideoUrl: '' })); }}
-                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-all', videoTab === 'upload' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}
+                  className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full transition-all', videoTab === 'upload' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}
                 >
                   <Upload size={12} /> Upload File
                 </button>

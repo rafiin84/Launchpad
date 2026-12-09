@@ -16,7 +16,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
           <p className="text-sm text-gray-500 mb-4 text-center max-w-md">{this.state.error.message}</p>
           <button
             onClick={() => { localStorage.clear(); window.location.href = '/login'; }}
-            className="px-4 py-2 bg-black text-white text-sm rounded-lg hover:bg-gray-800"
+            className="px-4 py-2 bg-black text-white text-sm rounded-full hover:bg-gray-800"
           >
             Clear session & sign in again
           </button>

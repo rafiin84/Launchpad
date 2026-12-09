@@ -80,7 +80,7 @@ function ComposerCard({ onPost }: { onPost: (content: string, image: string | nu
         </div>
         <button
           onClick={(e) => { e.stopPropagation(); fileRef.current?.click(); }}
-          className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors flex-shrink-0"
+          className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors flex-shrink-0"
         >
           <Image size={18} />
         </button>
@@ -134,7 +134,7 @@ function ComposerCard({ onPost }: { onPost: (content: string, image: string | nu
           />
           <button
             onClick={() => fileRef.current?.click()}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-gray-500 hover:bg-gray-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium text-gray-500 hover:bg-gray-50 transition-colors"
           >
             <Image size={15} />
             Photo
@@ -143,14 +143,14 @@ function ComposerCard({ onPost }: { onPost: (content: string, image: string | nu
         <div className="flex items-center gap-2">
           <button
             onClick={handleCancel}
-            className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-50 transition-colors"
           >
             Cancel
           </button>
           <button
             onClick={handlePost}
             disabled={!content.trim()}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-xl hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
           >
             <Send size={14} />
             Post
@@ -190,7 +190,7 @@ function DiscussionCard({ post }: { post: DiscussionPost }) {
               <TimeAgo date={post.createdAt} />
             </p>
           </div>
-          <button className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors flex-shrink-0">
+          <button className="p-1.5 rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors flex-shrink-0">
             <MoreHorizontal size={16} />
           </button>
         </div>
@@ -242,18 +242,18 @@ function DiscussionCard({ post }: { post: DiscussionPost }) {
           <button
             onClick={toggleLike}
             className={cn(
-              'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors flex-1 justify-center',
+              'flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium transition-colors flex-1 justify-center',
               liked ? 'text-blue-600' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-700'
             )}
           >
             <ThumbsUp size={17} strokeWidth={liked ? 2.5 : 1.8} />
             <span>Like</span>
           </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors flex-1 justify-center">
+          <button className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors flex-1 justify-center">
             <MessageSquare size={17} strokeWidth={1.8} />
             <span>Comment</span>
           </button>
-          <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors flex-1 justify-center">
+          <button className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors flex-1 justify-center">
             <Share2 size={17} strokeWidth={1.8} />
             <span>Share</span>
           </button>
@@ -297,7 +297,7 @@ export default function Discussions() {
           description="Share insights, ask questions, and learn from the network"
           className="mb-5"
           action={
-            <Link to="/discussions/new" className="inline-flex items-center gap-2 bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-indigo-700 transition-colors">
+            <Link to="/discussions/new" className="inline-flex items-center gap-2 bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-indigo-700 transition-colors">
               <Plus size={15} /> New Post
             </Link>
           }

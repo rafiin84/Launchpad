@@ -123,10 +123,10 @@ function CommitteePage() {
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <div className="inline-flex bg-gray-100 rounded-xl p-1" role="tablist">
+        <div className="inline-flex bg-gray-100 rounded-full p-1" role="tablist">
           {(['upcoming', 'past', 'all'] as const).map(x => (
             <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)}
-              className={cn('px-3 py-1.5 rounded-lg text-xs font-medium transition-colors', tab === x ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
+              className={cn('px-3 py-1.5 rounded-full text-xs font-medium transition-colors', tab === x ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
               {x === 'upcoming' ? t.tabUpcoming : x === 'past' ? t.tabPast : t.tabAll}
             </button>
           ))}
@@ -154,7 +154,7 @@ function CommitteePage() {
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-700">{t.loadFailed}</p>
           <p className="text-xs text-red-500 mt-1 break-words">{error}</p>
-          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
+          <button onClick={() => void load()} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full">
             <RefreshCw size={12} /> {t.retry}
           </button>
         </div>

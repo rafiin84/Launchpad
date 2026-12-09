@@ -77,7 +77,7 @@ export default function FinanceReportDrawer({ versions, t, locale, onClose, onEd
               <h2 className="text-xl font-bold text-gray-900">{period}</h2>
               <p className="text-xs text-gray-500 mt-0.5">{t.periodDates.replace('{start}', formatDate(v.periodStart, locale)).replace('{end}', formatDate(v.periodEnd, locale))} · {v.currency}</p>
             </div>
-            <button onClick={onClose} aria-label={t.close} className="p-1.5 rounded-lg text-gray-400 hover:bg-white hover:text-gray-700"><X size={18} /></button>
+            <button onClick={onClose} aria-label={t.close} className="p-1.5 rounded-full text-gray-400 hover:bg-white hover:text-gray-700"><X size={18} /></button>
           </div>
           {versions.length > 1 && (
             <div className="relative flex flex-wrap items-center gap-1.5 mt-3" role="tablist" aria-label={t.versionsLabel}>

@@ -106,8 +106,8 @@ function MeetingPage({ id }: { id: string }) {
         <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
         <p className="text-sm font-medium text-red-700">{error || t.notFound}</p>
         <div className="mt-3 flex justify-center gap-2">
-          <button onClick={() => void load()} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg"><RefreshCw size={12} /> {t.retry}</button>
-          <Link to="/investment-committee" className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 px-3 py-1.5 rounded-lg">{t.backToCommittee}</Link>
+          <button onClick={() => void load()} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
+          <Link to="/investment-committee" className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 px-3 py-1.5 rounded-full">{t.backToCommittee}</Link>
         </div>
       </div>
     </div>
@@ -206,10 +206,10 @@ function MeetingPage({ id }: { id: string }) {
         {!canEditAccess && <p className="flex items-center gap-2 text-xs text-gray-500 mt-3"><Lock size={12} /> {t.readOnlyNote}</p>}
       </header>
 
-      <div className="flex gap-1 overflow-x-auto mb-5 bg-gray-100/70 rounded-xl p-1 w-fit max-w-full" role="tablist">
+      <div className="flex gap-1 overflow-x-auto mb-5 bg-gray-100/70 rounded-full p-1 w-fit max-w-full" role="tablist">
         {tabs.map(x => (
           <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}
-            className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors',
+            className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors',
               tab === x.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
             {x.label}
             {!!x.count && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">{x.count}</span>}

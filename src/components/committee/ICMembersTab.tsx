@@ -70,11 +70,11 @@ export default function ICMembersTab({
                 <p className="text-sm font-medium text-gray-900 truncate">{m.name}</p>
                 <p className="text-[11px] text-gray-400 truncate">{label(t.roles, m.role)} · {m.voting ? t.votingBadge : t.nonVotingBadge} · {m.email}</p>
               </div>
-              <div className="inline-flex bg-gray-100 rounded-lg p-0.5" role="radiogroup" aria-label={`${t.attendance} — ${m.name}`}>
+              <div className="inline-flex bg-gray-100 rounded-full p-0.5" role="radiogroup" aria-label={`${t.attendance} — ${m.name}`}>
                 {ATTENDANCE.map(a => (
                   <button key={a} role="radio" aria-checked={m.attendance === a} disabled={!canEdit || busy === m.email}
                     onClick={() => { if (m.attendance !== a) void mark(m.email, a); }}
-                    className={cn('px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors disabled:cursor-default',
+                    className={cn('px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors disabled:cursor-default',
                       m.attendance === a ? (a === 'present' ? 'bg-emerald-600 text-white' : a === 'absent' ? 'bg-gray-700 text-white' : 'bg-white text-gray-700 shadow-sm') : 'text-gray-500')}>
                     {label3(a)}
                   </button>

@@ -346,7 +346,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
         </div>
         <button
           onClick={e => { e.stopPropagation(); setExpanded(true); setShowPicker(true); }}
-          className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors flex-shrink-0"
+          className="p-2 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors flex-shrink-0"
         >
           <Image size={18} />
         </button>
@@ -455,7 +455,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
             <p className="text-xs font-semibold text-gray-600">
               {ATTACHMENT_PICKS.find(a => a.type === attachment)?.label}
             </p>
-            <button type="button" onClick={resetAttachment} className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+            <button type="button" onClick={resetAttachment} className="p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
               <X size={14} />
             </button>
           </div>
@@ -465,7 +465,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
               <div className="flex gap-1 mb-2">
                 {(['upload', 'url'] as const).map(m => (
                   <button key={m} onClick={() => setImageMode(m)}
-                    className={cn('text-xs px-2 py-1 rounded-lg font-medium transition-all', imageMode === m ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500')}>
+                    className={cn('text-xs px-2 py-1 rounded-full font-medium transition-all', imageMode === m ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500')}>
                     {m === 'upload' ? t.activities.upload : t.activities.url}
                   </button>
                 ))}
@@ -561,7 +561,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
                     {mediaUploading ? <Loader2 size={14} className="text-orange-500 animate-spin" /> : <FileText size={14} className="text-orange-500" />}
                   </div>
                   <span className="text-xs font-medium text-gray-700 truncate flex-1">{mediaFile.name}</span>
-                  <button onClick={clearMedia} className="p-1 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
+                  <button onClick={clearMedia} className="p-1 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
                     <X size={13} />
                   </button>
                 </div>
@@ -590,7 +590,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={locating}
-                  className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium bg-white border border-gray-200 text-gray-600 hover:border-gray-400 transition-colors disabled:opacity-50"
+                  className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-medium bg-white border border-gray-200 text-gray-600 hover:border-gray-400 transition-colors disabled:opacity-50"
                 >
                   {locating ? <Loader2 size={13} className="animate-spin" /> : <MapPin size={13} />}
                   {t.activities.useMyLocation}
@@ -620,7 +620,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
                       className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-black"
                     />
                     {pollOptions.length > 2 && (
-                      <button type="button" onClick={() => removePollOption(i)} className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
+                      <button type="button" onClick={() => removePollOption(i)} className="p-1.5 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0">
                         <X size={12} />
                       </button>
                     )}
@@ -656,7 +656,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
         <div className="flex items-center gap-1">
           <button
             onClick={() => setShowPicker(v => !v)}
-            className={cn('flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors',
+            className={cn('flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium transition-colors',
               showPicker || attachment !== 'none' ? 'bg-gray-100 text-gray-700' : 'text-gray-500 hover:bg-gray-50')}
           >
             <PlusCircle size={15} /> {t.activities.addToPost}
@@ -664,7 +664,7 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
           <button
             onClick={handleGenerate}
             disabled={generating}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-violet-500 to-indigo-600 text-white hover:from-violet-600 hover:to-indigo-700 disabled:opacity-60 transition-all shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold bg-gradient-to-r from-violet-500 to-indigo-600 text-white hover:from-violet-600 hover:to-indigo-700 disabled:opacity-60 transition-all shadow-sm"
           >
             {generating ? (
               <><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t.activities.generating}</>
@@ -674,13 +674,13 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleCancel} className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
+          <button onClick={handleCancel} className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-50 transition-colors">
             {t.common.cancel}
           </button>
           <button
             onClick={handlePost}
             disabled={!canPost || posting}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-xl hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
           >
             <Send size={14} /> {posting ? t.activities.posting : t.activities.post}
           </button>
@@ -815,7 +815,7 @@ function ActivityCard({ activity, onDelete, companyLogos, allActivities, onOpenD
                 try { await deleteSharedActivity(activity.id); onDelete(activity.id); } catch { /* swallow */ } finally { setDeleting(false); }
               }}
               disabled={deleting}
-              className="p-1.5 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="p-1.5 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50"
             >
               <Trash2 size={13} className={deleting ? 'animate-pulse' : ''} />
             </button>
@@ -1216,7 +1216,7 @@ export default function Activities() {
             <p className="text-sm font-medium text-amber-800">{t.investorDashboard.connectCRM}</p>
             <p className="text-xs text-amber-600 mt-0.5">{t.investorDashboard.connectCRMDesc}</p>
           </div>
-          <Link to="/login" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg">{t.investorDashboard.connect}</Link>
+          <Link to="/login" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full">{t.investorDashboard.connect}</Link>
         </div>
       )}
 
@@ -1248,7 +1248,7 @@ export default function Activities() {
         <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center mt-4">
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm text-red-600 mb-3">{error}</p>
-          <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-lg">
+          <button onClick={load} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full">
             <RefreshCw size={12} /> {t.activities.retry}
           </button>
         </div>

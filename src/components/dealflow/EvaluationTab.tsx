@@ -97,7 +97,7 @@ export default function EvaluationTab({
             {RECOMMENDATIONS.map(r => (
               <button key={r} type="button" disabled={!canEdit} aria-pressed={draft.recommendation === r}
                 onClick={() => setDraft(p => ({ ...p, recommendation: (p.recommendation === r ? '' : r) as Recommendation }))}
-                className={cn('px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors disabled:cursor-default',
+                className={cn('px-3 py-1.5 rounded-full border text-xs font-medium transition-colors disabled:cursor-default',
                   draft.recommendation === r ? REC_STYLES[r] : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50')}>
                 {label(t.recommendations, r)}
               </button>

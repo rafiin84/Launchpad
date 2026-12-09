@@ -303,14 +303,14 @@ export default function FounderCompany() {
                   <button
                     onClick={handleCancel}
                     disabled={saving}
-                    className="flex items-center gap-1.5 text-sm text-white/80 bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-2 rounded-xl hover:bg-white/20 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1.5 text-sm text-white/80 bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-2 rounded-full hover:bg-white/20 transition-all disabled:opacity-50"
                   >
                     <X size={14} /> {t.common.cancel}
                   </button>
                   <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="flex items-center gap-1.5 text-sm font-semibold text-white bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-xl hover:bg-white/25 transition-all disabled:opacity-50"
+                    className="flex items-center gap-1.5 text-sm font-semibold text-white bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2 rounded-full hover:bg-white/25 transition-all disabled:opacity-50"
                   >
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                     {saving ? `${t.common.loading}` : t.common.save}
@@ -319,7 +319,7 @@ export default function FounderCompany() {
               ) : (
                 <button
                   onClick={() => setEditing(true)}
-                  className="flex items-center gap-1.5 text-sm font-medium text-white bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-2 rounded-xl hover:bg-white/20 transition-all"
+                  className="flex items-center gap-1.5 text-sm font-medium text-white bg-white/10 backdrop-blur-sm border border-white/20 px-3 py-2 rounded-full hover:bg-white/20 transition-all"
                 >
                   <Edit3 size={14} /> {t.companyProfile.editProfile}
                 </button>
@@ -468,7 +468,7 @@ export default function FounderCompany() {
             </div>
             <button
               onClick={() => setEditing(true)}
-              className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg whitespace-nowrap"
+              className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full whitespace-nowrap"
             >
               {t.companyProfile.getStarted}
             </button>
