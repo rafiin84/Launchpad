@@ -49,3 +49,35 @@ body {
   from { transform: translateX(24px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
+
+/* Company performance row → growth pop-up morph (lib/rowMorph.ts). The card's
+   snapshots are never scaled (object-fit: none) — the box grows and reveals the
+   pop-up, while the logo and name fly to the header. */
+::view-transition-group(growth-card),
+::view-transition-group(growth-logo),
+::view-transition-group(growth-name) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-group(growth-card) {
+  border-radius: 24px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 25px 50px -12px rgba(16, 24, 40, 0.25);
+}
+::view-transition-old(growth-card),
+::view-transition-new(growth-card) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  overflow: clip;
+}
+::view-transition-old(growth-card) {
+  object-position: left center;
+  animation-duration: 200ms;
+}
+::view-transition-new(growth-card) {
+  object-position: top center;
+  animation-duration: 380ms;
+  animation-delay: 90ms;
+}

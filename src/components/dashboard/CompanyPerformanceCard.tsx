@@ -10,6 +10,7 @@ import { growthSeries, type GrowthPoint } from '../../lib/companyGrowth';
 import type { FinanceReport } from '../../lib/financeReports';
 import CompanyGrowthPanel, { ChangeBadge } from './CompanyGrowthPanel';
 import { useLanguage } from '../../context/LanguageContext';
+import { morphRow } from '../../lib/rowMorph';
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
@@ -42,7 +43,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
   const [filter, setFilter] = useState<Filter>('all');
   const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState<CompanyPerformance | null>(null);
-  const [openFrom, setOpenFrom] = useState<HTMLElement | null>(null); // the row the growth pop-up grows out of
+  const [openFrom, setOpenFrom] = useState<HTMLElement | null>(null); // the row the growth pop-up morphs out of / back into
   const NO_REPORTS: FinanceReport[] = [];
   const reportsFor = (id: string) => (id && finance?.get(id)) || NO_REPORTS;
   // Revenue trend per company (last 8 periods) for the row sparkline.
@@ -233,7 +234,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
 
       {open && (
         <CompanyGrowthPanel row={open} reports={reportsFor(open.companyId)} logoUrl={logoFor(open.companyName)} website={websiteFor(open.companyId)}
-          origin={openFrom} onClose={() => setOpen(null)} />
+          onClose={() => morphRow(openFrom, () => setOpen(null), 'close')} />
       )}
     </section>
   );
@@ -264,13 +265,13 @@ export default function CompanyPerformanceCard({ investments, companies, loading
     const ratio = r.multiple !== null ? Math.min(r.multiple, 3) / 3 : 0;
     const share = r.invested !== null && cur(r.currency) === allocation.currency ? r.invested / maxInvested : 0;
     return (
-      <tr key={r.key} onClick={e => { setOpenFrom(e.currentTarget); setOpen(r); }} title={cp.openGrowth}
+      <tr key={r.key} onClick={e => { const tr = e.currentTarget; morphRow(tr, () => { setOpenFrom(tr); setOpen(r); }, 'open'); }} title={cp.openGrowth}
         className={cn('group border-t border-gray-100 first:border-t-0 hover:bg-violet-50/40 transition-colors cursor-pointer', open?.key === r.key && 'bg-violet-50/60')}>
         <td className="pl-5 sm:pl-6 px-3 py-3">
           <Link to={r.companyId ? `/portfolio/${r.companyId}` : '/investments'} onClick={e => e.stopPropagation()} className="flex items-center gap-3 min-w-0">
-            <CompanyLogo name={r.companyName || '?'} website={websiteFor(r.companyId)} logoUrl={logoFor(r.companyName)} size={9} className="rounded-xl" />
+            <span data-morph="logo" className="flex-shrink-0"><CompanyLogo name={r.companyName || '?'} website={websiteFor(r.companyId)} logoUrl={logoFor(r.companyName)} size={9} className="rounded-xl" /></span>
             <div className="min-w-0">
-              <p className="font-semibold text-gray-900 truncate group-hover:text-violet-600">{r.companyName || '—'}</p>
+              <p data-morph="name" className="font-semibold text-gray-900 truncate w-fit max-w-full group-hover:text-violet-600">{r.companyName || '—'}</p>
               <p className="text-[11px] text-gray-400 truncate">
                 {r.investedSource === 'company' ? cp.fromCompanyRecord : cp.rounds.replace('{n}', String(r.rounds))}{r.currency ? ` · ${r.currency}` : ''}
               </p>

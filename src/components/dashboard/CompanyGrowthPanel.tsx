@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDownRight, ArrowUpRight, BarChart3, Info, Minus, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { Bar, Cell, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -8,6 +8,7 @@ import { perfState, type CompanyPerformance } from '../../lib/companyPerformance
 import type { FinanceReport, MetricKey } from '../../lib/financeReports';
 import { formatAmount } from '../../lib/investmentCalc';
 import { useLanguage } from '../../context/LanguageContext';
+import { MORPH } from '../../lib/rowMorph';
 import { CompanyLogo } from '../ui/CompanyLogo';
 
 const UP = '#34d399';
@@ -15,22 +16,14 @@ const DOWN = '#fb7185';
 const FLAT = '#c4b8fa';
 type Range = 4 | 8 | 0;
 
-const OPEN_MS = 480;
-const CLOSE_MS = 320;
-const reducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * A company's growth, period by period, from the finance updates its founder
  * shared — opened from a row of Company performance. Each candle runs from the
  * previous reported value to this one (green up, red down); accepted versions
  * are solid, ones still awaiting review lighter. Maths in lib/companyGrowth.ts.
- *
- * `origin` is the row that was clicked: the pop-up grows out of it and shrinks
- * back into it on close (plain fade / zoom when there is no row, none at all
- * with reduced motion).
  */
-export default function CompanyGrowthPanel({ row, reports, logoUrl, website, origin, onClose }: {
-  row: CompanyPerformance; reports: FinanceReport[]; logoUrl?: string; website?: string; origin?: HTMLElement | null; onClose: () => void;
+export default function CompanyGrowthPanel({ row, reports, logoUrl, website, onClose }: {
+  row: CompanyPerformance; reports: FinanceReport[]; logoUrl?: string; website?: string; onClose: () => void;
 }) {
   const { t, language } = useLanguage();
   const cp = t.companyPerformance;
@@ -43,57 +36,11 @@ export default function CompanyGrowthPanel({ row, reports, logoUrl, website, ori
   const [metric, setMetric] = useState<MetricKey>(available[0] ?? 'revenue');
   const [range, setRange] = useState<Range>(8);
 
-  const asideRef = useRef<HTMLElement>(null);
-  const backdropRef = useRef<HTMLButtonElement>(null);
-  const closing = useRef(false);
-
-  /** The transform that lays the pop-up exactly over the clicked row (transform-origin: top left). */
-  const overOrigin = useCallback((aside: HTMLElement): string => {
-    const o = origin?.isConnected ? origin.getBoundingClientRect() : null;
-    const f = aside.getBoundingClientRect();
-    if (!o || !o.width || !o.height || !f.width || !f.height) return 'translateY(24px) scale(0.94)';
-    return `translate(${o.left - f.left}px, ${o.top - f.top}px) scale(${o.width / f.width}, ${o.height / f.height})`;
-  }, [origin]);
-
-  const stopAnimations = (aside: HTMLElement) => {
-    aside.getAnimations().forEach(a => a.cancel());
-    Array.from(aside.children).forEach(c => c.getAnimations().forEach(a => a.cancel()));
-    backdropRef.current?.getAnimations().forEach(a => a.cancel());
-  };
-
-  // Open: grow out of the row, then fade the content in.
-  useLayoutEffect(() => {
-    const aside = asideRef.current;
-    if (!aside?.animate || reducedMotion()) return;
-    stopAnimations(aside);
-    const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    aside.animate([{ transform: overOrigin(aside), opacity: 0.35 }, { opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }], { duration: OPEN_MS, easing });
-    Array.from(aside.children).forEach(c => c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: OPEN_MS, easing }));
-    backdropRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: OPEN_MS * 0.7, easing: 'ease-out' });
-    return () => stopAnimations(aside);
-  }, [overOrigin]);
-
-  // Close: fade the content, shrink back into the row, then unmount.
-  const close = useCallback(() => {
-    const aside = asideRef.current;
-    if (closing.current) return;
-    if (!aside?.animate || reducedMotion()) { onClose(); return; }
-    closing.current = true;
-    stopAnimations(aside);
-    const easing = 'cubic-bezier(0.4, 0, 0.2, 1)';
-    const opts = { duration: CLOSE_MS, easing, fill: 'forwards' as const };
-    Array.from(aside.children).forEach(c => c.animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], opts));
-    backdropRef.current?.animate([{ opacity: 1 }, { opacity: 0 }], opts);
-    const shrink = aside.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.75 }, { transform: overOrigin(aside), opacity: 0 }], opts);
-    shrink.onfinish = () => onClose();
-    shrink.oncancel = () => { closing.current = false; };
-  }, [onClose, overOrigin]);
-
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+  }, [onClose]);
 
   const series = useMemo(() => growthSeries(reports, metric, locale), [reports, metric, locale]);
   const points = range ? series.points.slice(-range) : series.points;
@@ -128,16 +75,16 @@ export default function CompanyGrowthPanel({ row, reports, logoUrl, website, ori
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center sm:p-6" role="dialog" aria-modal="true" aria-label={`${row.companyName} — ${cp.growthTitle}`}>
-      <button ref={backdropRef} type="button" aria-label={cp.close} onClick={close} className="absolute inset-0 bg-gray-900/30 backdrop-blur-[2px] cursor-default" />
-      <aside ref={asideRef} style={{ transformOrigin: 'top left' }} className="relative w-full max-w-3xl h-full sm:h-auto sm:max-h-[90vh] overflow-y-auto bg-white shadow-2xl sm:rounded-3xl">
+      <button type="button" aria-label={cp.close} onClick={onClose} className="absolute inset-0 bg-gray-900/30 backdrop-blur-[2px] cursor-default" />
+      <aside style={{ viewTransitionName: MORPH.card }} className="relative w-full max-w-3xl h-full sm:h-auto sm:max-h-[90vh] overflow-y-auto bg-white shadow-2xl sm:rounded-3xl">
         {/* Header */}
         <header className="sticky top-0 z-10 bg-gradient-to-r from-violet-50/90 to-white/95 backdrop-blur px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-          <CompanyLogo name={row.companyName || '?'} website={website} logoUrl={logoUrl} size={10} className="rounded-xl" />
+          <span className="flex-shrink-0" style={{ viewTransitionName: MORPH.logo }}><CompanyLogo name={row.companyName || '?'} website={website} logoUrl={logoUrl} size={10} className="rounded-xl" /></span>
           <div className="flex-1 min-w-0">
-            <h2 className="text-base font-bold text-gray-900 truncate">{row.companyName || '—'}</h2>
+            <h2 className="text-base font-bold text-gray-900 truncate w-fit max-w-full" style={{ viewTransitionName: MORPH.name }}>{row.companyName || '—'}</h2>
             <p className="text-[11px] text-gray-500 truncate">{cp.growthSub}</p>
           </div>
-          <button type="button" onClick={close} aria-label={cp.close} className="w-9 h-9 rounded-full hover:bg-white ring-1 ring-transparent hover:ring-gray-200 flex items-center justify-center text-gray-600">
+          <button type="button" onClick={onClose} aria-label={cp.close} className="w-9 h-9 rounded-full hover:bg-white ring-1 ring-transparent hover:ring-gray-200 flex items-center justify-center text-gray-600">
             <X size={17} />
           </button>
         </header>
