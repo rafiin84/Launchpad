@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, AlertTriangle, CalendarCheck, CalendarDays, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight,
+  AlertCircle, AlertTriangle, CalendarCheck, CalendarDays, CalendarRange, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   Clock, Download, List, Lock, Plus, RefreshCw, Search, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
 import { useTaskAlerts } from '../context/TaskAlertsContext';
-import { Button } from '../components/ui/Button';
-import { Input, Select } from '../components/ui/Input';
 import { cn } from '../lib/cn';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
 import {
   COMPLETED, ITEM_TYPES, PRIORITIES, STATUSES, TaskFieldFullError, addDays, dateKey, isClosed, isRecurring,
   AUDIENCE, isFounderAuthored, startOfDay, startOfWeek, taskPermissions, type ChecklistItem, type ModuleAccess, type OccurrenceMark, type Viewer,
@@ -32,6 +33,7 @@ import { fetchMeetings } from '../services/crmInvestmentCommittee';
 import { fetchCRMFounders } from '../services/crmFounders';
 import { toCsv } from '../lib/portfolioFormat';
 import TaskList from '../components/tasks/TaskList';
+import TaskSideRail from '../components/tasks/TaskSideRail';
 import TaskCalendar from '../components/tasks/TaskCalendar';
 import TaskDrawer from '../components/tasks/TaskDrawer';
 import TaskFormModal, { type LinkChoices } from '../components/tasks/TaskFormModal';
@@ -42,6 +44,7 @@ type ViewMode = 'list' | CalendarMode;
 type Scope = 'mine' | 'delegated' | 'all';
 const VIEW_KEY = 'lp_tasks_view';
 const SCOPE_KEY = 'lp_tasks_scope';
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
 function loadPref<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try { const v = localStorage.getItem(key) as T | null; return v && allowed.includes(v) ? v : fallback; } catch { return fallback; }
@@ -59,6 +62,7 @@ function TasksCalendarPage() {
   // A founder's identity is their portal login email (see CLAUDE.md "Portal restrictions").
   const myEmail = isFounder ? (zohoEmail || portalSession?.email || currentUser.email || '') : currentUser.email;
   const { setPageTitle } = usePageTitle();
+  useHeaderInPage();
   const alerts = useTaskAlerts();
   const [params, setParams] = useSearchParams();
 
@@ -76,7 +80,10 @@ function TasksCalendarPage() {
 
   const [mode, setMode] = useState<ViewMode>(() => loadPref(VIEW_KEY, ['list', 'month', 'week', 'day'] as const, 'list'));
   const [scope, setScope] = useState<Scope>(() => loadPref(SCOPE_KEY, ['mine', 'delegated', 'all'] as const, 'mine'));
-  const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
+  const [anchor, setAnchorRaw] = useState(() => startOfDay(new Date()));
+  /** The month the side rail's mini calendar shows; follows the main calendar. */
+  const [railMonth, setRailMonth] = useState(() => startOfDay(new Date()));
+  const setAnchor = (d: Date) => { setAnchorRaw(d); setRailMonth(new Date(d.getFullYear(), d.getMonth(), 1)); };
   const [query, setQuery] = useState('');
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
@@ -206,7 +213,7 @@ function TasksCalendarPage() {
 
   // First load, then act on ?new=1 (an "Add task" link from another page). Runs once on mount;
   // the loading flag is set synchronously, the same as every other data page here.
-  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load().then(openFromUrl); }, []);
 
   const views: TaskView[] = useMemo(() => [...tasks, ...deadlines].map(x => toView(x, viewer, access, now)).filter(v => v.perms.view), [tasks, deadlines, viewer, access, now]);
@@ -353,8 +360,8 @@ function TasksCalendarPage() {
   }
 
   function step(dir: -1 | 1) {
-    setAnchor(a => mode === 'month' ? new Date(a.getFullYear(), a.getMonth() + dir, 1)
-      : addDays(a, dir * (mode === 'week' ? 7 : 1)));
+    setAnchor(mode === 'month' ? new Date(anchor.getFullYear(), anchor.getMonth() + dir, 1)
+      : addDays(anchor, dir * (mode === 'week' ? 7 : 1)));
   }
 
   const rangeTitle = (() => {
@@ -383,72 +390,163 @@ function TasksCalendarPage() {
   const filtersActive = !!(query || type || status || priority || assignee || showDone || onlyOverdue);
   const clearFilters = () => { setQuery(''); setType(''); setStatus(''); setPriority(''); setAssignee(''); setShowDone(false); setOnlyOverdue(false); };
 
-  const cards = [
-    { key: 'overdue', label: t.sumOverdue, value: summary.overdue, icon: AlertTriangle, tint: summary.overdue ? 'bg-red-50 text-red-600' : 'bg-gray-50 text-gray-400', onClick: () => { setOnlyOverdue(true); changeMode('list'); } },
-    { key: 'today', label: t.sumToday, value: summary.today, icon: Clock, tint: 'bg-amber-50 text-amber-600', onClick: () => { setAnchor(startOfDay(new Date())); changeMode('day'); } },
-    { key: 'week', label: t.sumWeek, value: summary.week, icon: CalendarRange, tint: 'bg-indigo-50 text-indigo-600', onClick: () => { setAnchor(startOfDay(new Date())); changeMode('week'); } },
-    { key: 'meetings', label: t.sumMeetings, value: summary.meetings, icon: Users, tint: 'bg-sky-50 text-sky-600', onClick: () => { setType('Meeting'); setAnchor(startOfDay(new Date())); changeMode('week'); } },
-    { key: 'completed', label: t.sumCompleted, value: summary.completed, icon: CheckCircle2, tint: 'bg-emerald-50 text-emerald-600', onClick: () => { setStatus(COMPLETED); changeMode('list'); } },
+  const tiles = [
+    { key: 'overdue', label: t.sumOverdue, value: summary.overdue, icon: AlertTriangle, tint: 'bg-red-50 text-red-600', alert: summary.overdue > 0, on: onlyOverdue,
+      onClick: () => { setOnlyOverdue(o => !o); changeMode('list'); } },
+    { key: 'today', label: t.sumToday, value: summary.today, icon: Clock, tint: 'bg-amber-50 text-amber-600', on: false,
+      onClick: () => { setAnchor(startOfDay(new Date())); changeMode('day'); } },
+    { key: 'week', label: t.sumWeek, value: summary.week, icon: CalendarRange, tint: 'bg-indigo-50 text-indigo-600', on: false,
+      onClick: () => { setAnchor(startOfDay(new Date())); changeMode('week'); } },
+    { key: 'meetings', label: t.sumMeetings, value: summary.meetings, icon: Users, tint: 'bg-sky-50 text-sky-600', on: type === 'Meeting',
+      onClick: () => { setType('Meeting'); setAnchor(startOfDay(new Date())); changeMode('week'); } },
+    { key: 'completed', label: t.sumCompleted, value: summary.completed, icon: CheckCircle2, tint: 'bg-emerald-50 text-emerald-600', on: status === COMPLETED,
+      onClick: () => { setStatus(COMPLETED); changeMode('list'); } },
   ];
 
   const modes: Array<[ViewMode, string, typeof List]> = [
     ['list', t.viewList, List], ['month', t.viewMonth, CalendarDays], ['week', t.viewWeek, CalendarRange], ['day', t.viewDay, CalendarCheck],
   ];
+  const scopes = isFounder
+    ? [['mine', t.scopeMineFounder], ['delegated', t.scopeShared], ['all', t.scopeAll]] as const
+    : [['mine', t.scopeMine], ['delegated', t.scopeDelegated], ['all', t.scopeAll]] as const;
+
+  const select = (aria: string, value: string, set: (v: string) => void, opts: Array<{ value: string; label: string }>) => (
+    <label className="relative flex-1 min-w-[9rem]">
+      <span className="sr-only">{aria}</span>
+      <select value={value} onChange={e => set(e.target.value)}
+        className={cn('w-full h-9 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+          value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
+        {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-700" />
+    </label>
+  );
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      <div className="flex flex-wrap items-center gap-2 mb-5">
-        <div className="inline-flex bg-gray-100 rounded-full p-1" role="group" aria-label={t.viewLabel}>
-          {modes.map(([m, text, Icon]) => (
-            <button key={m} onClick={() => changeMode(m)} aria-pressed={mode === m}
-              className={cn('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
-                mode === m ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
-              <Icon size={14} /> <span className="hidden sm:inline">{text}</span>
-            </button>
-          ))}
+    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      {/* ── Heading row ───────────────────────────────────────────────────── */}
+      <div className="relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
+        <div className="mr-auto min-w-0 flex-1 basis-72">
+          <h1 className="text-xl font-bold tracking-tight text-gray-900">{t.title}</h1>
+          <p className="text-xs text-gray-500 mt-0.5">{t.intro}</p>
         </div>
-        <div className="inline-flex bg-gray-100 rounded-full p-1" role="group" aria-label={t.scopeLabel}>
-          {(isFounder ? [['mine', t.scopeMineFounder], ['delegated', t.scopeShared], ['all', t.scopeAll]] as const : [['mine', t.scopeMine], ['delegated', t.scopeDelegated], ['all', t.scopeAll]] as const).map(([s, text]) => (
-            <button key={s} onClick={() => changeScope(s)} aria-pressed={scope === s}
-              className={cn('px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
-                scope === s ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
-              {text}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button variant="outline" onClick={exportCsv} disabled={visible.length === 0}>
-            <Download size={14} className="mr-1.5" /> {t.exportCsv}
-          </Button>
-          {canCreate && (
-            <Button variant="primary" onClick={() => openAdd(mode !== 'list' ? { dueDate: dateKey(anchor) } : {})} disabled={loading}>
-              <Plus size={14} className="mr-1.5" /> {t.addItem}
-            </Button>
-          )}
+        <button type="button" onClick={exportCsv} disabled={visible.length === 0} className={CTA_SECONDARY}>
+          <Download size={14} /> {t.exportCsv}
+        </button>
+        {canCreate && (
+          <button type="button" onClick={() => openAdd(mode !== 'list' ? { dueDate: dateKey(anchor) } : {})} disabled={loading} className={CTA_PRIMARY}>
+            <Plus size={15} /> {t.addItem}
+          </button>
+        )}
+        <div className="hidden md:flex items-center gap-2 pl-1">
+          <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+          <HeaderActions />
         </div>
       </div>
 
+      {/* ── Header card: views, filters, figures ──────────────────────────── */}
+      <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 p-1 bg-white rounded-full ring-1 ring-gray-100 max-w-full overflow-x-auto" role="group" aria-label={t.viewLabel}>
+            {modes.map(([m, text, Icon]) => (
+              <button key={m} type="button" onClick={() => changeMode(m)} aria-pressed={mode === m}
+                className={cn('inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-all',
+                  mode === m ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50')}>
+                <Icon size={14} className={mode === m ? 'text-teal-300' : 'text-gray-400'} /> <span className="hidden sm:inline">{text}</span>
+              </button>
+            ))}
+          </div>
+          <div className="inline-flex items-center rounded-full ring-1 ring-gray-200 p-0.5 max-w-full overflow-x-auto" role="group" aria-label={t.scopeLabel}>
+            {scopes.map(([sc, text]) => (
+              <button key={sc} type="button" onClick={() => changeScope(sc)} aria-pressed={scope === sc}
+                className={cn('px-3 h-8 rounded-full text-xs font-semibold whitespace-nowrap transition-colors',
+                  scope === sc ? 'bg-gray-100 text-gray-900' : 'text-gray-500 hover:text-gray-900')}>
+                {text}
+              </button>
+            ))}
+          </div>
+          {mode !== 'list' && (
+            <div className="flex items-center gap-2 ml-auto">
+              <h2 className="text-sm font-bold text-gray-900 whitespace-nowrap">{rangeTitle}</h2>
+              <div className="inline-flex items-center rounded-full ring-1 ring-gray-300">
+                <button type="button" onClick={() => step(-1)} aria-label={t.previous} className="w-9 h-9 flex items-center justify-center text-gray-600 hover:text-gray-900"><ChevronLeft size={16} /></button>
+                <button type="button" onClick={() => setAnchor(startOfDay(new Date()))} className="h-9 px-3 text-xs font-semibold text-gray-800 border-x border-gray-200 hover:bg-gray-50">{t.today}</button>
+                <button type="button" onClick={() => step(1)} aria-label={t.next} className="w-9 h-9 flex items-center justify-center text-gray-600 hover:text-gray-900"><ChevronRight size={16} /></button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <label className="relative flex-[1.4] min-w-[12rem]">
+            <span className="sr-only">{t.searchPlaceholder}</span>
+            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder}
+              className="w-full h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+          </label>
+          {select(t.fType, type, setType, [{ value: '', label: t.allTypes }, ...ITEM_TYPES.map(v => ({ value: v, label: label(t.types, v) }))])}
+          {select(t.fStatus, status, setStatus, [{ value: '', label: t.allStatuses }, ...STATUSES.map(v => ({ value: v, label: label(t.statuses, v) }))])}
+          {select(t.fPriority, priority, setPriority, [{ value: '', label: t.allPriorities }, ...PRIORITIES.map(v => ({ value: v, label: label(t.priorities, v) }))])}
+          {!isFounder && select(t.fAssignee, assignee, setAssignee, [{ value: '', label: t.allAssignees }, { value: '__none', label: t.fUnassigned }, ...users.map(u => ({ value: u.id, label: u.full_name }))])}
+          <label className="inline-flex items-center gap-2 h-9 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 whitespace-nowrap cursor-pointer hover:border-gray-300">
+            <input type="checkbox" className="rounded border-gray-300" checked={showDone} onChange={e => setShowDone(e.target.checked)} />
+            {t.showDone}
+          </label>
+        </div>
+        {(filtersActive || onlyOverdue) && (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {onlyOverdue && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium bg-red-50 text-red-700 ring-1 ring-red-100 rounded-full pl-2.5 pr-1 py-0.5">
+                {t.onlyOverdue}
+                <button type="button" onClick={() => setOnlyOverdue(false)} aria-label={t.clearFilters} className="p-0.5 rounded-full hover:bg-red-100"><X size={11} /></button>
+              </span>
+            )}
+            {filtersActive && <button type="button" onClick={clearFilters} className="text-xs font-medium text-indigo-600 hover:underline">{t.clearFilters}</button>}
+          </div>
+        )}
+
+        {!loading && !error && (
+          <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {tiles.map(c => (
+              <button key={c.key} type="button" onClick={c.onClick} aria-pressed={c.on}
+                role={c.key === 'overdue' && c.alert ? 'alert' : undefined}
+                className={cn('rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 text-left transition-all',
+                  c.alert ? 'bg-red-50 ring-1 ring-red-200 hover:ring-red-300'
+                    : c.on ? 'bg-white ring-2 ring-gray-900' : 'bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200')}>
+                <span className={cn('hidden sm:flex w-8 h-8 rounded-xl items-center justify-center flex-shrink-0', c.alert ? 'bg-white text-red-600' : c.tint)}><c.icon size={15} /></span>
+                <span className="min-w-0">
+                  <span className={cn('block text-xl font-bold tabular-nums leading-none', c.alert ? 'text-red-700' : c.value ? 'text-gray-900' : 'text-gray-300')}>{c.value}</span>
+                  <span className={cn('block text-[11px] leading-tight mt-1', c.alert ? 'text-red-600 font-medium' : 'text-gray-500')}>
+                    {c.alert && !c.on ? t.showOverdue : c.label}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
       {isFounder && !loading && !error && (
-        <p className="flex items-start gap-2 text-xs text-gray-500 mb-4"><Lock size={12} className="mt-0.5 shrink-0" />{t.founderPrivacyNote}</p>
+        <p className="flex items-start gap-2 text-xs text-gray-500 mb-4 px-1"><Lock size={12} className="mt-0.5 shrink-0" />{t.founderPrivacyNote}</p>
       )}
       {!loading && !error && access.canEdit === false && (
-        <p role="status" className="flex items-center gap-2 text-xs text-gray-500 mb-4"><Lock size={12} /> {t.readOnlyNote}</p>
+        <p role="status" className="flex items-center gap-2 text-xs text-gray-500 mb-4 px-1"><Lock size={12} /> {t.readOnlyNote}</p>
       )}
       {notice && (
-        <p role={notice.ok ? 'status' : 'alert'} className={cn('text-xs rounded-lg px-3 py-2 mb-4', notice.ok ? 'text-emerald-700 bg-emerald-50' : 'text-red-700 bg-red-50')}>
+        <p role={notice.ok ? 'status' : 'alert'} className={cn('text-xs rounded-xl px-3 py-2 mb-4', notice.ok ? 'text-emerald-700 bg-emerald-50' : 'text-red-700 bg-red-50')}>
           {notice.message}
         </p>
       )}
 
       {loading && (
-        <div className="space-y-4" aria-busy="true" aria-label={t.loading}>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[0, 1, 2, 3, 4].map(i => <div key={i} className="h-20 bg-white border border-gray-100 rounded-2xl animate-pulse" />)}</div>
-          <div className="h-96 bg-white border border-gray-100 rounded-2xl animate-pulse" />
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem] gap-4" aria-busy="true" aria-label={t.loading}>
+          <div className={cn(CARD, 'h-[28rem] animate-pulse')} />
+          <div className="hidden xl:block space-y-4"><div className={cn(CARD, 'h-72 animate-pulse')} /><div className={cn(CARD, 'h-48 animate-pulse')} /></div>
         </div>
       )}
 
       {!loading && error && (
-        <div role="alert" className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center">
+        <div role="alert" className="bg-red-50 border border-red-100 rounded-3xl p-6 text-center">
           <AlertCircle size={20} className="text-red-400 mx-auto mb-2" />
           <p className="text-sm font-medium text-red-700">{t.loadFailed}</p>
           <p className="text-xs text-red-500 mt-1 break-words">{error}</p>
@@ -459,92 +557,37 @@ function TasksCalendarPage() {
       )}
 
       {!loading && !error && (
-        <div className="space-y-5">
-          {summary.overdue > 0 && !onlyOverdue && (
-            <div role="alert" className="flex flex-wrap items-center gap-3 bg-red-50 border border-red-100 rounded-2xl px-4 py-3">
-              <span className="w-8 h-8 rounded-xl bg-white text-red-500 flex items-center justify-center"><AlertTriangle size={16} /></span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-red-800">{(summary.overdue === 1 ? t.overdueBannerOne : t.overdueBanner).replace('{n}', String(summary.overdue))}</p>
-                <p className="text-xs text-red-600">{t.overdueBannerHelp}</p>
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_20rem] gap-4 items-start">
+          <div className="min-w-0">
+            {tasks.length === 0 && deadlines.length === 0 ? (
+              <div className={cn(CARD, 'text-center py-16 px-6')}>
+                <span className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 inline-flex items-center justify-center mb-3"><CalendarCheck size={22} /></span>
+                <p className="text-sm font-semibold text-gray-800 mb-1">{t.emptyTitle}</p>
+                <p className="text-xs text-gray-500 mb-4">{t.emptyDesc}</p>
+                {canCreate && <button type="button" onClick={() => openAdd()} className={CTA_PRIMARY}><Plus size={14} /> {t.addItem}</button>}
               </div>
-              <Button variant="outline" size="sm" onClick={() => { setOnlyOverdue(true); changeMode('list'); }} className="bg-white border-red-200 text-red-700 hover:bg-red-50">
-                {t.showOverdue}
-              </Button>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            {cards.map(c => (
-              <button key={c.key} onClick={c.onClick}
-                className="bg-white border border-gray-100 rounded-2xl px-4 py-3 flex items-start gap-3 min-w-0 text-left hover:border-gray-200 hover:shadow-sm transition-all">
-                <span className={cn('w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0', c.tint)}><c.icon size={15} /></span>
-                <div className="min-w-0">
-                  <p className="text-[11px] text-gray-400">{c.label}</p>
-                  <p className="text-xl font-bold text-gray-900 tabular-nums leading-snug">{c.value}</p>
-                </div>
-              </button>
-            ))}
+            ) : mode === 'list' ? (
+              visible.length === 0
+                ? <p className={cn(CARD, 'text-sm text-gray-500 text-center py-12')}>{scoped.length === 0 ? t.noneInScope : t.noMatches}</p>
+                : <TaskList views={visible} t={t} locale={locale} now={now} onOpen={open} onToggleComplete={v => void toggleComplete(v)} />
+            ) : (
+              <>
+                <TaskCalendar mode={mode} anchor={anchor} views={visible} t={t} locale={locale} now={now} canCreate={canCreate}
+                  onOpen={open}
+                  onCreate={(day, hour) => openAdd({ dueDate: day, dueTime: hour === undefined ? '' : `${String(hour).padStart(2, '0')}:00` })}
+                  onMove={(id, day) => void move(id, day)}
+                  onShowDay={d => { setAnchor(startOfDay(d)); changeMode('day'); }} />
+                <p className="mt-2 px-1 hidden md:block text-[11px] text-gray-400">{t.calendarHint}</p>
+              </>
+            )}
           </div>
-
-          <div className="flex flex-col xl:flex-row xl:items-center gap-2">
-            <div className="flex-1 xl:max-w-xs">
-              <Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder} icon={<Search size={15} />} />
-            </div>
-            <div className={cn('grid grid-cols-2 gap-2', isFounder ? 'sm:grid-cols-3 xl:w-[27rem]' : 'sm:grid-cols-4 xl:w-[36rem]')}>
-              <Select value={type} onChange={e => setType(e.target.value)} aria-label={t.fType}
-                options={[{ value: '', label: t.allTypes }, ...ITEM_TYPES.map(v => ({ value: v, label: label(t.types, v) }))]} />
-              <Select value={status} onChange={e => setStatus(e.target.value)} aria-label={t.fStatus}
-                options={[{ value: '', label: t.allStatuses }, ...STATUSES.map(v => ({ value: v, label: label(t.statuses, v) }))]} />
-              <Select value={priority} onChange={e => setPriority(e.target.value)} aria-label={t.fPriority}
-                options={[{ value: '', label: t.allPriorities }, ...PRIORITIES.map(v => ({ value: v, label: label(t.priorities, v) }))]} />
-              {!isFounder && <Select value={assignee} onChange={e => setAssignee(e.target.value)} aria-label={t.fAssignee}
-                options={[{ value: '', label: t.allAssignees }, { value: '__none', label: t.fUnassigned }, ...users.map(u => ({ value: u.id, label: u.full_name }))]} />}
-            </div>
-            <div className="flex items-center gap-3 xl:ml-2">
-              <label className="inline-flex items-center gap-2 text-xs text-gray-600 whitespace-nowrap">
-                <input type="checkbox" className="rounded border-gray-300" checked={showDone} onChange={e => setShowDone(e.target.checked)} />
-                {t.showDone}
-              </label>
-              {onlyOverdue && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium bg-red-50 text-red-700 border border-red-100 rounded-full pl-2.5 pr-1 py-0.5">
-                  {t.onlyOverdue}
-                  <button onClick={() => setOnlyOverdue(false)} aria-label={t.clearFilters} className="p-0.5 rounded-full hover:bg-red-100"><X size={11} /></button>
-                </span>
-              )}
-              {filtersActive && <button onClick={clearFilters} className="text-xs font-medium text-indigo-600 hover:underline whitespace-nowrap">{t.clearFilters}</button>}
-            </div>
-          </div>
-
-          {mode !== 'list' && (
-            <div className="flex items-center gap-2">
-              <div className="inline-flex items-center bg-white border border-gray-200 rounded-xl">
-                <button onClick={() => step(-1)} aria-label={t.previous} className="p-2 text-gray-500 hover:text-gray-900"><ChevronLeft size={16} /></button>
-                <button onClick={() => setAnchor(startOfDay(new Date()))} className="px-3 py-1.5 text-xs font-semibold text-gray-700 border-x border-gray-200 hover:bg-gray-50">{t.today}</button>
-                <button onClick={() => step(1)} aria-label={t.next} className="p-2 text-gray-500 hover:text-gray-900"><ChevronRight size={16} /></button>
-              </div>
-              <h2 className="text-base font-bold text-gray-900">{rangeTitle}</h2>
-              <p className="ml-auto hidden md:block text-[11px] text-gray-400">{t.calendarHint}</p>
-            </div>
-          )}
-
-          {tasks.length === 0 && deadlines.length === 0 ? (
-            <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl bg-white">
-              <CalendarCheck size={28} className="text-gray-200 mx-auto mb-3" />
-              <p className="text-sm font-medium text-gray-700 mb-1">{t.emptyTitle}</p>
-              <p className="text-xs text-gray-400 mb-4">{t.emptyDesc}</p>
-              {canCreate && <Button variant="primary" onClick={() => openAdd()}><Plus size={14} className="mr-1.5" /> {t.addItem}</Button>}
-            </div>
-          ) : mode === 'list' ? (
-            visible.length === 0
-              ? <p className="text-sm text-gray-500 text-center py-10 bg-white border border-gray-100 rounded-2xl">{scoped.length === 0 ? t.noneInScope : t.noMatches}</p>
-              : <TaskList views={visible} t={t} locale={locale} now={now} onOpen={open} onToggleComplete={v => void toggleComplete(v)} />
-          ) : (
-            <TaskCalendar mode={mode} anchor={anchor} views={visible} t={t} locale={locale} now={now} canCreate={canCreate}
+          <aside className="min-w-0">
+            <TaskSideRail views={scoped} month={railMonth} anchor={anchor} now={now} t={t} locale={locale} activeType={type}
+              onMonth={setRailMonth}
+              onPickDay={d => { setAnchor(startOfDay(d)); changeMode('day'); }}
               onOpen={open}
-              onCreate={(day, hour) => openAdd({ dueDate: day, dueTime: hour === undefined ? '' : `${String(hour).padStart(2, '0')}:00` })}
-              onMove={(id, day) => void move(id, day)}
-              onShowDay={d => { setAnchor(startOfDay(d)); changeMode('day'); }} />
-          )}
+              onType={setType} />
+          </aside>
         </div>
       )}
 

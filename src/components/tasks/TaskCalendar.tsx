@@ -40,9 +40,9 @@ function Chip({ p, t, locale, now, onOpen, compact = false }: { p: Placed; t: Ta
       onDragStart={e => { e.dataTransfer.setData(DRAG_TYPE, task.id); e.dataTransfer.effectAllowed = 'move'; }}
       onClick={e => { e.stopPropagation(); onOpen(task.id); }}
       title={`${task.subject}${draggable ? ` — ${t.dragHint}` : ''}`}
-      className={cn('w-full flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-left text-[11px] leading-tight transition-colors',
-        st.block, st.text,
-        state === 'overdue' && 'ring-1 ring-red-300 bg-red-50 border-red-200 text-red-700',
+      className={cn('w-full flex items-center gap-1 rounded-lg border-l-[3px] border-y-0 border-r-0 px-1.5 py-1 text-left text-[11px] leading-tight transition-colors',
+        st.block, st.text, st.accent,
+        state === 'overdue' && 'ring-1 ring-red-200 bg-red-50 border-red-400 text-red-700',
         (state === 'done' || state === 'cancelled') && 'opacity-50 line-through',
         draggable && 'cursor-grab active:cursor-grabbing')}>
       {!compact && <span className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0', PRIORITY_DOT[task.priority] ?? 'bg-gray-300')} />}
@@ -81,11 +81,11 @@ function MonthCell({
   const weekend = day.getDay() === 0 || day.getDay() === 6;
   return (
     <div {...drop.props}
-      className={cn('group relative min-h-[6.5rem] border-r border-b border-gray-100 p-1.5 flex flex-col gap-1 transition-colors',
-        !inMonth && 'bg-gray-50/70', inMonth && weekend && 'bg-gray-50/30', drop.over && 'bg-indigo-50 ring-2 ring-inset ring-indigo-200')}>
+      className={cn('group relative min-h-[7rem] border-r border-b border-gray-100 p-2 flex flex-col gap-1 transition-colors',
+        !inMonth && 'bg-gray-50/70', inMonth && weekend && 'bg-gray-50/30', isToday && 'bg-indigo-50/40', drop.over && 'bg-indigo-50 ring-2 ring-inset ring-indigo-200')}>
       <div className="flex items-center justify-between">
         <button onClick={() => onShowDay(day)} aria-label={day.toLocaleDateString(locale, { dateStyle: 'full' })}
-          className={cn('w-6 h-6 rounded-full text-[11px] font-semibold flex items-center justify-center hover:bg-gray-200',
+          className={cn('w-7 h-7 rounded-full text-xs font-semibold flex items-center justify-center hover:bg-gray-200',
             isToday ? 'bg-gray-900 text-white hover:bg-gray-800' : inMonth ? 'text-gray-700' : 'text-gray-300')}>
           {day.getDate()}
         </button>
@@ -125,10 +125,10 @@ function Month({ anchor, placed, ...rest }: {
     return m;
   }, [placed]);
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
-      <div className="grid grid-cols-7 border-b border-gray-100 bg-gray-50/60">
+    <div className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] overflow-hidden">
+      <div className="grid grid-cols-7 border-b border-gray-100 bg-gray-50/80">
         {days.slice(0, 7).map(d => (
-          <div key={d.getDay()} className="px-2 py-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+          <div key={d.getDay()} className="px-3 py-2.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
             {d.toLocaleDateString(rest.locale, { weekday: 'short' })}
           </div>
         ))}
@@ -193,8 +193,8 @@ function DayColumn({ day, items, t, locale, now, canCreate, onOpen, onCreate, on
           <button key={`${task.id}-${p.occ.key}`} draggable={draggable}
             onDragStart={e => { e.dataTransfer.setData(DRAG_TYPE, task.id); e.dataTransfer.effectAllowed = 'move'; }}
             onClick={() => onOpen(task.id)}
-            className={cn('absolute rounded-lg border px-1.5 py-1 text-left overflow-hidden shadow-sm transition-colors', st.block, st.text,
-              state === 'overdue' && 'ring-1 ring-red-300 bg-red-50 border-red-200 text-red-700',
+            className={cn('absolute rounded-xl border-l-[3px] border-y-0 border-r-0 px-2 py-1 text-left overflow-hidden shadow-sm transition-colors', st.block, st.text, st.accent,
+              state === 'overdue' && 'ring-1 ring-red-200 bg-red-50 border-red-400 text-red-700',
               (state === 'done' || state === 'cancelled') && 'opacity-50',
               draggable && 'cursor-grab active:cursor-grabbing')}
             style={{ top: (startMin / 60) * HOUR_PX + 1, height, left: `calc(${(lane / of) * 100}% + 2px)`, width: `calc(${100 / of}% - 4px)` }}
@@ -226,8 +226,8 @@ function TimeGrid({ days, placed, t, locale, now, canCreate, onOpen, onCreate, o
   const timed = (d: Date) => placed.filter(p => !p.occ.allDay && (sameDay(p.occ.start, d) || (p.occ.end && p.occ.start < d && p.occ.end > d)));
   const cols = `3.5rem repeat(${days.length}, minmax(0, 1fr))`;
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
-      <div className="grid border-b border-gray-100 bg-gray-50/60" style={{ gridTemplateColumns: cols }}>
+    <div className="bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] overflow-hidden">
+      <div className="grid border-b border-gray-100 bg-gray-50/80" style={{ gridTemplateColumns: cols }}>
         <div />
         {days.map(d => (
           <button key={dateKey(d)} onClick={() => onShowDay(d)} className="px-2 py-2 text-left border-l border-gray-100 hover:bg-gray-100/60">

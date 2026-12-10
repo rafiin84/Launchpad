@@ -9,14 +9,14 @@ export function label(map: Record<string, string>, value: string): string {
   return map[value] ?? value;
 }
 
-export const TYPE_STYLE: Record<string, { icon: LucideIcon; chip: string; dot: string; block: string; text: string }> = {
-  Task:     { icon: CheckSquare,   chip: 'bg-indigo-50 text-indigo-700 border-indigo-100',   dot: 'bg-indigo-400',  block: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100',   text: 'text-indigo-800' },
-  Meeting:  { icon: Users,         chip: 'bg-sky-50 text-sky-700 border-sky-100',            dot: 'bg-sky-400',     block: 'bg-sky-50 border-sky-200 hover:bg-sky-100',            text: 'text-sky-800' },
-  Call:     { icon: Phone,         chip: 'bg-emerald-50 text-emerald-700 border-emerald-100', dot: 'bg-emerald-400', block: 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100', text: 'text-emerald-800' },
-  Reminder: { icon: AlarmClock,    chip: 'bg-amber-50 text-amber-700 border-amber-100',      dot: 'bg-amber-400',   block: 'bg-amber-50 border-amber-200 hover:bg-amber-100',      text: 'text-amber-800' },
-  Deadline: { icon: Flag,          chip: 'bg-rose-50 text-rose-700 border-rose-100',         dot: 'bg-rose-400',    block: 'bg-rose-50 border-rose-200 hover:bg-rose-100',         text: 'text-rose-800' },
+export const TYPE_STYLE: Record<string, { icon: LucideIcon; chip: string; dot: string; block: string; text: string; accent: string }> = {
+  Task:     { icon: CheckSquare,   chip: 'bg-indigo-50 text-indigo-700 border-indigo-100',   dot: 'bg-indigo-400',  block: 'bg-indigo-50 border-indigo-200 hover:bg-indigo-100',   text: 'text-indigo-800', accent: 'border-indigo-400' },
+  Meeting:  { icon: Users,         chip: 'bg-sky-50 text-sky-700 border-sky-100',            dot: 'bg-sky-400',     block: 'bg-sky-50 border-sky-200 hover:bg-sky-100',            text: 'text-sky-800', accent: 'border-sky-400' },
+  Call:     { icon: Phone,         chip: 'bg-emerald-50 text-emerald-700 border-emerald-100', dot: 'bg-emerald-400', block: 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100', text: 'text-emerald-800', accent: 'border-emerald-400' },
+  Reminder: { icon: AlarmClock,    chip: 'bg-amber-50 text-amber-700 border-amber-100',      dot: 'bg-amber-400',   block: 'bg-amber-50 border-amber-200 hover:bg-amber-100',      text: 'text-amber-800', accent: 'border-amber-400' },
+  Deadline: { icon: Flag,          chip: 'bg-rose-50 text-rose-700 border-rose-100',         dot: 'bg-rose-400',    block: 'bg-rose-50 border-rose-200 hover:bg-rose-100',         text: 'text-rose-800', accent: 'border-rose-400' },
 };
-const FALLBACK_TYPE = { icon: CalendarClock, chip: 'bg-gray-50 text-gray-600 border-gray-200', dot: 'bg-gray-400', block: 'bg-gray-50 border-gray-200 hover:bg-gray-100', text: 'text-gray-800' };
+const FALLBACK_TYPE = { icon: CalendarClock, chip: 'bg-gray-50 text-gray-600 border-gray-200', dot: 'bg-gray-400', block: 'bg-gray-50 border-gray-200 hover:bg-gray-100', text: 'text-gray-800', accent: 'border-gray-300' };
 export const typeStyle = (type: string) => TYPE_STYLE[type] ?? FALLBACK_TYPE;
 
 export const PRIORITY_DOT: Record<string, string> = { Urgent: 'bg-red-500', High: 'bg-orange-400', Medium: 'bg-amber-300', Low: 'bg-gray-300' };
