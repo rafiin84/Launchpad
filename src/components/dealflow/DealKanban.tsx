@@ -129,7 +129,7 @@ export default function DealKanban({
                     className={cn('min-w-6 h-6 px-1 rounded-full text-[10px] font-semibold text-white flex items-center justify-center tabular-nums', overdue ? 'bg-rose-500' : 'bg-gray-900')}>{overdue}</span>
                 </div>
               </header>
-              <div className="flex-1 overflow-y-auto p-3 space-y-3">
+              <div className="no-scrollbar flex-1 overflow-y-auto p-3 space-y-3">
                 {items.length === 0 && (
                   <p className="text-xs text-gray-400 text-center py-10 rounded-2xl border border-dashed border-gray-200">{filtersActive ? t.noMatches : t.columnEmpty}</p>
                 )}
