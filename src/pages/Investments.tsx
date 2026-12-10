@@ -227,8 +227,6 @@ function InvestmentsPage() {
 
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12">
-      {/* Faint ledger-paper dots behind the top of the page. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(rgba(100,116,139,0.18)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
 
       <div className="relative">
         {/* ── Heading row ─────────────────────────────────────────────────── */}

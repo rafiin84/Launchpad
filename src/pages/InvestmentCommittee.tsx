@@ -196,8 +196,6 @@ function CommitteePage() {
 
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12">
-      {/* Warm stone wash behind the top of the page. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-amber-50/70 via-stone-50/40 to-transparent" />
 
       <div className="relative">
         {/* ── Heading row ─────────────────────────────────────────────────── */}
@@ -359,8 +357,8 @@ function CommitteePage() {
             {d && <p className="mt-1.5"><span className="text-[11px] font-bold bg-stone-900 text-amber-300 rounded-full px-2.5 py-0.5">{relative(next.date)}</span></p>}
           </div>
           {/* perforation notches */}
-          <span aria-hidden className="hidden sm:block absolute -right-3 -top-3 w-6 h-6 rounded-full bg-[#f7f6f4] ring-1 ring-stone-200/80" />
-          <span aria-hidden className="hidden sm:block absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-[#f7f6f4] ring-1 ring-stone-200/80" />
+          <span aria-hidden className="hidden md:block absolute -right-3 -top-3 w-6 h-6 rounded-full bg-gray-50 ring-1 ring-stone-200/80" />
+          <span aria-hidden className="hidden md:block absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-gray-50 ring-1 ring-stone-200/80" />
         </div>
         {/* Body */}
         <div className="flex-1 min-w-0 p-5 sm:p-6 sm:border-l-2 sm:border-dashed sm:border-stone-200 flex flex-col">
