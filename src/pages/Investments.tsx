@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  Search, Plus, Download, AlertCircle, Loader2, Landmark, RefreshCw, Lock, Wallet, FileStack, Building2,
-  Hourglass, CircleDollarSign, CheckCircle2, CalendarDays, ArrowUpRight,
+  Search, Plus, Download, AlertCircle, Loader2, Landmark, RefreshCw, Lock, Handshake, Banknote, Undo2, Gem,
+  ChevronRight, Building2, Rows3,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -17,19 +17,24 @@ import {
 } from '../services/crmInvestments';
 import { fetchCRMPortfolio, type CRMPortfolioRecord } from '../services/crmPortfolio';
 import { fetchPortfolioEntries } from '../services/crmPortfolioManagement';
-import { formatAmount, ownership, ROUND_ORDER, sumByCurrency } from '../lib/investmentCalc';
+import { formatAmount, ownership, ROUND_ORDER, roundRank, sumByCurrency } from '../lib/investmentCalc';
 import { formatDate, toCsv } from '../lib/portfolioFormat';
 import InvestmentFormModal from '../components/investments/InvestmentFormModal';
 import InvestmentPanel from '../components/investments/InvestmentPanel';
-import RoundHistory from '../components/investments/RoundHistory';
-import { StatusBadge } from '../components/investments/investmentUi';
 import { statusLabel } from '../components/investments/investmentText';
-import { CARD } from '../components/company/companyUi';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { useHeaderInPage } from '../lib/useHeaderInPage';
 
 type StatusFilter = 'all' | (typeof TX_STATUSES)[number];
+type View = 'companies' | 'records';
+
+/** One colour per status — the status bar, timeline dots and table dots all use it. */
+const STATUS_COLOR: Record<string, string> = {
+  Proposed: 'bg-slate-300', Approved: 'bg-sky-400', Committed: 'bg-indigo-400', 'Partially Funded': 'bg-amber-400',
+  Funded: 'bg-emerald-500', Closed: 'bg-slate-500', Cancelled: 'bg-rose-400',
+};
+const VIEW_KEY = 'lp_investments_view';
 
 function InvestmentsPage() {
   const { t: all, language } = useLanguage();
@@ -53,6 +58,10 @@ function InvestmentsPage() {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [round, setRound] = useState('');
   const [panelId, setPanelId] = useState<string | null>(null);
+  const [view, setViewState] = useState<View>(() => {
+    try { return localStorage.getItem(VIEW_KEY) === 'records' ? 'records' : 'companies'; } catch { return 'companies'; }
+  });
+  const setView = (v: View) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* per-browser nicety only */ } };
 
   const [form, setForm] = useState<null | { mode: 'add' | 'edit'; id?: string; initial: InvestmentInput }>(null);
   const [companies, setCompanies] = useState<CRMPortfolioRecord[]>([]);
@@ -98,6 +107,7 @@ function InvestmentsPage() {
     committed: sumByCurrency(visible, r => r.committedAmount),
     funded: sumByCurrency(visible, r => amountsOf(r).funded),
     realized: sumByCurrency(visible, r => amountsOf(r).realized),
+    holding: sumByCurrency(visible, r => r.holdingValue),
   }), [visible]);
 
   const panelRecord = panelId ? records.find(r => r.id === panelId) ?? null : null;
@@ -176,46 +186,67 @@ function InvestmentsPage() {
   const money = (items: Array<{ currency: string; amount: number }>) =>
     items.length === 0 ? t.notRecorded : items.map(i => formatAmount(i.amount, i.currency, locale)).join(' · ');
 
-  // Headline tiles — counts over the records the filters leave visible.
-  const tiles = useMemo(() => {
-    const count = (...st: string[]) => visible.filter(r => st.includes(r.status)).length;
-    const latest = visible.reduce((d, r) => (r.investmentDate > d ? r.investmentDate : d), '');
-    return [
-      { icon: FileStack, label: t.tileRecords, sub: t.tileRecordsSub, value: String(visible.length) },
-      { icon: Building2, label: t.tileCompanies, sub: t.tileCompaniesSub, value: String(new Set(visible.map(r => r.companyId || r.companyName)).size) },
-      { icon: Hourglass, label: t.tileInApproval, sub: t.tileInApprovalSub, value: String(count('Proposed', 'Approved')), sky: true },
-      { icon: CircleDollarSign, label: t.tileAwaiting, sub: t.tileAwaitingSub, value: String(count('Committed', 'Partially Funded')), sky: true },
-      { icon: CheckCircle2, label: t.tileFunded, sub: t.tileFundedSub, value: String(count('Funded', 'Closed')) },
-      { icon: CalendarDays, label: t.tileLatest, sub: t.tileLatestSub, value: latest ? formatDate(latest, locale) : '—', sky: true },
-    ];
-  }, [visible, t, locale]);
+  // The flow strip leads with the most-used currency; others are listed under it, never added in.
+  const mainCurrency = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const r of visible) if (r.currency) n.set(r.currency, (n.get(r.currency) ?? 0) + 1);
+    return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  }, [visible]);
+  const pick = (items: Array<{ currency: string; amount: number }>) => {
+    const main = items.find(i => i.currency === mainCurrency) ?? items[0] ?? null;
+    const rest = items.filter(i => i !== main).map(i => formatAmount(i.amount, i.currency, locale));
+    return { main: main ? formatAmount(main.amount, main.currency, locale) : null, mainAmount: main?.amount ?? null, rest };
+  };
 
-  const fundedList = summary.funded.map(i => formatAmount(i.amount, i.currency, locale));
-  const companyCount = new Set(visible.map(r => r.companyId || r.companyName)).size;
+  // Each company's rounds in order, earliest first.
+  const companyGroups = useMemo(() => {
+    const m = new Map<string, { key: string; name: string; rounds: InvestmentRecord[] }>();
+    for (const r of visible) {
+      const key = r.companyId || r.companyName || r.id;
+      const g = m.get(key) ?? { key, name: r.companyName || '—', rounds: [] };
+      g.rounds.push(r); m.set(key, g);
+    }
+    for (const g of m.values()) g.rounds.sort((a, b) => roundRank(a.round) - roundRank(b.round) || a.investmentDate.localeCompare(b.investmentDate));
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [visible]);
+
+  const flow = (() => {
+    const committed = pick(summary.committed), funded = pick(summary.funded);
+    const pct = committed.mainAmount && funded.mainAmount !== null && summary.funded.some(i => i.currency === mainCurrency) && summary.committed.some(i => i.currency === mainCurrency)
+      ? Math.round((funded.mainAmount / committed.mainAmount) * 100) : null;
+    return [
+      { icon: Handshake, label: t.summaryCommitted, sub: t.flowCommittedSub, ...committed, tone: 'bg-indigo-50 text-indigo-600' },
+      { icon: Banknote, label: t.summaryFunded, sub: pct !== null ? t.flowFundedPct.replace('{p}', String(pct)) : t.notRecorded, ...funded, tone: 'bg-emerald-50 text-emerald-600' },
+      { icon: Undo2, label: t.summaryRealized, sub: t.flowRealizedSub, ...pick(summary.realized), tone: 'bg-amber-50 text-amber-600' },
+      { icon: Gem, label: t.flowHolding, sub: t.flowHoldingSub, ...pick(summary.holding), tone: 'bg-sky-50 text-sky-600' },
+    ];
+  })();
+
+  const PANEL = 'bg-white rounded-[28px] ring-1 ring-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-24px_rgba(15,23,42,0.35)]';
 
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12">
-      {/* Soft indigo / sky wash behind the top of the page. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(199,210,254,0.45),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(186,230,253,0.4),transparent_70%)]" />
+      {/* Faint ledger-paper dots behind the top of the page. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(rgba(100,116,139,0.18)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
 
       <div className="relative">
         {/* ── Heading row ─────────────────────────────────────────────────── */}
-        <div className="relative z-20 flex flex-wrap items-center gap-3 mb-4 px-1">
-          <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+        <div className="relative z-20 flex flex-wrap items-center gap-3 mb-5 px-1">
+          <span className="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-300 flex items-center justify-center shadow-sm flex-shrink-0">
             <Landmark size={20} />
           </span>
           <div className="min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
-            <h1 className="text-xl font-bold tracking-tight text-gray-900">{t.title}</h1>
-            <p className="mt-0.5 text-xs text-gray-500 line-clamp-2 lg:truncate">{t.intro}</p>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">{t.title}</h1>
+            <p className="mt-0.5 text-xs text-slate-500 line-clamp-2 lg:truncate">{t.intro}</p>
           </div>
           <div className="flex items-center gap-2 ml-auto sm:ml-0">
             <button type="button" onClick={exportTransactions} disabled={visible.length === 0}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800 bg-white ring-1 ring-gray-200 px-3 py-1.5 rounded-full hover:bg-gray-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 bg-white ring-1 ring-slate-200 px-3 py-1.5 rounded-full hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
               <Download size={13} /><span className="hidden sm:inline">{t.exportTransactions}</span>
             </button>
             {canCreate && (
               <button type="button" onClick={() => void openAdd()} disabled={preparingAdd}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-gray-900 px-3.5 py-1.5 rounded-full hover:bg-gray-800 transition-colors disabled:opacity-60">
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 px-3.5 py-1.5 rounded-full hover:bg-emerald-700 transition-colors disabled:opacity-60">
                 {preparingAdd ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}{t.addInvestmentRecord}
               </button>
             )}
@@ -224,39 +255,33 @@ function InvestmentsPage() {
         </div>
 
         {!loading && !error && access.canEdit === false && (
-          <p role="status" className="flex items-center gap-2 text-xs text-gray-500 mb-4 px-1"><Lock size={12} /> {t.readOnlyNote}</p>
+          <p role="status" className="flex items-center gap-2 text-xs text-slate-500 mb-4 px-1"><Lock size={12} /> {t.readOnlyNote}</p>
         )}
 
         {loading && (
           <div className="space-y-4" aria-busy="true" aria-label={t.loading}>
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-              <div className="xl:col-span-5 h-64 rounded-3xl bg-gradient-to-br from-[#0f1535] to-[#272a6e] opacity-80 animate-pulse" />
-              <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="h-32 rounded-3xl bg-white ring-1 ring-gray-100 animate-pulse" />)}
-              </div>
-            </div>
-            <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {[0, 1, 2].map(i => <div key={i} className={cn(CARD, 'h-52 animate-pulse')} />)}
-            </div>
+            <div className={cn(PANEL, 'h-44 animate-pulse')} />
+            <div className={cn(PANEL, 'h-24 animate-pulse')} />
+            {[0, 1, 2].map(i => <div key={i} className={cn(PANEL, 'h-32 animate-pulse')} />)}
           </div>
         )}
 
         {!loading && error && (
-          <div role="alert" className={cn(CARD, 'p-8 text-center')}>
+          <div role="alert" className={cn(PANEL, 'p-8 text-center')}>
             <span className="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center"><AlertCircle size={20} /></span>
-            <p className="mt-3 text-sm font-semibold text-gray-900">{t.loadFailed}</p>
-            <p className="text-xs text-gray-500 mt-1 break-words">{error}</p>
-            <button onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 px-4 py-2 rounded-full">
+            <p className="mt-3 text-sm font-semibold text-slate-900">{t.loadFailed}</p>
+            <p className="text-xs text-slate-500 mt-1 break-words">{error}</p>
+            <button onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-full">
               <RefreshCw size={12} /> {t.retry}
             </button>
           </div>
         )}
 
         {!loading && !error && records.length === 0 && (
-          <div className={cn(CARD, 'text-center py-16 px-6')}>
-            <span className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 ring-1 ring-indigo-100 text-indigo-500 flex items-center justify-center"><Landmark size={22} /></span>
-            <p className="mt-4 text-sm font-semibold text-gray-900">{t.emptyTitle}</p>
-            <p className="text-xs text-gray-500 mt-1 mb-5">{t.emptyDesc}</p>
+          <div className={cn(PANEL, 'text-center py-16 px-6')}>
+            <span className="w-14 h-14 mx-auto rounded-2xl bg-slate-900 text-emerald-300 flex items-center justify-center"><Landmark size={22} /></span>
+            <p className="mt-4 text-sm font-semibold text-slate-900">{t.emptyTitle}</p>
+            <p className="text-xs text-slate-500 mt-1 mb-5">{t.emptyDesc}</p>
             {canCreate && (
               <Button variant="primary" onClick={() => void openAdd()} disabled={preparingAdd}><Plus size={14} className="mr-1.5" /> {t.addInvestmentRecord}</Button>
             )}
@@ -264,63 +289,76 @@ function InvestmentsPage() {
         )}
 
         {!loading && !error && records.length > 0 && (
-          <div className="space-y-5">
-            {/* ── Headline: what has been funded + counts ─────────────────── */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-              <section className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f1535] via-[#1a1f4d] to-[#272a6e] text-white p-6 shadow-[0_20px_40px_-24px_rgba(30,27,75,0.75)]">
-                <div className="pointer-events-none absolute -top-24 -right-16 w-72 h-72 rounded-full bg-indigo-400/30 blur-3xl" aria-hidden />
-                <div className="pointer-events-none absolute -bottom-28 -left-10 w-72 h-72 rounded-full bg-sky-400/25 blur-3xl" aria-hidden />
-                <div className="relative">
-                  <div className="flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-xl bg-indigo-300/15 text-indigo-200 flex items-center justify-center"><Wallet size={15} /></span>
-                    <p className="text-sm font-medium text-gray-300">{t.heroTitle}</p>
-                  </div>
-                  <p className={cn('mt-4 font-bold tracking-tight tabular-nums truncate', fundedList.length ? 'text-4xl sm:text-[2.75rem]' : 'text-2xl text-white/50')}>
-                    {fundedList[0] ?? t.heroNone}
-                  </p>
-                  {fundedList.length > 1 && <p className="mt-1 text-sm font-semibold text-indigo-100 tabular-nums">+ {fundedList.slice(1).join(' · ')}</p>}
-                  <p className="mt-1 text-sm text-gray-400">
-                    {t.heroSub.replace('{n}', String(visible.length)).replace('{c}', String(companyCount))}
-                  </p>
+          <div className="space-y-4">
+            {/* ── Capital flow: committed → funded → realized → holding ───── */}
+            <section aria-labelledby="inv-flow" className={cn(PANEL, 'p-5 sm:p-6')}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="inv-flow" className="text-sm font-bold text-slate-900">{t.flowTitle}</h2>
+                <p className="text-[11px] text-slate-500">{t.flowSub}</p>
+              </div>
+              <ol className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-0">
+                {flow.map((step, i) => (
+                  <li key={step.label} className="relative flex lg:block items-start gap-3 lg:px-5 lg:first:pl-0 lg:last:pr-0 lg:border-l lg:first:border-l-0 border-dashed border-slate-200 min-w-0">
+                    {i > 0 && (
+                      <span aria-hidden className="hidden lg:flex absolute -left-3 top-3 w-6 h-6 rounded-full bg-white ring-1 ring-slate-200 items-center justify-center text-slate-400">
+                        <ChevronRight size={13} />
+                      </span>
+                    )}
+                    <span className={cn('w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0', step.tone)}><step.icon size={17} /></span>
+                    <div className="min-w-0 lg:mt-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{step.label}</p>
+                      <p className={cn('mt-0.5 text-2xl sm:text-[1.75rem] font-bold tracking-tight tabular-nums truncate', step.main ? 'text-slate-900' : 'text-slate-300')}>
+                        {step.main ?? '—'}
+                      </p>
+                      {step.rest.length > 0 && <p className="text-[11px] font-semibold text-slate-600 tabular-nums truncate">{t.flowAlso.replace('{list}', step.rest.join(' · '))}</p>}
+                      <p className="text-[11px] text-slate-500 truncate">{step.sub}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-400">{t.summaryNote}</p>
+            </section>
 
-                  <div className="mt-6 grid grid-cols-2 gap-3 pt-5 border-t border-white/10">
-                    {([[t.summaryCommitted, summary.committed], [t.summaryRealized, summary.realized]] as const).map(([label, items]) => (
-                      <div key={label} className="min-w-0">
-                        <p className={cn('text-base font-bold tabular-nums truncate', items.length === 0 && 'text-white/40')} title={money(items)}>{money(items)}</p>
-                        <p className="text-[11px] text-gray-400 truncate">{label}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mt-4 text-[11px] text-gray-400/80 leading-relaxed">{t.summaryNote}</p>
-                </div>
-              </section>
-
-              <div className="xl:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {tiles.map(tile => (
-                  <div key={tile.label} className={cn('rounded-3xl ring-1 p-5 shadow-[0_10px_30px_-22px_rgba(16,24,40,0.35)] min-w-0',
-                    tile.sky ? 'bg-gradient-to-br from-sky-100/80 to-white ring-sky-100' : 'bg-gradient-to-br from-indigo-100/80 to-white ring-indigo-100')}>
-                    <span className={cn('w-9 h-9 rounded-xl bg-white flex items-center justify-center', tile.sky ? 'text-sky-600' : 'text-indigo-600')}><tile.icon size={15} /></span>
-                    <p className="mt-4 text-2xl font-bold tabular-nums tracking-tight truncate text-gray-900" title={tile.value}>{tile.value}</p>
-                    <p className="mt-0.5 text-sm font-semibold text-gray-800 truncate">{tile.label}</p>
-                    <p className="text-[11px] text-gray-600/70 truncate">{tile.sub}</p>
-                  </div>
+            {/* ── Records by status: one bar, legend doubles as the filter ── */}
+            <section aria-labelledby="inv-status" className={cn(PANEL, 'p-5 sm:p-6')}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="inv-status" className="text-sm font-bold text-slate-900">{t.pipelineTitle}</h2>
+                <p className="text-[11px] text-slate-500">{t.pipelineHint}</p>
+              </div>
+              <div className="mt-4 flex h-3 rounded-full overflow-hidden bg-slate-100 gap-0.5" aria-hidden>
+                {TX_STATUSES.filter(st => counts[st]).map(st => (
+                  <span key={st} className={cn('h-full transition-opacity', STATUS_COLOR[st] ?? 'bg-slate-300', status !== 'all' && status !== st && 'opacity-25')}
+                    style={{ width: `${(counts[st] / records.length) * 100}%` }} title={`${statusLabel(t, st)}: ${counts[st]}`} />
                 ))}
               </div>
-            </div>
-
-            {/* ── Filters ─────────────────────────────────────────────────── */}
-            <div className={cn(CARD, 'p-3 flex flex-col lg:flex-row lg:items-center gap-3')}>
-              <div className="flex gap-1 overflow-x-auto -mx-1 px-1" role="group" aria-label={t.colStatus}>
+              <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label={t.colStatus}>
                 {(['all', ...TX_STATUSES] as StatusFilter[]).map(f => (
                   <button key={f} onClick={() => setStatus(f)} aria-pressed={status === f}
-                    className={cn('px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors',
-                      status === f ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-100')}>
+                    className={cn('inline-flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium ring-1 transition-colors',
+                      status === f ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200 hover:ring-slate-300')}>
+                    {f === 'all'
+                      ? <Rows3 size={12} className={status === f ? 'text-emerald-300' : 'text-slate-400'} />
+                      : <span className={cn('w-2 h-2 rounded-full', STATUS_COLOR[f] ?? 'bg-slate-300')} />}
                     {f === 'all' ? t.filterAll : statusLabel(t, f)}
-                    <span className={cn('ml-1.5 tabular-nums', status === f ? 'text-indigo-200' : 'text-gray-400')}>{f === 'all' ? records.length : counts[f] ?? 0}</span>
+                    <span className={cn('tabular-nums font-semibold', status === f ? 'text-emerald-300' : 'text-slate-400')}>{f === 'all' ? records.length : counts[f] ?? 0}</span>
                   </button>
                 ))}
               </div>
-              <div className="lg:ml-auto flex flex-col sm:flex-row gap-2 lg:w-[28rem]">
+            </section>
+
+            {/* ── Toolbar: view switch, round, search ─────────────────────── */}
+            <div className="flex flex-col md:flex-row md:items-center gap-3 px-1 pt-2">
+              <div className="inline-flex self-start items-center gap-1 p-1 bg-slate-100 rounded-full" role="tablist">
+                {([['companies', t.viewCompanies, Building2], ['records', t.viewRecords, Rows3]] as const).map(([v, text, Icon]) => (
+                  <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
+                    className={cn('inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all',
+                      view === v ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800')}>
+                    <Icon size={13} className={view === v ? 'text-emerald-600' : ''} />{text}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[11px] text-slate-500">{t.recordCount.replace('{n}', String(visible.length))}</span>
+              <div className="md:ml-auto flex flex-col sm:flex-row gap-2 md:w-[28rem]">
                 <div className="sm:w-40">
                   <Select value={round} onChange={e => setRound(e.target.value)} aria-label={t.colRound}
                     options={ROUND_ORDER.map(v => ({ value: v, label: v }))} placeholder={t.allRounds} />
@@ -332,22 +370,11 @@ function InvestmentsPage() {
               </div>
             </div>
 
-            {/* ── Records as cards ────────────────────────────────────────── */}
-            <section aria-labelledby="inv-records">
-              <div className="flex items-baseline justify-between gap-3 mb-3 px-1">
-                <h2 id="inv-records" className="text-sm font-bold text-gray-900">{t.recordsTitle}</h2>
-                <p className="text-[11px] text-gray-500">{t.recordsSub.replace('{n}', String(visible.length))}</p>
-              </div>
-              {visible.length === 0 ? (
-                <p className={cn(CARD, 'text-sm text-gray-500 text-center py-10')}>{t.noMatches}</p>
-              ) : (
-                <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {visible.map(r => <li key={r.id}>{recordCard(r)}</li>)}
-                </ul>
-              )}
-            </section>
-
-            <RoundHistory investments={visible} language={language} t={t} onSelect={setPanelId} />
+            {visible.length === 0 ? (
+              <p className={cn(PANEL, 'text-sm text-slate-500 text-center py-10')}>{t.noMatches}</p>
+            ) : view === 'companies' ? (
+              <ul className="space-y-3">{companyGroups.map(g => <li key={g.key}>{companyLedger(g)}</li>)}</ul>
+            ) : recordsTable()}
           </div>
         )}
       </div>
@@ -374,64 +401,106 @@ function InvestmentsPage() {
     </div>
   );
 
-  /** One investment round as a card: company, status, round, the money and its dates. */
-  function recordCard(r: InvestmentRecord) {
-    const funded = amountsOf(r).funded;
-    const share = funded !== null && r.committedAmount ? Math.min(100, Math.round((funded / r.committedAmount) * 100)) : null;
-    const stats: Array<[string, string]> = [
-      [t.colCommitted, formatAmount(r.committedAmount, r.currency, locale)],
-      [t.colFunded, formatAmount(funded, r.currency, locale)],
-      [t.colValuation, formatAmount(r.postMoney, r.currency, locale)],
-    ];
+  /** A company with its rounds on a timeline, earliest first; each round opens its record. */
+  function companyLedger(g: { key: string; name: string; rounds: InvestmentRecord[] }) {
+    const funded = sumByCurrency(g.rounds, r => amountsOf(r).funded);
+    const latestPost = [...g.rounds].reverse().find(r => r.postMoney !== null);
+    const first = g.rounds.map(r => r.investmentDate).filter(Boolean).sort()[0] ?? '';
     return (
-      <button type="button" onClick={() => setPanelId(r.id)} aria-label={`${t.viewInvestment}: ${r.companyName || r.reference}`}
-        className={cn(CARD, 'group w-full h-full text-left p-5 flex flex-col transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(30,27,75,0.45)] hover:ring-indigo-200',
-          panelId === r.id && 'ring-2 ring-indigo-300')}>
-        <div className="flex items-start gap-3">
-          <CompanyLogo name={r.companyName || '?'} size={10} className="rounded-xl flex-shrink-0" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-gray-900 truncate group-hover:text-indigo-700">{r.companyName || '—'}</p>
-            <p className="text-[11px] text-gray-400 truncate">{r.reference}</p>
-          </div>
-          <StatusBadge status={r.status} t={t} />
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100">{r.round || t.roundNone}</span>
-          {r.instrument && <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-gray-50 text-gray-600 ring-1 ring-gray-100">{r.instrument}</span>}
-          {r.currency && <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 ring-1 ring-sky-100">{r.currency}</span>}
-        </div>
-
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-2xl bg-gray-50/80 ring-1 ring-gray-100 p-3">
-          {stats.map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <p className={cn('text-sm font-bold tabular-nums truncate', value === '—' ? 'text-gray-300' : 'text-gray-900')} title={value}>{value}</p>
-              <p className="text-[10px] text-gray-500 truncate" title={label}>{label}</p>
+      <div className={cn(PANEL, 'p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center gap-5')}>
+        <div className="lg:w-72 flex-shrink-0 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <CompanyLogo name={g.name} size={10} className="rounded-xl flex-shrink-0" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 truncate">{g.name}</p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {(g.rounds.length === 1 ? t.companyMetaOne : t.companyMeta).replace('{n}', String(g.rounds.length)).replace('{d}', first ? formatDate(first, locale) : '—')}
+              </p>
             </div>
-          ))}
-        </div>
-
-        {share !== null && (
-          <div className="mt-3">
-            <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-              <div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-sky-400" style={{ width: `${share}%` }} />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-emerald-50/70 ring-1 ring-emerald-100 px-3 py-2 min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700/70">{t.companyFunded}</p>
+              <p className={cn('text-sm font-bold tabular-nums truncate', funded.length ? 'text-emerald-800' : 'text-slate-300')} title={money(funded)}>{funded.length ? money(funded) : '—'}</p>
             </div>
-            <p className="mt-1 text-[11px] text-gray-500">{t.fundedShare.replace('{p}', String(share))}</p>
-          </div>
-        )}
-
-        <div className="mt-auto pt-4">
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 text-gray-500 min-w-0">
-              <CalendarDays size={12} className="flex-shrink-0" />
-              <span className="truncate">{r.investmentDate ? formatDate(r.investmentDate, locale) : t.notRecorded}</span>
-            </span>
-            <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-600 whitespace-nowrap">
-              {t.viewInvestment}<ArrowUpRight size={12} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </span>
+            <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-100 px-3 py-2 min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">{t.companyLatestPost}</p>
+              <p className={cn('text-sm font-bold tabular-nums truncate', latestPost ? 'text-slate-900' : 'text-slate-300')}>
+                {latestPost ? formatAmount(latestPost.postMoney, latestPost.currency, locale) : '—'}
+              </p>
+            </div>
           </div>
         </div>
-      </button>
+
+        <ol className="flex-1 min-w-0 flex overflow-x-auto pb-1 lg:pl-6 lg:border-l lg:border-dashed lg:border-slate-200">
+          {g.rounds.map((r, i) => {
+            const f = amountsOf(r).funded;
+            return (
+              <li key={r.id} className="relative w-44 flex-shrink-0">
+                {/* the line joining this round to the next */}
+                {i < g.rounds.length - 1 && <span aria-hidden className="absolute left-3 right-0 top-[11px] h-0.5 bg-gradient-to-r from-slate-200 to-slate-100" />}
+                <button type="button" onClick={() => setPanelId(r.id)} aria-label={`${t.viewInvestment}: ${g.name} ${r.round || t.roundNone}`}
+                  className="group relative w-full text-left pr-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                  <span className={cn('block w-6 h-6 rounded-full ring-4 transition-transform group-hover:scale-110', STATUS_COLOR[r.status] ?? 'bg-slate-300',
+                    panelId === r.id ? 'ring-emerald-100 scale-110' : 'ring-white')} />
+                  <p className="mt-2 text-xs font-bold text-slate-900 group-hover:text-emerald-700">{r.round || t.roundNone}</p>
+                  <p className="text-[11px] text-slate-500">{statusLabel(t, r.status)}</p>
+                  <p className={cn('mt-1 text-xs font-semibold tabular-nums', f ? 'text-slate-800' : 'text-slate-300')}>{formatAmount(f, r.currency, locale)}</p>
+                  <p className="text-[10px] text-slate-400">{r.investmentDate ? formatDate(r.investmentDate, locale) : t.notRecorded}</p>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    );
+  }
+
+  /** Every visible record in one table; a row opens its record. */
+  function recordsTable() {
+    const head = [t.colCompany, t.colRound, t.colStatus, t.colInvestmentDate, t.colCommitted, t.colFunded, t.colValuation];
+    return (
+      <div className={cn(PANEL, 'overflow-x-auto')}>
+        <table className="w-full text-sm min-w-[56rem]">
+          <thead>
+            <tr className="text-left text-[10px] uppercase tracking-wider text-slate-400 bg-slate-50/80">
+              {head.map((h, i) => <th key={h} scope="col" className={cn('px-4 py-3 font-semibold whitespace-nowrap first:pl-6', i >= 4 && 'text-right last:pr-6')}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {visible.map(r => (
+              <tr key={r.id} onClick={() => setPanelId(r.id)} title={t.viewInvestment}
+                className={cn('cursor-pointer hover:bg-emerald-50/40 transition-colors', panelId === r.id && 'bg-emerald-50/60')}>
+                <td className="pl-6 px-4 py-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <CompanyLogo name={r.companyName || '?'} size={8} className="rounded-lg flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">{r.companyName || '—'}</p>
+                      <p className="text-[11px] text-slate-400 truncate">{r.reference}</p>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <span className="font-medium text-slate-800">{r.round || '—'}</span>
+                  {r.instrument && <span className="block text-[11px] text-slate-400">{r.instrument}</span>}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                    <span className={cn('w-2 h-2 rounded-full', STATUS_COLOR[r.status] ?? 'bg-slate-300')} />{statusLabel(t, r.status)}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDate(r.investmentDate, locale)}</td>
+                <td className="px-4 py-3 text-right text-slate-900 tabular-nums whitespace-nowrap">{formatAmount(r.committedAmount, r.currency, locale)}</td>
+                <td className="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums whitespace-nowrap">{formatAmount(amountsOf(r).funded, r.currency, locale)}</td>
+                <td className="pr-6 px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                  <span className="text-slate-900">{formatAmount(r.postMoney, r.currency, locale)}</span>
+                  {r.valuationDate && <span className="block text-[11px] text-slate-400">{formatDate(r.valuationDate, locale)}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
 }
