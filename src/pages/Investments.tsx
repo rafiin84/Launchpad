@@ -373,7 +373,7 @@ function InvestmentsPage() {
             {visible.length === 0 ? (
               <p className={cn(PANEL, 'text-sm text-slate-500 text-center py-10')}>{t.noMatches}</p>
             ) : view === 'companies' ? (
-              <ul className="space-y-3">{companyGroups.map(g => <li key={g.key}>{companyLedger(g)}</li>)}</ul>
+              <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{companyGroups.map(g => <li key={g.key}>{companyLedger(g)}</li>)}</ul>
             ) : recordsTable()}
           </div>
         )}
@@ -401,52 +401,56 @@ function InvestmentsPage() {
     </div>
   );
 
-  /** A company with its rounds on a timeline, earliest first; each round opens its record. */
+  /** A company as a card: its totals, then its rounds down a short timeline, earliest first; a round opens its record. */
   function companyLedger(g: { key: string; name: string; rounds: InvestmentRecord[] }) {
     const funded = sumByCurrency(g.rounds, r => amountsOf(r).funded);
     const latestPost = [...g.rounds].reverse().find(r => r.postMoney !== null);
     const first = g.rounds.map(r => r.investmentDate).filter(Boolean).sort()[0] ?? '';
     return (
-      <div className={cn(PANEL, 'p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center gap-5')}>
-        <div className="lg:w-72 flex-shrink-0 min-w-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <CompanyLogo name={g.name} size={10} className="rounded-xl flex-shrink-0" />
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-slate-900 truncate">{g.name}</p>
-              <p className="text-[11px] text-slate-500 truncate">
-                {(g.rounds.length === 1 ? t.companyMetaOne : t.companyMeta).replace('{n}', String(g.rounds.length)).replace('{d}', first ? formatDate(first, locale) : '—')}
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-emerald-50/70 ring-1 ring-emerald-100 px-3 py-2 min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700/70">{t.companyFunded}</p>
-              <p className={cn('text-sm font-bold tabular-nums truncate', funded.length ? 'text-emerald-800' : 'text-slate-300')} title={money(funded)}>{funded.length ? money(funded) : '—'}</p>
-            </div>
-            <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-100 px-3 py-2 min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">{t.companyLatestPost}</p>
-              <p className={cn('text-sm font-bold tabular-nums truncate', latestPost ? 'text-slate-900' : 'text-slate-300')}>
-                {latestPost ? formatAmount(latestPost.postMoney, latestPost.currency, locale) : '—'}
-              </p>
-            </div>
+      <div className={cn(PANEL, 'h-full p-5 flex flex-col')}>
+        <div className="flex items-center gap-3 min-w-0">
+          <CompanyLogo name={g.name} size={10} className="rounded-xl flex-shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-slate-900 truncate">{g.name}</p>
+            <p className="text-[11px] text-slate-500 truncate">
+              {(g.rounds.length === 1 ? t.companyMetaOne : t.companyMeta).replace('{n}', String(g.rounds.length)).replace('{d}', first ? formatDate(first, locale) : '—')}
+            </p>
           </div>
         </div>
 
-        <ol className="flex-1 min-w-0 flex overflow-x-auto pb-1 lg:pl-6 lg:border-l lg:border-dashed lg:border-slate-200">
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-2xl bg-emerald-50/70 ring-1 ring-emerald-100 px-3 py-2.5 min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700/70 truncate">{t.companyFunded}</p>
+            <p className={cn('text-lg font-bold tabular-nums truncate', funded.length ? 'text-emerald-800' : 'text-slate-300')} title={money(funded)}>{funded.length ? money(funded) : '—'}</p>
+          </div>
+          <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-100 px-3 py-2.5 min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate" title={t.companyLatestPost}>{t.companyLatestPost}</p>
+            <p className={cn('text-lg font-bold tabular-nums truncate', latestPost ? 'text-slate-900' : 'text-slate-300')}>
+              {latestPost ? formatAmount(latestPost.postMoney, latestPost.currency, locale) : '—'}
+            </p>
+          </div>
+        </div>
+
+        <ol className="mt-4 pt-3 border-t border-dashed border-slate-200 space-y-0.5">
           {g.rounds.map((r, i) => {
             const f = amountsOf(r).funded;
             return (
-              <li key={r.id} className="relative w-44 flex-shrink-0">
-                {/* the line joining this round to the next */}
-                {i < g.rounds.length - 1 && <span aria-hidden className="absolute left-3 right-0 top-[11px] h-0.5 bg-gradient-to-r from-slate-200 to-slate-100" />}
+              <li key={r.id} className="relative">
+                {/* the rail down to the next round */}
+                {i < g.rounds.length - 1 && <span aria-hidden className="absolute left-[1.15rem] top-7 -bottom-2 w-0.5 bg-slate-200" />}
                 <button type="button" onClick={() => setPanelId(r.id)} aria-label={`${t.viewInvestment}: ${g.name} ${r.round || t.roundNone}`}
-                  className="group relative w-full text-left pr-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-                  <span className={cn('block w-6 h-6 rounded-full ring-4 transition-transform group-hover:scale-110', STATUS_COLOR[r.status] ?? 'bg-slate-300',
-                    panelId === r.id ? 'ring-emerald-100 scale-110' : 'ring-white')} />
-                  <p className="mt-2 text-xs font-bold text-slate-900 group-hover:text-emerald-700">{r.round || t.roundNone}</p>
-                  <p className="text-[11px] text-slate-500">{statusLabel(t, r.status)}</p>
-                  <p className={cn('mt-1 text-xs font-semibold tabular-nums', f ? 'text-slate-800' : 'text-slate-300')}>{formatAmount(f, r.currency, locale)}</p>
-                  <p className="text-[10px] text-slate-400">{r.investmentDate ? formatDate(r.investmentDate, locale) : t.notRecorded}</p>
+                  className={cn('group relative w-full flex items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400',
+                    panelId === r.id && 'bg-emerald-50/70')}>
+                  <span className={cn('w-5 h-5 ml-1 rounded-full ring-4 ring-white flex-shrink-0 transition-transform group-hover:scale-110', STATUS_COLOR[r.status] ?? 'bg-slate-300')} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-slate-900 truncate group-hover:text-emerald-700">{r.round || t.roundNone}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{statusLabel(t, r.status)}{r.instrument ? ` · ${r.instrument}` : ''}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className={cn('text-xs font-semibold tabular-nums', f ? 'text-slate-800' : 'text-slate-300')}>{formatAmount(f, r.currency, locale)}</p>
+                    <p className="text-[10px] text-slate-400 whitespace-nowrap">{r.investmentDate ? formatDate(r.investmentDate, locale) : t.notRecorded}</p>
+                  </div>
+                  <ChevronRight size={14} className="text-slate-300 group-hover:text-emerald-600 flex-shrink-0" />
                 </button>
               </li>
             );
