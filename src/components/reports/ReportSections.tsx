@@ -59,7 +59,7 @@ export function PerformanceSection({ report, t, locale }: P) {
         <Kpi icon={Activity} tone="amber" label={t.perfIrr} value={r.irrPct === null ? t.notAvailable : `${r.irrPct.toFixed(1)}%`} />
       </div>
       {r.moic === null ? (
-        <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl px-4 py-3">{t.perfReturnsUnavailable}</p>
+        <p className="text-sm text-gray-500 bg-white ring-1 ring-gray-100 rounded-2xl px-4 py-3">{t.perfReturnsUnavailable}</p>
       ) : (
         <p className="text-xs text-gray-500">
           {t.perfBasedOn.replace('{n}', String(r.eligible)).replace('{total}', String(r.total))}
@@ -71,13 +71,13 @@ export function PerformanceSection({ report, t, locale }: P) {
         <h3 className="text-sm font-semibold text-gray-900">{t.perfValuationTrend}</h3>
         <p className="text-[11px] text-gray-400 mb-3">{t.perfValuationNote.replace('{currency}', report.currency)}</p>
         {report.valuation.length === 0 ? (
-          <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl px-4 py-3">{t.perfNoTrend}</p>
+          <p className="text-sm text-gray-500 bg-white ring-1 ring-gray-100 rounded-2xl px-4 py-3">{t.perfNoTrend}</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             {[...report.valuation].sort((a, b) => b.points.length - a.points.length).map((v, i) => {
               const last = v.points[v.points.length - 1];
               return (
-                <div key={v.companyId || v.company} className="bg-white border border-gray-100 rounded-3xl p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] break-inside-avoid">
+                <div key={v.companyId || v.company} className="bg-white rounded-3xl p-4 ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] break-inside-avoid">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-900 truncate">{v.company || '—'}</p>
@@ -163,7 +163,7 @@ export function CompaniesSection({ report, t, locale }: P) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           {[...report.companies].sort((x, y) => Number(hasMetrics(y)) - Number(hasMetrics(x))).map(c => (
-            <div key={c.key} className="bg-white border border-gray-100 rounded-3xl p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] break-inside-avoid">
+            <div key={c.key} className="bg-white rounded-3xl p-5 ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)] break-inside-avoid">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-gray-900 truncate">{c.name}</p>

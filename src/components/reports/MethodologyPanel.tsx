@@ -8,7 +8,7 @@ export default function MethodologyPanel({ t }: { t: RepText }) {
   const [open, setOpen] = useState(false);
   const items = [t.mAsOf, t.mDeployed, t.mCommitted, t.mPortfolioValue, t.mMoic, t.mIrr, t.mCurrency, t.mCompanies, t.mMissing, t.mPermissions];
   return (
-    <section className="bg-white border border-gray-100 rounded-2xl break-inside-avoid">
+    <section className="bg-white rounded-3xl break-inside-avoid ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]">
       <button onClick={() => setOpen(o => !o)} aria-expanded={open}
         className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left report-print-hide">
         <span className="text-sm font-semibold text-gray-900">{t.methodologyTitle}</span>

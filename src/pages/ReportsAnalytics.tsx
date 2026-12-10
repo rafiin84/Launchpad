@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import {
-  AlertCircle, BarChart3, CalendarDays, ChevronDown, Clock, Coins, FileDown, FileText, Loader2, RefreshCw, Save, SlidersHorizontal,
+  Activity, AlertCircle, BarChart3, Building2, CalendarDays, ChevronDown, Clock, Coins, FileDown, FileText, LayoutDashboard,
+  Loader2, RefreshCw, Save, SlidersHorizontal, TrendingUp,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
-import { Button } from '../components/ui/Button';
-import { Select } from '../components/ui/Input';
 import { cn } from '../lib/cn';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
 import {
   createSavedView, fetchSavedViews, isReportPermissionError, loadReportSources, REPORTS_MODULE,
   updateSavedView, type ReportSources, type SavedView,
@@ -28,6 +30,11 @@ import {
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
+const TAB_ICON: Record<ReportTab, typeof Activity> = {
+  summary: LayoutDashboard, performance: TrendingUp, activity: Activity, companies: Building2,
+};
+
 // When a report is printed ("Export PDF"), show only the report area, with every
 // section open and no controls.
 const PRINT_CSS = `
@@ -44,6 +51,7 @@ function ReportsPage() {
   const t = all.reports;
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
   const { setPageTitle } = usePageTitle();
+  useHeaderInPage();
 
   useEffect(() => {
     setPageTitle(t.title, t.intro);
@@ -180,44 +188,56 @@ function ReportsPage() {
   }, []);
 
   const noReport = !report || report.isEmpty;
-  const headerActions = (
-    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-      {views.length > 0 && (
-        <div className="w-44">
-          <Select aria-label={t.savedViews} value={loaded?.id ?? ''} onChange={e => openView(e.target.value)}
-            options={views.map(v => ({ value: v.id, label: v.name }))} placeholder={t.savedViewsPlaceholder} className="py-2 text-xs" />
-        </div>
-      )}
-      <Button variant="outline" onClick={() => setFiltersOpen(true)}>
-        <SlidersHorizontal size={14} className="mr-1.5" /> {t.filters}
-        {filterCount > 0 && <span className="ml-1.5 bg-gray-900 text-white text-[10px] font-semibold rounded-full min-w-[1.1rem] h-[1.1rem] px-1 inline-flex items-center justify-center">{filterCount}</span>}
-      </Button>
-      <Button variant="primary" onClick={() => void generate(draft)} disabled={generating}>
-        {generating ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <RefreshCw size={14} className="mr-1.5" />}
-        {generating ? t.generating : t.generate}
-      </Button>
-    </div>
-  );
-
-  const chip = 'inline-flex items-center gap-1.5 text-[11px] text-gray-600 bg-white border border-gray-100 rounded-full px-2.5 py-1';
+  const chip = 'inline-flex items-center gap-1.5 text-[11px] text-gray-600 bg-gray-50 ring-1 ring-gray-100 rounded-full px-2.5 py-1';
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-[90rem]">
+    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       <style>{PRINT_CSS}</style>
-      <div className="report-print-hide">
-        <div className="flex justify-end mb-5">{headerActions}</div>
-        {notice && (
-          <div role={notice.ok ? 'status' : 'alert'}
-            className={cn('text-xs rounded-xl px-3 py-2 mb-4', notice.ok ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600')}>
-            {notice.message}
-          </div>
+
+      {/* ── Heading row ───────────────────────────────────────────────────── */}
+      <div className="report-print-hide relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
+        <div className="mr-auto min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-gray-900">{t.title}</h1>
+          <p className="text-xs text-gray-500 mt-0.5">{t.intro}</p>
+        </div>
+        {views.length > 0 && (
+          <label className="relative w-48">
+            <span className="sr-only">{t.savedViews}</span>
+            <select value={loaded?.id ?? ''} onChange={e => openView(e.target.value)}
+              className={cn('w-full h-9 appearance-none rounded-full ring-1 ring-gray-300 hover:ring-gray-400 bg-white pl-4 pr-9 text-sm outline-none',
+                loaded ? 'text-gray-900 font-medium' : 'text-gray-500')}>
+              <option value="" disabled>{t.savedViewsPlaceholder}</option>
+              {views.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+            <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-600" />
+          </label>
         )}
+        <button type="button" onClick={() => setFiltersOpen(true)} className={CTA_SECONDARY}>
+          <SlidersHorizontal size={14} /> {t.filters}
+          {filterCount > 0 && <span className="bg-gray-900 text-white text-[10px] font-semibold rounded-full min-w-[1.1rem] h-[1.1rem] px-1 inline-flex items-center justify-center">{filterCount}</span>}
+        </button>
+        <button type="button" onClick={() => void generate(draft)} disabled={generating} className={CTA_PRIMARY}>
+          {generating ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+          {generating ? t.generating : t.generate}
+        </button>
+        <div className="hidden md:flex items-center gap-2 pl-1">
+          <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+          <HeaderActions />
+        </div>
       </div>
+
+      {notice && (
+        <div role={notice.ok ? 'status' : 'alert'}
+          className={cn('report-print-hide text-xs rounded-xl px-3 py-2 mb-4', notice.ok ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600')}>
+          {notice.message}
+        </div>
+      )}
 
       {loading && (
         <div className="space-y-3" aria-busy="true" aria-label={t.loading}>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[0, 1, 2, 3, 4].map(i => <div key={i} className="h-28 bg-white border border-gray-100 rounded-3xl animate-pulse" />)}</div>
-          <div className="h-64 bg-white border border-gray-100 rounded-3xl animate-pulse" />
+          <div className={cn(CARD, 'h-28 animate-pulse')} />
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[0, 1, 2, 3, 4].map(i => <div key={i} className={cn(CARD, 'h-28 animate-pulse')} />)}</div>
+          <div className={cn(CARD, 'h-64 animate-pulse')} />
         </div>
       )}
 
@@ -234,20 +254,44 @@ function ReportsPage() {
 
       {!loading && !error && report && (
         <div className="report-print space-y-5">
-          <header className="space-y-2">
+          <section className={cn(CARD, 'px-5 py-4 sm:px-6 space-y-3')}>
             <h2 className="hidden print:block text-lg font-bold text-gray-900">{t.title}{loaded ? ` · ${loaded.name}` : ''}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <span className={chip}><Clock size={12} className="text-gray-400" />{dataAsOfText(t, report, locale)}</span>
               <span className={chip}><CalendarDays size={12} className="text-gray-400" />{periodText(t, report)}</span>
               <span className={chip}><Coins size={12} className="text-gray-400" />{t.reportingIn.replace('{currency}', report.currency || '—')}</span>
-              {filterChips.map(c => <span key={c} className="inline-flex items-center text-[11px] text-indigo-500 bg-indigo-50 rounded-full px-2.5 py-1">{c}</span>)}
+              {filterChips.map(c => <span key={c} className="inline-flex items-center text-[11px] font-medium text-indigo-600 bg-indigo-50 rounded-full px-2.5 py-1">{c}</span>)}
             </div>
-            <p className="text-[11px] text-gray-400">{conversionLine(t, report)}</p>
-          </header>
+            <p className="text-[11px] text-gray-500">{conversionLine(t, report)}</p>
+            {!report.isEmpty && (
+              <div className="report-print-hide pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1 p-1 bg-white rounded-full ring-1 ring-gray-100 overflow-x-auto max-w-full mr-auto" role="tablist">
+                  {REPORT_TABS.map(k => {
+                    const Icon = TAB_ICON[k];
+                    return (
+                      <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+                        className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all',
+                          tab === k ? 'bg-gray-900 text-white shadow-sm' : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50')}>
+                        <Icon size={14} className={tab === k ? 'text-teal-300' : 'text-gray-400'} />
+                        {tabLabel[k]}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button type="button" onClick={exportCsv} disabled={noReport} className={CTA_SECONDARY}><FileText size={14} /> {t.exportCsv}</button>
+                <button type="button" onClick={exportPdf} disabled={noReport} title={t.pdfNote} className={CTA_SECONDARY}><FileDown size={14} /> {t.exportPdf}</button>
+                {canSave !== false && (
+                  <button type="button" onClick={() => { setSaveError(''); setSaveOpen(true); }} disabled={noReport} className={CTA_SECONDARY}>
+                    <Save size={14} /> {t.saveView}
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
 
           {incomplete.length > 0 && (
             <div role="status" className="bg-amber-50/70 border border-amber-100 rounded-2xl px-4 py-3">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <p className="text-sm font-medium text-amber-700">{t.excludedBanner}</p>
                 <button onClick={() => setShowExcluded(s => !s)} aria-expanded={showExcluded}
                   className="report-print-hide flex items-center gap-1 text-xs font-medium text-amber-600 whitespace-nowrap">
@@ -262,33 +306,13 @@ function ReportsPage() {
           )}
 
           {report.isEmpty ? (
-            <div className="text-center py-20 bg-white border border-gray-100 rounded-3xl">
+            <div className={cn(CARD, 'text-center py-20')}>
               <span className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-300 inline-flex items-center justify-center mb-3"><BarChart3 size={22} /></span>
               <p className="text-sm font-medium text-gray-700 mb-1">{t.emptyTitle}</p>
               <p className="text-xs text-gray-400">{t.emptyDesc}</p>
             </div>
           ) : (
             <>
-              <div className="report-print-hide flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-                <div className="inline-flex p-1 bg-gray-100/80 rounded-full overflow-x-auto max-w-full" role="tablist">
-                  {REPORT_TABS.map(k => (
-                    <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-                      className={cn('px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all',
-                        tab === k ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
-                      {tabLabel[k]}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={exportCsv} disabled={noReport}><FileText size={13} className="mr-1.5" /> {t.exportCsv}</Button>
-                  <Button variant="outline" size="sm" onClick={exportPdf} disabled={noReport} title={t.pdfNote}><FileDown size={13} className="mr-1.5" /> {t.exportPdf}</Button>
-                  {canSave !== false && (
-                    <Button variant="outline" size="sm" onClick={() => { setSaveError(''); setSaveOpen(true); }} disabled={noReport}>
-                      <Save size={13} className="mr-1.5" /> {t.saveView}
-                    </Button>
-                  )}
-                </div>
-              </div>
               {REPORT_TABS.map(k => (
                 <section key={k} className={cn(tab === k || printing ? 'block' : 'hidden print:block')} aria-label={tabLabel[k]}>
                   <h2 className="hidden print:block text-sm font-bold text-gray-900 mt-4 mb-2">{tabLabel[k]}</h2>

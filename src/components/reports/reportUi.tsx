@@ -7,7 +7,7 @@ export function Kpi({ icon: Icon, tone, label, value, sub, hint }: {
   icon: LucideIcon; tone: Tone; label: string; value: React.ReactNode; sub?: string; hint?: string;
 }) {
   return (
-    <div className="bg-white border border-gray-100 rounded-3xl p-4 sm:p-5 min-w-0 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <div className="bg-white rounded-3xl p-4 sm:p-5 min-w-0 ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]">
       <span className={cn('w-9 h-9 rounded-2xl flex items-center justify-center mb-3', TONES[tone])}>
         <Icon size={17} strokeWidth={2} />
       </span>
@@ -22,10 +22,10 @@ export function Card({ title, note, children, className, action }: {
   title: string; note?: string; children: React.ReactNode; className?: string; action?: React.ReactNode;
 }) {
   return (
-    <section className={cn('bg-white border border-gray-100 rounded-3xl p-5 break-inside-avoid shadow-[0_1px_2px_rgba(16,24,40,0.04)]', className)}>
+    <section className={cn('bg-white rounded-3xl p-5 break-inside-avoid ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]', className)}>
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+          <h3 className="text-sm font-bold text-gray-900">{title}</h3>
           {note && <p className="text-[11px] text-gray-400 mt-0.5">{note}</p>}
         </div>
         {action}
@@ -47,11 +47,11 @@ export function Pill({ tone, children }: { tone: 'emerald' | 'rose' | 'gray' | '
 
 export function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
-    <div className="bg-white border border-gray-100 rounded-3xl overflow-x-auto shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <div className="bg-white rounded-3xl overflow-x-auto ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]">
       <table className="w-full text-sm min-w-[40rem]">
         <thead>
-          <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
-            {head.map(h => <th key={h} scope="col" className="px-4 py-3.5 font-medium whitespace-nowrap">{h}</th>)}
+          <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 bg-gray-50/80">
+            {head.map(h => <th key={h} scope="col" className="px-4 py-3 font-semibold whitespace-nowrap">{h}</th>)}
           </tr>
         </thead>
         <tbody>{children}</tbody>
