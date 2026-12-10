@@ -1,10 +1,10 @@
-import { Building2, Layers, TrendingUp } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { formatDate, formatPercent } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
 import type { Report } from '../../lib/reportAnalytics';
 import { AreaSpark, DonutChart } from './ReportCharts';
 import {
-  CapitalLadder, CapitalTreemap, DeploymentChart, Leaderboard, MoicGauge, RunwayRing, type Datum,
+  Allocation, DeploymentChart, FundingProgress, Leaderboard, MoicGauge, RunwayRing, type Datum,
 } from './ReportVisuals';
 import { Card, Pill } from './reportUi';
 import { BAND_STYLE, FILLS, runwayBand, type RunwayBand } from './reportTheme';
@@ -42,7 +42,7 @@ export function SummarySection({ report, t, locale }: P) {
   const top = [...dist].sort((a, b) => b.value - a.value)[0];
   return (
     <div className="space-y-4">
-      {/* Hero: the headline figure, the capital ladder, and where it sits */}
+      {/* Hero: the headline figure and how the capital is funded, beside where it sits */}
       <section className={cn(PANEL, 'overflow-hidden grid grid-cols-1 lg:grid-cols-12')}>
         <div className="lg:col-span-5 p-6 sm:p-7 lg:border-r border-gray-100 flex flex-col">
           <p className={EYEBROW}>{t.sumDeployed}</p>
@@ -50,37 +50,31 @@ export function SummarySection({ report, t, locale }: P) {
           <p className="mt-2 text-sm text-gray-500 leading-relaxed">
             {t.heroSentence.replace('{companies}', String(s.companies)).replace('{investments}', String(s.investments)).replace('{date}', formatDate(report.periodEnd, locale))}
           </p>
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2.5 flex items-center gap-2.5">
-              <Building2 size={15} className="text-gray-400" />
-              <span className="text-lg font-bold text-gray-900 tabular-nums">{s.companies}</span>
-              <span className="text-xs text-gray-500 truncate">{t.sumCompanies}</span>
+          <div className="mt-auto pt-6">
+            <div className="pt-5 border-t border-gray-100">
+              <p className={cn(EYEBROW, 'mb-3')}>{t.fundingTitle}</p>
+              <FundingProgress committed={s.committed} funded={s.totalFunded} refunded={s.refunded} format={money}
+                labels={{
+                  committed: t.sumCommitted, funded: t.sumTotalFunded, refunds: t.ladderRefunded,
+                  pctFunded: pct => t.fundedOfCommitted.replace('{pct}', pct),
+                  noCommitment: t.noCommitment, noRefunds: t.noRefunds,
+                }} />
             </div>
-            <div className="rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2.5 flex items-center gap-2.5">
-              <Layers size={15} className="text-gray-400" />
-              <span className="text-lg font-bold text-gray-900 tabular-nums">{s.investments}</span>
-              <span className="text-xs text-gray-500 truncate">{t.sumInvestments}</span>
-            </div>
-          </div>
-          <div className="mt-6 pt-5 border-t border-gray-100 flex-1">
-            <p className={cn(EYEBROW, 'mb-3')}>{t.ladderTitle}</p>
-            <CapitalLadder format={money} rows={[
-              { label: t.sumCommitted, value: s.committed, fill: FILLS[3] },
-              { label: t.sumTotalFunded, value: s.totalFunded, fill: FILLS[0] },
-              { label: t.ladderRefunded, value: s.refunded, fill: FILLS[5] },
-              { label: t.sumDeployed, value: s.deployed, fill: FILLS[4], strong: true },
-            ]} />
           </div>
         </div>
-        <div className="lg:col-span-7 p-6 sm:p-7 bg-gray-50/40">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+        <div className="lg:col-span-7 p-6 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-2 mb-5">
             <div>
               <p className={EYEBROW}>{t.sumDistribution}</p>
               <p className="text-[11px] text-gray-500 mt-0.5">{t.sumDistributionNote}</p>
             </div>
-            {top && <p className="text-xs text-gray-600">{t.largestShare.replace('{label}', top.label)}</p>}
+            {top && s.totalFunded > 0 && (
+              <span className="rounded-full bg-gray-50 ring-1 ring-gray-100 px-3 py-1 text-[11px] text-gray-600">
+                {t.largestShare.replace('{label}', top.label)} · <b className="text-gray-900">{Math.round((top.value / dist.reduce((a, d) => a + d.value, 0)) * 100)}%</b>
+              </span>
+            )}
           </div>
-          {dist.length === 0 ? empty : <CapitalTreemap data={dist} format={money} height={320} />}
+          {dist.length === 0 ? empty : <Allocation data={dist} format={money} countLabel={count} />}
         </div>
       </section>
 
@@ -255,7 +249,7 @@ export function ActivitySection({ report, t, locale }: P) {
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <Card className="lg:col-span-3" title={t.actBySector}>
-          {a.bySector.length === 0 ? empty : <CapitalTreemap data={toData(a.bySector)} format={money} height={280} />}
+          {a.bySector.length === 0 ? empty : <Allocation data={toData(a.bySector)} format={money} countLabel={count} />}
         </Card>
         <Card className="lg:col-span-2" title={t.actByInstrument}>
           {a.byInstrument.length === 0 ? empty : <DonutChart data={toData(a.byInstrument)} format={money} centerLabel={t.colFunded} centerValue={money(total)} countLabel={count} />}

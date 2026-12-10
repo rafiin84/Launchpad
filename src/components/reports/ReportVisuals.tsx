@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import {
-  Bar, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, Treemap, XAxis, YAxis,
+  Bar, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { cn } from '../../lib/cn';
 import { AXIS, BAND_STYLE, FILLS, GRID, STROKES, runwayBand } from './reportTheme';
@@ -28,52 +28,42 @@ function Tip({ active, payload, format, countLabel }: {
   );
 }
 
-// ─── Treemap ────────────────────────────────────────────────────────────────
+// ─── Allocation ─────────────────────────────────────────────────────────────
 
-interface TileProps {
-  x?: number; y?: number; width?: number; height?: number; index?: number; depth?: number; name?: string; value?: number;
-  total: number; format: (n: number) => string;
-}
-
-function TreemapTile({ x = 0, y = 0, width = 0, height = 0, index = 0, depth = 0, name = '', value = 0, total, format }: TileProps) {
-  if (depth !== 1) return null;
-  const pad = 3;
-  const w = Math.max(0, width - pad * 2);
-  const h = Math.max(0, height - pad * 2);
-  const roomy = w > 90 && h > 54;
-  const fits = w > 52 && h > 30;
-  const maxChars = Math.floor(w / 8);
+/**
+ * Capital by group: one segmented bar for the overall mix, then every group with
+ * its full name, amount and share — nothing is cut off, however long the name.
+ */
+export function Allocation({ data, format, countLabel, columns = 2 }: {
+  data: Datum[]; format: (n: number) => string; countLabel?: (n: number) => string; columns?: 1 | 2;
+}) {
+  const rows = [...data].sort((x, y) => y.value - x.value);
+  const total = rows.reduce((s, d) => s + d.value, 0);
+  if (rows.length === 0) return <p className="text-sm text-gray-500">—</p>;
+  const share = (v: number) => (total > 0 ? (v / total) * 100 : 0);
   return (
-    <g>
-      <rect x={x + pad} y={y + pad} width={w} height={h} rx={14} ry={14} fill={FILLS[index % FILLS.length]} />
-      {fits && (
-        <text x={x + pad + 12} y={y + pad + 22} fontSize={roomy ? 13 : 11} fontWeight={600} fill="#1f2937">
-          {name.length > maxChars ? `${name.slice(0, Math.max(3, maxChars - 1))}…` : name}
-        </text>
-      )}
-      {roomy && (
-        <>
-          <text x={x + pad + 12} y={y + pad + 40} fontSize={12} fill="#475569">{format(value)}</text>
-          <text x={x + pad + w - 12} y={y + pad + h - 12} fontSize={22} fontWeight={700} fill="#1f2937" fillOpacity={0.55} textAnchor="end">
-            {total > 0 ? `${Math.round((value / total) * 100)}%` : ''}
-          </text>
-        </>
-      )}
-    </g>
-  );
-}
-
-/** Capital by group as proportional tiles — the biggest share is the biggest block. */
-export function CapitalTreemap({ data, format, height = 300 }: { data: Datum[]; format: (n: number) => string; height?: number }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
-  const nodes = data.filter(d => d.value > 0).map(d => ({ name: d.label, size: d.value }));
-  if (nodes.length === 0) return <p className="text-sm text-gray-500">—</p>;
-  return (
-    <div style={{ height }} role="img" aria-label={data.map(d => `${d.label} ${format(d.value)}`).join(', ')}>
-      <ResponsiveContainer width="100%" height="100%">
-        <Treemap data={nodes} dataKey="size" nameKey="name" aspectRatio={1.6} isAnimationActive={false}
-          content={<TreemapTile total={total} format={format} />} />
-      </ResponsiveContainer>
+    <div>
+      <div className="flex h-4 rounded-full overflow-hidden gap-[3px]" role="img"
+        aria-label={rows.map(d => `${d.label} ${Math.round(share(d.value))}%`).join(', ')}>
+        {rows.filter(d => d.value > 0).map((d, i) => (
+          <div key={d.label} className="h-full first:rounded-l-full last:rounded-r-full" title={`${d.label} · ${format(d.value)}`}
+            style={{ width: `${share(d.value)}%`, background: FILLS[i % FILLS.length] }} />
+        ))}
+      </div>
+      <ul className={cn('mt-5 grid gap-x-8', columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
+        {rows.map((d, i) => (
+          <li key={d.label} className="flex items-center gap-3 py-2.5 border-b border-gray-100 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: STROKES[i % STROKES.length] }} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-gray-800 leading-snug break-words">{d.label}</span>
+              <span className="block text-[11px] text-gray-500 tabular-nums">
+                {format(d.value)}{d.count !== undefined && countLabel ? ` · ${countLabel(d.count)}` : ''}
+              </span>
+            </span>
+            <span className="text-base font-bold text-gray-900 tabular-nums">{total > 0 ? `${Math.round(share(d.value))}%` : '—'}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -138,25 +128,45 @@ export function Leaderboard({ data, format, countLabel }: { data: Datum[]; forma
   );
 }
 
-// ─── Capital ladder ─────────────────────────────────────────────────────────
+// ─── Funding progress ───────────────────────────────────────────────────────
 
-/** A few capital figures side by side as proportional bars. */
-export function CapitalLadder({ rows, format }: { rows: Array<{ label: string; value: number; fill: string; strong?: boolean }>; format: (n: number) => string }) {
-  const max = Math.max(0, ...rows.map(r => r.value));
+/**
+ * How much of what was committed has been funded, with refunds carved out of the
+ * funded part. One bar instead of several that usually read the same.
+ */
+export function FundingProgress({ committed, funded, refunded, format, labels }: {
+  committed: number; funded: number; refunded: number; format: (n: number) => string;
+  labels: { committed: string; funded: string; refunds: string; pctFunded: (pct: string) => string; noCommitment: string; noRefunds: string };
+}) {
+  const base = Math.max(committed, funded);
+  const kept = Math.max(0, funded - refunded);
+  const pct = (n: number) => (base > 0 ? (n / base) * 100 : 0);
+  const stats = [
+    { label: labels.committed, value: committed, dot: STROKES[3] },
+    { label: labels.funded, value: funded, dot: STROKES[0] },
+    { label: labels.refunds, value: refunded, dot: STROKES[5] },
+  ];
   return (
-    <ul className="space-y-3">
-      {rows.map(r => (
-        <li key={r.label}>
-          <div className="flex items-baseline justify-between gap-3 text-xs mb-1">
-            <span className={cn(r.strong ? 'font-semibold text-gray-900' : 'text-gray-500')}>{r.label}</span>
-            <span className={cn('tabular-nums', r.strong ? 'font-bold text-gray-900' : 'font-medium text-gray-700')}>{format(r.value)}</span>
+    <div>
+      <div className="grid grid-cols-3 gap-x-4">
+        {stats.map(st => (
+          <div key={st.label} className="min-w-0 flex flex-col">
+            <p className="flex items-start gap-1.5 text-[11px] leading-tight text-gray-500">
+              <span className="w-2 h-2 mt-[3px] rounded-full flex-shrink-0" style={{ background: st.dot }} />{st.label}
+            </p>
+            <p className={cn('mt-auto pt-1 text-lg font-bold tabular-nums tracking-tight', st.value ? 'text-gray-900' : 'text-gray-300')}>{format(st.value)}</p>
           </div>
-          <div className="h-2.5 rounded-full bg-gray-100 overflow-hidden">
-            <div className="h-full rounded-full" style={{ width: `${max > 0 ? Math.max(r.value > 0 ? 2 : 0, (r.value / max) * 100) : 0}%`, background: r.fill }} />
-          </div>
-        </li>
-      ))}
-    </ul>
+        ))}
+      </div>
+      <div className="mt-4 h-3 rounded-full overflow-hidden flex" style={{ background: FILLS[3] }}>
+        <div className="h-full" style={{ width: `${pct(kept)}%`, background: FILLS[0] }} />
+        {refunded > 0 && <div className="h-full" style={{ width: `${pct(refunded)}%`, background: FILLS[5] }} />}
+      </div>
+      <p className="mt-2 text-xs text-gray-600">
+        {committed > 0 ? labels.pctFunded(`${Math.round((funded / committed) * 100)}%`) : labels.noCommitment}
+        {refunded === 0 && <span className="text-gray-400"> · {labels.noRefunds}</span>}
+      </p>
+    </div>
   );
 }
 
