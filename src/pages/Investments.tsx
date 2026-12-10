@@ -233,14 +233,11 @@ function InvestmentsPage() {
       <div className="relative">
         {/* ── Heading row ─────────────────────────────────────────────────── */}
         <div className="relative z-20 flex flex-wrap items-center gap-3 mb-5 px-1">
-          <span className="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-300 flex items-center justify-center shadow-sm flex-shrink-0">
-            <Landmark size={20} />
-          </span>
-          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-0 sm:flex-1">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">{t.title}</h1>
-            <p className="mt-0.5 text-xs text-slate-500 line-clamp-2 lg:truncate">{t.intro}</p>
+          <div className="mr-auto min-w-0 flex-1 basis-72">
+            <h1 className="text-xl font-bold tracking-tight text-gray-900">{t.title}</h1>
+            <p className="text-xs text-gray-500 mt-0.5">{t.intro}</p>
           </div>
-          <div className="flex items-center gap-2 ml-auto sm:ml-0">
+          <div className="flex items-center gap-2">
             <button type="button" onClick={exportTransactions} disabled={visible.length === 0}
               className={CTA_SECONDARY}>
               <Download size={13} /><span className="hidden sm:inline">{t.exportTransactions}</span>
@@ -252,7 +249,10 @@ function InvestmentsPage() {
               </button>
             )}
           </div>
-          <div className="hidden md:flex items-center gap-2"><HeaderActions /></div>
+          <div className="hidden md:flex items-center gap-2 pl-1">
+            <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+            <HeaderActions />
+          </div>
         </div>
 
         {!loading && !error && access.canEdit === false && (
