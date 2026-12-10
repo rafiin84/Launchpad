@@ -639,6 +639,13 @@ const en = {
     headerLocation: 'Location',
     headerSource: 'Source',
     headerStatus: 'Status',
+    kpiUsers: 'Portal users',
+    clearFilters: 'Clear filters',
+    refresh: 'Refresh',
+    noMatchFilters: 'No portal users match these filters',
+    removeTitle: 'Remove portal user?',
+    removeMessage: "This deletes {name}'s contact record in Zoho CRM.",
+    removeFailed: 'Could not remove this user',
   },
 
   // ─── Application Tracker (Founder) ────────────────────────────────────────

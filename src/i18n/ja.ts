@@ -638,6 +638,13 @@ const ja: TranslationKeys = {
     headerLocation: '所在地',
     headerSource: 'ソース',
     headerStatus: 'ステータス',
+    kpiUsers: 'ポータルユーザー',
+    clearFilters: 'フィルターをクリア',
+    refresh: '更新',
+    noMatchFilters: 'この条件に一致するポータルユーザーはいません',
+    removeTitle: 'ポータルユーザーを削除しますか？',
+    removeMessage: 'Zoho CRM の {name} さんの連絡先レコードを削除します。',
+    removeFailed: 'このユーザーを削除できませんでした',
   },
 
   // ─── Application Tracker (Founder) ────────────────────────────────────────

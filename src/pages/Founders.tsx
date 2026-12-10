@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import {
   Users, Plus, AlertCircle, RefreshCw, Mail, Phone, Building2,
-  Briefcase, Trash2, X, Search, UserPlus, MapPin, ChevronDown,
-  LayoutGrid, List, CheckCircle, Clock, XCircle,
+  Trash2, X, Search, UserPlus, MapPin, ChevronDown, LayoutGrid, List,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Avatar } from '../components/ui/Avatar';
 import {
   fetchCRMFounders, createCRMFounder, deleteCRMFounder, findContactByEmail,
   fetchAllPortalUserStatuses, sendInviteEmail,
@@ -19,6 +17,11 @@ import { addNotification } from '../services/notifications';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
 import { CTA_DANGER_SOLID, CTA_GHOST, CTA_PRIMARY, CTA_SOFT } from '../components/ui/cta';
+import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
+import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { HeaderActions } from '../components/layout/DesktopHeader';
+import { avatarTone } from '../lib/dealBoard';
+import { initials } from '../components/dealflow/dealHelpers';
 
 // ─── Form Field Component ────────────────────────────────────────────────────
 
@@ -400,7 +403,6 @@ function PortalStatusToggle({
     });
     window.dispatchEvent(new Event('notifications-updated'));
   };
-
   return (
     <>
       {showDisable && (
@@ -410,38 +412,21 @@ function PortalStatusToggle({
           onCancel={() => setShowDisable(false)}
         />
       )}
-      <div className="inline-flex items-center gap-2" onClick={e => e.stopPropagation()}>
-        <div
-          className={cn(
-            'inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-xl transition-all',
-            status === 'active' && 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-            status === 'invited' && 'bg-amber-50 text-amber-700 border border-amber-200',
-            status === 'disabled' && 'bg-red-50 text-red-600 border border-red-200',
-          )}
-        >
-          {status === 'active' && <CheckCircle size={11} />}
-          {status === 'invited' && <Clock size={11} />}
-          {status === 'disabled' && <XCircle size={11} />}
-          <span>{statusLabel(status)}</span>
-          {status !== 'invited' && (
-            <button
-              onClick={handleToggle}
-              className="relative ml-1"
-              aria-label={status === 'active' ? t.founders.disableUserLabel : t.founders.activateUserLabel}
-            >
-              <div className={`w-7 h-4 rounded-full transition-colors ${status === 'active' ? 'bg-emerald-500' : 'bg-gray-300'}`}>
-                <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform ${status === 'active' ? 'left-[14px]' : 'left-0.5'}`} />
-              </div>
-            </button>
-          )}
-        </div>
-        {status === 'invited' && (
-          <button
-            onClick={handleReinvite}
-            disabled={reinviting}
-            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline transition-colors disabled:opacity-50"
-          >
+      <div className="inline-flex items-center gap-2.5 whitespace-nowrap" onClick={e => e.stopPropagation()}>
+        <span className="inline-flex items-center gap-1.5 text-sm text-gray-700">
+          <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_DOT[status])} />{statusLabel(status)}
+        </span>
+        {status === 'invited' ? (
+          <button type="button" onClick={handleReinvite} disabled={reinviting}
+            className="text-xs font-semibold text-indigo-600 hover:underline disabled:opacity-50">
             {reinviting ? t.founders.sending : t.founders.reinvite}
+          </button>
+        ) : (
+          <button type="button" role="switch" aria-checked={status === 'active'} onClick={handleToggle}
+            aria-label={status === 'active' ? t.founders.disableUserLabel : t.founders.activateUserLabel}
+            title={status === 'active' ? t.founders.disableUserLabel : t.founders.activateUserLabel}
+            className={cn('relative w-8 h-[18px] rounded-full transition-colors flex-shrink-0', status === 'active' ? 'bg-emerald-500' : 'bg-gray-300')}>
+            <span className={cn('absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-[left]', status === 'active' ? 'left-[16px]' : 'left-0.5')} />
           </button>
         )}
       </div>
@@ -449,216 +434,146 @@ function PortalStatusToggle({
   );
 }
 
-// ─── Founder Card ────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function FounderCard({ founder, onDelete, portalStatus, onStatusChange }: { founder: CRMFounder; onDelete: (id: string) => void; portalStatus: PortalUserStatus | null; onStatusChange: (email: string, status: PortalUserStatus) => void }) {
+const STATUS_DOT: Record<PortalUserStatus, string> = {
+  active: 'bg-emerald-500', invited: 'bg-amber-500', disabled: 'bg-rose-500',
+};
+
+const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
+
+const nameOf = (f: CRMFounder) => [f.firstName, f.lastName].filter(Boolean).join(' ') || 'Unnamed';
+const fullNameOf = (f: CRMFounder) => [f.salutation, f.firstName, f.lastName].filter(Boolean).join(' ') || 'Unnamed';
+const locationOf = (f: CRMFounder) => [f.mailingCity, f.mailingState, f.mailingCountry].filter(Boolean).join(', ');
+const sourceOf = (f: CRMFounder) => (f.leadSource && f.leadSource !== '-None-' ? f.leadSource : '');
+
+function PersonAvatar({ name, size = 'sm' }: { name: string; size?: 'sm' | 'lg' }) {
+  return (
+    <span className={cn('rounded-full font-bold flex items-center justify-center flex-shrink-0', avatarTone(name),
+      size === 'lg' ? 'w-10 h-10 text-xs' : 'w-8 h-8 text-[10px]')}>
+      {initials(name)}
+    </span>
+  );
+}
+
+type RowProps = {
+  founder: CRMFounder;
+  onDelete: (f: CRMFounder) => void;
+  portalStatus: PortalUserStatus | null;
+  onStatusChange: (email: string, status: PortalUserStatus) => void;
+};
+
+// ─── Founder Card (grid view) ────────────────────────────────────────────────
+
+function FounderCard({ founder, onDelete, portalStatus, onStatusChange }: RowProps) {
   const { t } = useLanguage();
-  const [deleting, setDeleting] = useState(false);
-  const fullName = [founder.salutation, founder.firstName, founder.lastName].filter(Boolean).join(' ') || 'Unnamed';
-  const displayName = [founder.firstName, founder.lastName].filter(Boolean).join(' ') || 'Unnamed';
-  const location = [founder.mailingCity, founder.mailingState, founder.mailingCountry].filter(Boolean).join(', ');
-
-  async function handleDelete() {
-    if (!confirm(`Remove ${displayName}?`)) return;
-    setDeleting(true);
-    try {
-      await deleteCRMFounder(founder.id);
-      onDelete(founder.id);
-    } catch {
-      setDeleting(false);
-    }
-  }
+  const location = locationOf(founder);
+  const source = sourceOf(founder);
+  const lines: Array<[typeof Mail, string]> = [
+    [Mail, founder.email],
+    [Phone, founder.phone || founder.mobile],
+    [Building2, founder.company],
+    [MapPin, location],
+  ];
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-5 hover:border-gray-200 hover:shadow-sm transition-all group">
-      <div className="flex items-start gap-4">
-        <Link to={`/applicants/${founder.id}`}>
-          <Avatar name={displayName} size="lg" />
-        </Link>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between">
-            <Link to={`/applicants/${founder.id}`} className="hover:text-indigo-600 transition-colors">
-              <h3 className="text-sm font-bold text-gray-900 truncate">{fullName}</h3>
-            </Link>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="opacity-0 group-hover:opacity-100 p-1.5 rounded-full hover:bg-red-50 text-gray-300 hover:text-red-500 transition-all"
-              title={t.founders.removeFounder}
-            >
-              <Trash2 size={13} />
-            </button>
+    <div className="group bg-white rounded-2xl p-5 ring-1 ring-gray-100 transition-all shadow-[0_1px_2px_rgba(16,24,40,0.04),0_6px_16px_-8px_rgba(16,24,40,0.10)] hover:shadow-[0_2px_4px_rgba(16,24,40,0.06),0_14px_28px_-12px_rgba(16,24,40,0.18)] hover:-translate-y-px">
+      <div className="flex items-start gap-3">
+        <Link to={`/applicants/${founder.id}`} className="flex items-center gap-3 flex-1 min-w-0">
+          <PersonAvatar name={nameOf(founder)} size="lg" />
+          <div className="flex-1 min-w-0">
+            <p className="text-[15px] font-semibold text-gray-900 truncate">{fullNameOf(founder)}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {founder.title && <span className="text-[11px] text-gray-500 truncate">{founder.title}{founder.department ? ` · ${founder.department}` : ''}</span>}
+              {source && <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">{source}</span>}
+            </div>
           </div>
-
-          <Link to={`/applicants/${founder.id}`} className="block">
-            {founder.title && (
-              <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1.5">
-                <Briefcase size={11} className="text-gray-400" />
-                {founder.title}{founder.department ? ` · ${founder.department}` : ''}
-              </p>
-            )}
-
-            <div className="mt-2.5 space-y-1.5">
-              {founder.email && (
-                <div className="flex items-center gap-2 text-xs text-gray-600">
-                  <Mail size={11} className="text-gray-400 flex-shrink-0" />
-                  <span className="truncate">{founder.email}</span>
-                </div>
-              )}
-              {(founder.phone || founder.mobile) && (
-                <div className="flex items-center gap-2 text-xs text-gray-600">
-                  <Phone size={11} className="text-gray-400 flex-shrink-0" />
-                  {founder.phone || founder.mobile}
-                </div>
-              )}
-              {founder.company && (
-                <div className="flex items-center gap-2 text-xs text-gray-600">
-                  <Building2 size={11} className="text-gray-400 flex-shrink-0" />
-                  {founder.company}
-                </div>
-              )}
-              {location && (
-                <div className="flex items-center gap-2 text-xs text-gray-600">
-                  <MapPin size={11} className="text-gray-400 flex-shrink-0" />
-                  {location}
-                </div>
-              )}
-            </div>
-
-            {/* Tags row + portal status */}
-            <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-              {founder.leadSource && founder.leadSource !== '-None-' && (
-                <span className="text-[10px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full font-medium">
-                  {founder.leadSource}
-                </span>
-              )}
-            </div>
-          </Link>
-
-          {/* Portal status toggle */}
-          {portalStatus && (
-            <div className="mt-3 pt-3 border-t border-gray-50">
-              <PortalStatusToggle founder={founder} status={portalStatus} onStatusChange={onStatusChange} />
-            </div>
-          )}
-        </div>
+        </Link>
+        <button type="button" onClick={() => onDelete(founder)} title={t.founders.removeFounder} aria-label={t.founders.removeFounder}
+          className="p-1.5 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 flex-shrink-0 opacity-60 group-hover:opacity-100 transition-opacity">
+          <Trash2 size={13} />
+        </button>
       </div>
+      <Link to={`/applicants/${founder.id}`} className="mt-4 block space-y-1.5">
+        {lines.filter(([, v]) => v).map(([Icon, v]) => (
+          <p key={v} className="flex items-center gap-2 text-xs text-gray-600 min-w-0">
+            <Icon size={12} className="text-gray-400 flex-shrink-0" /><span className="truncate">{v}</span>
+          </p>
+        ))}
+      </Link>
+      {portalStatus && (
+        <div className="mt-4 pt-3 border-t border-gray-100">
+          <PortalStatusToggle founder={founder} status={portalStatus} onStatusChange={onStatusChange} />
+        </div>
+      )}
     </div>
   );
 }
 
-// ─── Founder List Row ────────────────────────────────────────────────────────
+// ─── Founder Table (list view) ───────────────────────────────────────────────
 
-function FounderRow({ founder, onDelete, portalStatus, onStatusChange }: { founder: CRMFounder; onDelete: (id: string) => void; portalStatus: PortalUserStatus | null; onStatusChange: (email: string, status: PortalUserStatus) => void }) {
+function FounderTable({ founders, onDelete, statusOf, onStatusChange }: {
+  founders: CRMFounder[];
+  onDelete: (f: CRMFounder) => void;
+  statusOf: (f: CRMFounder) => PortalUserStatus | null;
+  onStatusChange: (email: string, status: PortalUserStatus) => void;
+}) {
   const { t } = useLanguage();
-  const [deleting, setDeleting] = useState(false);
-  const fullName = [founder.salutation, founder.firstName, founder.lastName].filter(Boolean).join(' ') || 'Unnamed';
-  const displayName = [founder.firstName, founder.lastName].filter(Boolean).join(' ') || 'Unnamed';
-  const location = [founder.mailingCity, founder.mailingState, founder.mailingCountry].filter(Boolean).join(', ');
-
-  async function handleDelete() {
-    if (!confirm(`Remove ${displayName}?`)) return;
-    setDeleting(true);
-    try {
-      await deleteCRMFounder(founder.id);
-      onDelete(founder.id);
-    } catch {
-      setDeleting(false);
-    }
-  }
-
+  const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 whitespace-nowrap';
+  const dash = <span className="text-gray-400">—</span>;
   return (
-    <div className="flex items-center gap-4 px-4 py-3 bg-white border-b border-gray-50 hover:bg-gray-50/50 transition-colors group">
-      <Link to={`/applicants/${founder.id}`}>
-        <Avatar name={displayName} size="sm" />
-      </Link>
-
-      {/* Name + title */}
-      <Link to={`/applicants/${founder.id}`} className="w-48 min-w-0 flex-shrink-0 hover:text-indigo-600 transition-colors">
-        <p className="text-sm font-semibold text-gray-900 truncate">{fullName}</p>
-        {founder.title && (
-          <p className="text-xs text-gray-400 truncate">{founder.title}</p>
-        )}
-      </Link>
-
-      {/* Company */}
-      <div className="w-36 min-w-0 flex-shrink-0 hidden sm:block">
-        {founder.company ? (
-          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-            <Building2 size={11} className="text-gray-400 flex-shrink-0" />
-            <span className="truncate">{founder.company}</span>
-          </div>
-        ) : (
-          <span className="text-xs text-gray-300">—</span>
-        )}
-      </div>
-
-      {/* Email */}
-      <div className="flex-1 min-w-0 hidden md:block">
-        {founder.email ? (
-          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-            <Mail size={11} className="text-gray-400 flex-shrink-0" />
-            <span className="truncate">{founder.email}</span>
-          </div>
-        ) : (
-          <span className="text-xs text-gray-300">—</span>
-        )}
-      </div>
-
-      {/* Phone */}
-      <div className="w-36 min-w-0 flex-shrink-0 hidden lg:block">
-        {(founder.phone || founder.mobile) ? (
-          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-            <Phone size={11} className="text-gray-400 flex-shrink-0" />
-            <span className="truncate">{founder.phone || founder.mobile}</span>
-          </div>
-        ) : (
-          <span className="text-xs text-gray-300">—</span>
-        )}
-      </div>
-
-      {/* Location */}
-      <div className="w-40 min-w-0 flex-shrink-0 hidden xl:block">
-        {location ? (
-          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-            <MapPin size={11} className="text-gray-400 flex-shrink-0" />
-            <span className="truncate">{location}</span>
-          </div>
-        ) : (
-          <span className="text-xs text-gray-300">—</span>
-        )}
-      </div>
-
-      {/* Lead source tag */}
-      <div className="w-28 flex-shrink-0 hidden xl:block">
-        {founder.leadSource && founder.leadSource !== '-None-' ? (
-          <span className="text-[10px] bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full font-medium">
-            {founder.leadSource}
-          </span>
-        ) : (
-          <span className="text-xs text-gray-300">—</span>
-        )}
-      </div>
-
-      {/* Portal status */}
-      <div className="w-36 flex-shrink-0 hidden sm:block">
-        {portalStatus ? (
-          <PortalStatusToggle founder={founder} status={portalStatus} onStatusChange={onStatusChange} />
-        ) : (
-          <span className="text-xs text-gray-300">—</span>
-        )}
-      </div>
-
-      {/* Delete */}
-      <button
-        onClick={handleDelete}
-        disabled={deleting}
-        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-full hover:bg-red-50 text-gray-300 hover:text-red-500 transition-all flex-shrink-0"
-        title={t.founders.removeFounder}
-      >
-        <Trash2 size={13} />
-      </button>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[980px] text-sm">
+        <thead>
+          <tr className="bg-gray-50/80">
+            <th className={cn(th, 'pl-5 sm:pl-7')}>{t.founders.headerName}</th>
+            <th className={th}>{t.founders.headerCompany}</th>
+            <th className={th}>{t.founders.headerEmail}</th>
+            <th className={th}>{t.founders.headerPhone}</th>
+            <th className={th}>{t.founders.headerLocation}</th>
+            <th className={th}>{t.founders.headerSource}</th>
+            <th className={th}>{t.founders.headerStatus}</th>
+            <th className="px-3 py-3 pr-5 sm:pr-7 w-14" />
+          </tr>
+        </thead>
+        <tbody>
+          {founders.map(f => {
+            const status = statusOf(f);
+            const source = sourceOf(f);
+            return (
+              <tr key={f.id} className="group border-t border-gray-100 hover:bg-gray-50/70 transition-colors">
+                <td className="pl-5 sm:pl-7 px-3 py-3.5">
+                  <Link to={`/applicants/${f.id}`} className="flex items-center gap-2.5 min-w-0">
+                    <PersonAvatar name={nameOf(f)} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-gray-900 truncate group-hover:text-indigo-600">{fullNameOf(f)}</span>
+                      {f.title && <span className="block text-xs text-gray-500 truncate">{f.title}</span>}
+                    </span>
+                  </Link>
+                </td>
+                <td className="px-3 py-3.5 text-gray-700">{f.company || dash}</td>
+                <td className="px-3 py-3.5 text-gray-600">{f.email || dash}</td>
+                <td className="px-3 py-3.5 text-gray-600 whitespace-nowrap">{f.phone || f.mobile || dash}</td>
+                <td className="px-3 py-3.5 text-gray-600">{locationOf(f) || dash}</td>
+                <td className="px-3 py-3.5">
+                  {source ? <span className="text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-md px-2 py-0.5 whitespace-nowrap">{source}</span> : dash}
+                </td>
+                <td className="px-3 py-3.5">
+                  {status ? <PortalStatusToggle founder={f} status={status} onStatusChange={onStatusChange} /> : dash}
+                </td>
+                <td className="px-3 py-3.5 pr-5 sm:pr-7">
+                  <div className="flex justify-end opacity-60 group-hover:opacity-100 transition-opacity">
+                    <button type="button" onClick={() => onDelete(f)} title={t.founders.removeFounder} aria-label={t.founders.removeFounder}
+                      className="flex items-center justify-center w-7 h-7 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50">
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -668,12 +583,19 @@ function FounderRow({ founder, onDelete, portalStatus, onStatusChange }: { found
 export default function Founders() {
   const { t } = useLanguage();
   const { setPageTitle } = usePageTitle();
+  useHeaderInPage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [founders, setFounders]   = useState<CRMFounder[]>([]);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState('');
   const [showModal, setShowModal] = useState(false);
   const [search, setSearch]       = useState('');
+  const [statusF, setStatusF]     = useState('');
+  const [companyF, setCompanyF]   = useState('');
+  const [sourceF, setSourceF]     = useState('');
+  const [pendingDelete, setPendingDelete] = useState<CRMFounder | null>(null);
+  const [deleting, setDeleting]   = useState(false);
+  const [removeError, setRemoveError] = useState('');
   const [portalStatuses, setPortalStatuses] = useState<Record<string, PortalUserStatus>>({});
   const view = (searchParams.get('view') as 'grid' | 'list') || 'list';
   const setView = (v: 'grid' | 'list') =>
@@ -692,6 +614,8 @@ export default function Founders() {
   const handleStatusChange = (email: string, newStatus: PortalUserStatus) => {
     setPortalStatuses(prev => ({ ...prev, [email.toLowerCase()]: newStatus }));
   };
+  const statusOf = (f: CRMFounder): PortalUserStatus | null =>
+    f.email ? portalStatuses[f.email.toLowerCase()] ?? null : null;
 
   function load() {
     if (!isConnected) { setLoading(false); return; }
@@ -734,87 +658,161 @@ export default function Founders() {
 
   useEffect(() => { load(); }, []);
 
-  const filtered = search.trim()
-    ? founders.filter(f => {
-        const q = search.toLowerCase();
-        return (
-          f.firstName.toLowerCase().includes(q) ||
-          f.lastName.toLowerCase().includes(q) ||
-          f.email.toLowerCase().includes(q) ||
-          f.company.toLowerCase().includes(q) ||
-          f.title.toLowerCase().includes(q) ||
-          f.mailingCity.toLowerCase().includes(q)
-        );
-      })
-    : founders;
+  async function confirmRemove() {
+    if (!pendingDelete) return;
+    setDeleting(true); setRemoveError('');
+    try {
+      await deleteCRMFounder(pendingDelete.id);
+      const id = pendingDelete.id;
+      setFounders(prev => prev.filter(p => p.id !== id));
+    } catch (err) {
+      setRemoveError(`${t.founders.removeFailed}: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
+    }
+  }
+
+  const q = search.toLowerCase().trim();
+  const filtered = founders.filter(f =>
+    (!statusF || statusOf(f) === statusF) &&
+    (!companyF || f.company === companyF) &&
+    (!sourceF || sourceOf(f) === sourceF) &&
+    (!q || [f.firstName, f.lastName, f.email, f.company, f.title, f.mailingCity].some(v => v?.toLowerCase().includes(q))));
+
+  const distinct = (vals: string[]) => [...new Set(vals.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const statusOptions: Array<{ value: PortalUserStatus; label: string }> = [
+    { value: 'active', label: t.founders.statusActive },
+    { value: 'invited', label: t.founders.statusPendingInvitation },
+    { value: 'disabled', label: t.founders.statusDisabled },
+  ];
+  const count = (s: PortalUserStatus) => filtered.filter(f => statusOf(f) === s).length;
+  const tiles = [
+    { label: t.founders.kpiUsers, value: filtered.length },
+    { label: t.founders.statusActive, value: count('active') },
+    { label: t.founders.statusPendingInvitation, value: count('invited') },
+    { label: t.founders.statusDisabled, value: count('disabled') },
+  ];
+  const filtersActive = !!(search || statusF || companyF || sourceF);
+
+  const select = (label: string, value: string, set: (v: string) => void, opts: Array<{ value: string; label: string }>) => (
+    <label className="relative flex-1 min-w-[9.5rem]">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={e => set(e.target.value)}
+        className={cn('w-full h-9 appearance-none rounded-xl border border-gray-200 bg-white pl-3.5 pr-9 text-sm outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100',
+          value ? 'text-gray-900 font-medium' : 'text-gray-500')}>
+        <option value="">{label}</option>
+        {opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-700" />
+    </label>
+  );
+  const asOpts = (vals: string[]) => vals.map(v => ({ value: v, label: v }));
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      {pendingDelete && (
+        <DeleteConfirmModal
+          title={t.founders.removeTitle}
+          message={t.founders.removeMessage.replace('{name}', nameOf(pendingDelete))}
+          onConfirm={confirmRemove}
+          onCancel={() => setPendingDelete(null)}
+          deleting={deleting}
+        />
+      )}
 
-      {/* Search + Controls */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t.founders.searchPlaceholder}
-            className="w-full pl-8 pr-3 py-2 text-sm border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
-          />
+      {/* ── Heading row ───────────────────────────────────────────────────── */}
+      <div className="relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
+        <div className="mr-auto min-w-0">
+          <h1 className="text-xl font-bold tracking-tight text-gray-900">{t.founders.title}</h1>
+          <p className="text-xs text-gray-500 mt-0.5">{t.founders.description}</p>
         </div>
-        <div className="hidden md:flex items-center gap-2 ml-auto">
-          <div className="flex rounded-xl overflow-hidden border border-gray-200">
-            <button
-              onClick={() => setView('grid')}
-              className={`p-2 transition-colors ${view === 'grid' ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
-              title={t.founders.gridView}
-            >
-              <LayoutGrid size={15} />
+        <div className="hidden sm:inline-flex items-center rounded-full ring-1 ring-gray-300 p-0.5" role="group">
+          {([['grid', t.founders.gridView, LayoutGrid], ['list', t.founders.listView, List]] as const).map(([id, label, Icon]) => (
+            <button key={id} type="button" onClick={() => setView(id)} aria-pressed={view === id} title={label}
+              className={cn('w-9 h-7 rounded-full flex items-center justify-center transition-colors', view === id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:text-gray-900')}>
+              <Icon size={14} />
             </button>
-            <button
-              onClick={() => setView('list')}
-              className={`p-2 transition-colors ${view === 'list' ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
-              title={t.founders.listView}
-            >
-              <List size={15} />
-            </button>
-          </div>
-          <button
-            onClick={() => setShowModal(true)}
-            disabled={!isConnected}
-            className={CTA_PRIMARY}
-          >
-            <Plus size={15} /> {t.founders.inviteApplicant}
-          </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setShowModal(true)} disabled={!isConnected} className={CTA_PRIMARY}>
+          <Plus size={15} /> {t.founders.inviteApplicant}
+        </button>
+        <div className="hidden md:flex items-center gap-2 pl-1">
+          <span className="w-px h-8 bg-gray-200 mr-1" aria-hidden />
+          <HeaderActions />
         </div>
       </div>
 
+      {/* ── Filters + headline figures ────────────────────────────────────── */}
+      <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative flex-[1.3] min-w-[12rem]">
+            <span className="sr-only">{t.founders.searchPlaceholder}</span>
+            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t.founders.searchPlaceholder}
+              className="w-full h-9 rounded-xl border border-gray-200 bg-white pl-9 pr-3.5 text-sm text-gray-900 placeholder:text-gray-500 outline-none hover:border-gray-300 focus:border-gray-400 focus:ring-2 focus:ring-gray-100" />
+          </label>
+          {select(t.founders.headerStatus, statusF, setStatusF, statusOptions)}
+          {select(t.founders.headerCompany, companyF, setCompanyF, asOpts(distinct(founders.map(f => f.company))))}
+          {select(t.founders.headerSource, sourceF, setSourceF, asOpts(distinct(founders.map(sourceOf))))}
+          {isConnected && (
+            <button type="button" onClick={load} disabled={loading} title={t.founders.refresh} aria-label={t.founders.refresh}
+              className="w-9 h-9 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 flex items-center justify-center text-gray-700 disabled:opacity-50">
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            </button>
+          )}
+        </div>
+        {filtersActive && (
+          <button type="button" onClick={() => { setSearch(''); setStatusF(''); setCompanyF(''); setSourceF(''); }}
+            className="mt-3 text-xs font-medium text-indigo-600 hover:underline">{t.founders.clearFilters}</button>
+        )}
+        {isConnected && founders.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+            {tiles.map(tile => (
+              <div key={tile.label} className="flex-[1_1_10rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2 flex items-baseline gap-2 min-w-0">
+                <p className="text-lg font-bold tabular-nums tracking-tight text-gray-900">{tile.value}</p>
+                <p className="text-xs text-gray-500 truncate">{tile.label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Not connected */}
       {!isConnected && (
-        <div className="flex items-center gap-3 bg-amber-50 border border-amber-100 rounded-2xl px-5 py-4 mb-6">
+        <div className="flex items-center gap-3 bg-amber-50 border border-amber-100 rounded-2xl px-5 py-4 mb-4">
           <AlertCircle size={16} className="text-amber-500 flex-shrink-0" />
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-amber-800">{t.founders.connectCRM}</p>
             <p className="text-xs text-amber-600 mt-0.5">{t.founders.connectCRMDesc}</p>
           </div>
-          <Link to="/login" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full">{t.founders.connect}</Link>
+          <Link to="/login" className="text-xs font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-full flex-shrink-0">{t.founders.connect}</Link>
+        </div>
+      )}
+
+      {/* Remove failed */}
+      {removeError && (
+        <div className="flex items-start gap-2 bg-red-50 border border-red-100 rounded-2xl px-5 py-3 mb-4">
+          <AlertCircle size={15} className="text-red-500 mt-0.5 flex-shrink-0" />
+          <p className="flex-1 text-sm text-red-700">{removeError}</p>
+          <button type="button" onClick={() => setRemoveError('')} aria-label={t.common.close} className="p-1 rounded-full text-red-400 hover:bg-red-100"><X size={13} /></button>
         </div>
       )}
 
       {/* Loading */}
-      {loading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3, 4].map(i => (
-            <div key={i} className="bg-white border border-gray-100 rounded-2xl p-5 animate-pulse">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-gray-100 rounded-full" />
+      {loading && founders.length === 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="bg-white ring-1 ring-gray-100 rounded-2xl p-5 animate-pulse">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gray-100 rounded-full" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-gray-100 rounded w-32" />
-                  <div className="h-3 bg-gray-100 rounded w-20" />
-                  <div className="h-3 bg-gray-100 rounded w-40" />
+                  <div className="h-3 bg-gray-100 rounded w-3/4" />
+                  <div className="h-2.5 bg-gray-100 rounded w-1/2" />
                 </div>
               </div>
+              <div className="h-2.5 bg-gray-100 rounded w-full mt-4" />
             </div>
           ))}
         </div>
@@ -833,66 +831,35 @@ export default function Founders() {
 
       {/* Empty */}
       {!loading && !error && founders.length === 0 && isConnected && (
-        <div className="text-center py-16 border-2 border-dashed border-gray-100 rounded-2xl bg-white">
+        <div className="bg-white border border-dashed border-gray-200 rounded-2xl p-10 text-center">
           <Users size={28} className="text-gray-200 mx-auto mb-3" />
           <p className="text-sm font-medium text-gray-500 mb-1">{t.founders.noApplicantsYet}</p>
           <p className="text-xs text-gray-400 mb-4">{t.founders.noApplicantsDesc}</p>
-          <button
-            onClick={() => setShowModal(true)}
-            className={CTA_PRIMARY}
-          >
+          <button onClick={() => setShowModal(true)} className={CTA_PRIMARY}>
             <Plus size={14} /> {t.founders.inviteFirstApplicant}
           </button>
         </div>
       )}
 
-      {/* No search results */}
-      {!loading && !error && founders.length > 0 && filtered.length === 0 && (
-        <div className="text-center py-12">
-          <Search size={24} className="text-gray-200 mx-auto mb-2" />
-          <p className="text-sm text-gray-500">{t.founders.noMatch} "{search}"</p>
-        </div>
-      )}
-
-      {/* Founder cards / list */}
-      {!loading && !error && filtered.length > 0 && (
-        view === 'list' ? (
-          <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
-            {/* Table header */}
-            <div className="flex items-center gap-4 px-4 py-2.5 bg-gray-50 border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
-              <div className="w-8" /> {/* avatar spacer */}
-              <div className="w-48 flex-shrink-0">{t.founders.headerName}</div>
-              <div className="w-36 flex-shrink-0 hidden sm:block">{t.founders.headerCompany}</div>
-              <div className="flex-1 hidden md:block">{t.founders.headerEmail}</div>
-              <div className="w-36 flex-shrink-0 hidden lg:block">{t.founders.headerPhone}</div>
-              <div className="w-40 flex-shrink-0 hidden xl:block">{t.founders.headerLocation}</div>
-              <div className="w-28 flex-shrink-0 hidden xl:block">{t.founders.headerSource}</div>
-              <div className="w-36 flex-shrink-0 hidden sm:block">{t.founders.headerStatus}</div>
-              <div className="w-8" /> {/* delete spacer */}
+      {/* Portal users */}
+      {!error && founders.length > 0 && (
+        <section className={cn(CARD, 'overflow-hidden')}>
+          <header className="px-5 sm:px-7 py-4 border-b border-gray-100 flex items-center gap-3">
+            <h2 className="text-sm font-bold text-gray-900">{t.founders.title}</h2>
+            <span className="min-w-6 h-6 px-1.5 rounded-full ring-1 ring-gray-900 text-[10px] font-semibold text-gray-900 flex items-center justify-center tabular-nums">{filtered.length}</span>
+          </header>
+          {filtered.length === 0 ? (
+            <p className="text-sm text-gray-500 text-center py-12">{t.founders.noMatchFilters}</p>
+          ) : view === 'grid' ? (
+            <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 bg-gray-50/50">
+              {filtered.map(f => (
+                <FounderCard key={f.id} founder={f} onDelete={setPendingDelete} portalStatus={statusOf(f)} onStatusChange={handleStatusChange} />
+              ))}
             </div>
-            {filtered.map(f => (
-              <FounderRow
-                key={f.id}
-                founder={f}
-                onDelete={(id) => setFounders(prev => prev.filter(p => p.id !== id))}
-                portalStatus={f.email ? portalStatuses[f.email.toLowerCase()] ?? null : null}
-                onStatusChange={handleStatusChange}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map(f => (
-              <FounderCard
-                key={f.id}
-                founder={f}
-                onDelete={(id) => setFounders(prev => prev.filter(p => p.id !== id))}
-                portalStatus={f.email ? portalStatuses[f.email.toLowerCase()] ?? null : null}
-                onStatusChange={handleStatusChange}
-              />
-            ))}
-          </div>
-        )
+          ) : (
+            <FounderTable founders={filtered} onDelete={setPendingDelete} statusOf={statusOf} onStatusChange={handleStatusChange} />
+          )}
+        </section>
       )}
 
       {/* Add Modal */}
