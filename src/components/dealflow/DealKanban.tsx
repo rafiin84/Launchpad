@@ -97,7 +97,7 @@ export default function DealKanban({
   }
 
   return (
-    <div className="overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    <div className="no-scrollbar overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <div className="flex gap-4 min-w-max items-start">
         {columns.map(stage => {
           const items = deals.filter(d => d.stage === stage);

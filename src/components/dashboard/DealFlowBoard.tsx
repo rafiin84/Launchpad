@@ -318,7 +318,7 @@ export default function DealFlowBoard({ logoFor, websiteFor }: {
           ? <p className="text-sm text-gray-500 text-center py-10 bg-white rounded-2xl ring-1 ring-gray-100">{filtersActive ? t.noMatches : tf.emptyTitle}</p>
           : <DealList deals={showClosed ? visible : visible.filter(d => !isClosedStage(d.stage))} stages={stages} t={tf} locale={locale} onOpen={id => navigate(`/deal-flow/${id}`)} />
       ) : (
-        <div className="overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="no-scrollbar overflow-x-auto pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <div className="flex gap-4 min-w-max items-start">
             {columns.map((stage, idx) => {
               const items = visible.filter(d => d.stage === stage);
