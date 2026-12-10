@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   FileText, Lock, File, FileSpreadsheet, Scale, Plus, Trash2, AlertCircle, RefreshCw,
-  Download, Eye, Folder, ChevronLeft, ChevronDown, Search, X,
+  Download, Eye, Folder, FolderOpen, ChevronLeft, ChevronDown, Search, X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
@@ -17,7 +17,6 @@ import { useLanguage } from '../context/LanguageContext';
 import { loadUserName } from '../services/oauth';
 import { fetchCompanyProfile } from '../services/companyProfile';
 import { CTA_DANGER, CTA_PRIMARY } from '../components/ui/cta';
-import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { useHeaderInPage } from '../lib/useHeaderInPage';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { avatarTone } from '../lib/dealBoard';
@@ -60,7 +59,6 @@ interface CompanyFolder {
   docs: CRMDocument[];
   /** True when the company is in the portfolio but has no documents yet. */
   empty: boolean;
-  website?: string;
 }
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
@@ -86,7 +84,7 @@ export default function Documents() {
   const [typeF, setTypeF] = useState('');
   // Portfolio companies, so a company with no documents still gets a folder
   // rather than silently disappearing from the library.
-  const [portfolioCos, setPortfolioCos] = useState<Array<{ name: string; website?: string }>>([]);
+  const [portfolioNames, setPortfolioNames] = useState<string[]>([]);
   const [viewerDoc, setViewerDoc] = useState<CRMDocument | null>(null);
   const [viewerUrl, setViewerUrl] = useState<string | null>(null);
   const [viewerLoading, setViewerLoading] = useState(false);
@@ -167,25 +165,22 @@ export default function Documents() {
     for (const key of byCompany.keys()) {
       if (key) seen.set(key.toLowerCase(), key);
     }
-    const websites = new Map<string, string>();
-    for (const co of portfolioCos) {
-      const lower = co.name.trim().toLowerCase();
-      if (!lower) continue;
-      if (co.website) websites.set(lower, co.website);
-      if (!seen.has(lower)) {
-        seen.set(lower, co.name);
-        byCompany.set(co.name, []);
+    for (const name of portfolioNames) {
+      const lower = name.trim().toLowerCase();
+      if (lower && !seen.has(lower)) {
+        seen.set(lower, name);
+        byCompany.set(name, []);
       }
     }
     const named = [...byCompany.entries()]
       .filter(([name]) => name !== '')
-      .map(([name, docs]) => ({ name, docs, empty: docs.length === 0, website: websites.get(name.toLowerCase()) }))
+      .map(([name, docs]) => ({ name, docs, empty: docs.length === 0 }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const unfiled = byCompany.get('') ?? [];
     return unfiled.length
       ? [...named, { name: '', docs: unfiled, empty: false }]
       : named;
-  }, [visibleDocs, portfolioCos]);
+  }, [visibleDocs, portfolioNames]);
 
   // With a filter set, a folder stays when its name matches the search or it
   // holds a matching document.
@@ -222,7 +217,7 @@ export default function Documents() {
     let cancelled = false;
     void fetchCRMPortfolio()
       .then(recs => {
-        if (!cancelled) setPortfolioCos(recs.filter(r => r.companyName).map(r => ({ name: r.companyName, website: r.website })));
+        if (!cancelled) setPortfolioNames(recs.map(r => r.companyName).filter(Boolean));
       })
       .catch(() => { /* folders still work from the documents alone */ });
     return () => { cancelled = true; };
@@ -471,9 +466,11 @@ export default function Documents() {
                   <button key={folder.name || '__unfiled__'} type="button" onClick={() => setOpenFolder(folder.name)}
                     className="group text-left bg-white rounded-2xl p-5 ring-1 ring-gray-100 transition-all shadow-[0_1px_2px_rgba(16,24,40,0.04),0_6px_16px_-8px_rgba(16,24,40,0.10)] hover:shadow-[0_2px_4px_rgba(16,24,40,0.06),0_14px_28px_-12px_rgba(16,24,40,0.18)] hover:-translate-y-px">
                     <div className="flex items-center gap-3">
-                      {folder.name
-                        ? <CompanyLogo name={folder.name} website={folder.website} size={10} className="rounded-xl" />
-                        : <span className="w-10 h-10 rounded-xl bg-gray-100 text-gray-400 flex items-center justify-center flex-shrink-0"><Folder size={18} /></span>}
+                      <span className={cn('w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors',
+                        folder.empty || !folder.name ? 'bg-gray-100 text-gray-400' : 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100')}>
+                        <Folder size={18} className="group-hover:hidden" />
+                        <FolderOpen size={18} className="hidden group-hover:block" />
+                      </span>
                       <div className="flex-1 min-w-0">
                         <p className={cn('text-[15px] font-semibold truncate group-hover:text-indigo-600', folder.name ? 'text-gray-900' : 'text-gray-500 italic')}>{folderLabel(folder.name)}</p>
                         <p className="text-[11px] text-gray-500 mt-0.5">{folder.empty ? t.documentsPage.noDocumentsShort : docCount(shown.length)}</p>
@@ -506,9 +503,11 @@ export default function Documents() {
                 <ChevronLeft size={15} />
               </button>
             )}
-            {isInvestor && openFolder
-              ? <CompanyLogo name={openFolder} website={folders.find(f => f.name === openFolder)?.website} size={8} className="rounded-lg" />
-              : null}
+            {isInvestor && openFolder !== null && (
+              <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0', openFolder ? 'bg-indigo-50 text-indigo-600' : 'bg-gray-100 text-gray-400')}>
+                <FolderOpen size={16} />
+              </span>
+            )}
             <h2 className="text-sm font-bold text-gray-900 truncate">
               {isInvestor && openFolder !== null ? folderLabel(openFolder) : t.documentsPage.allDocuments}
             </h2>
