@@ -9,6 +9,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { TimeAgo } from '../components/ui/TimeAgo';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/cn';
+import { CTA_GHOST, CTA_PRIMARY } from '../components/ui/cta';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface DiscussionAuthor {
@@ -143,14 +144,14 @@ function ComposerCard({ onPost }: { onPost: (content: string, image: string | nu
         <div className="flex items-center gap-2">
           <button
             onClick={handleCancel}
-            className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-50 transition-colors"
+            className={CTA_GHOST}
           >
             Cancel
           </button>
           <button
             onClick={handlePost}
             disabled={!content.trim()}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            className={CTA_PRIMARY}
           >
             <Send size={14} />
             Post
@@ -297,7 +298,7 @@ export default function Discussions() {
           description="Share insights, ask questions, and learn from the network"
           className="mb-5"
           action={
-            <Link to="/discussions/new" className="inline-flex items-center gap-2 bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-indigo-700 transition-colors">
+            <Link to="/discussions/new" className={CTA_PRIMARY}>
               <Plus size={15} /> New Post
             </Link>
           }

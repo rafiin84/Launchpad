@@ -11,6 +11,7 @@ import { fetchCRMPortfolio } from '../../services/crmPortfolio';
 import type { InvestmentApplication } from '../../services/investmentApplications';
 import { FALLBACK_STAGES } from '../../lib/dealPipeline';
 import { StageBadge } from './dealUi';
+import { CTA_PRIMARY } from '../ui/cta';
 
 const SCREENED = new Set(['level3_cleared', 'approved', 'invested']);
 
@@ -72,7 +73,7 @@ export default function ApplicationDealCard({ app }: { app: InvestmentApplicatio
             {t.appCardInPipeline}
             <StageBadge stage={deal.stage} stages={stages} />
           </div>
-          <Link to={`/deal-flow/${deal.id}`} className="inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black whitespace-nowrap">
+          <Link to={`/deal-flow/${deal.id}`} className={CTA_PRIMARY}>
             {t.appCardView} <ArrowRight size={12} />
           </Link>
         </div>
@@ -81,7 +82,7 @@ export default function ApplicationDealCard({ app }: { app: InvestmentApplicatio
           <p className="text-xs text-gray-500 mb-3">{t.appCardNotYet}</p>
           {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
           <button type="button" onClick={() => void add()} disabled={adding}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black transition-colors disabled:opacity-50">
+            className={CTA_PRIMARY}>
             {adding ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
             {adding ? t.appCardAdding : t.appCardAdd}
           </button>

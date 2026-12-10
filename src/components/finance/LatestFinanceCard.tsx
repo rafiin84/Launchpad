@@ -6,6 +6,7 @@ import { METRICS, latestPerPeriod, periodLabel, type FinanceReport, type Frequen
 import { formatDate } from '../../lib/portfolioFormat';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
+import { CTA_PRIMARY } from '../ui/cta';
 
 const SHOWN = ['revenue', 'netProfit', 'cash', 'burn', 'runway', 'customers'] as const;
 
@@ -54,7 +55,7 @@ export default function LatestFinanceCard({ founderCompanyId, t, locale, onOpen 
         </div>
         <div className="flex items-center gap-2">
           <Pill tone={statusTone(latest.status)}>{statusText(t, latest.status)}</Pill>
-          <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 px-3 py-1.5 rounded-full">
+          <button type="button" onClick={onOpen} className={CTA_PRIMARY}>
             {t.viewAllUpdates}<ArrowRight size={12} />
           </button>
         </div>

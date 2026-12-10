@@ -30,6 +30,7 @@ import { usePortfolioOptions, optionLabel } from '../lib/usePortfolioOptions';
 import { formatDate } from '../lib/portfolioFormat';
 import { avatarTone } from '../lib/dealBoard';
 import { initials } from '../components/dealflow/dealHelpers';
+import { CTA_DANGER, CTA_PRIMARY } from '../components/ui/cta';
 
 const STATUS_DOT: Record<string, string> = {
   active: 'bg-emerald-500', exited: 'bg-indigo-500', 'written-off': 'bg-rose-500', 'follow-on': 'bg-amber-500',
@@ -307,7 +308,7 @@ export default function Portfolio() {
                   </button>
                 ))}
               </div>
-              <Link to="/portfolio/new" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition-colors">
+              <Link to="/portfolio/new" className={CTA_PRIMARY}>
                 <Plus size={15} /> {t.investorDashboard.addCompany}
               </Link>
               <div className="hidden md:flex items-center gap-2 pl-1">
@@ -379,7 +380,7 @@ export default function Portfolio() {
                 <button
                   onClick={handleFetchModules}
                   disabled={modulesLoading}
-                  className="flex-shrink-0 flex items-center gap-1.5 text-xs font-semibold bg-white border border-red-200 text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-full transition-colors"
+                  className={cn(CTA_DANGER, 'flex-shrink-0')}
                 >
                   {modulesLoading
                     ? <><Loader2 size={12} className="animate-spin" /> {t.common.loading}…</>
@@ -462,7 +463,7 @@ export default function Portfolio() {
             <Building2 size={28} className="text-gray-200 mx-auto mb-3" />
             <p className="text-sm font-medium text-gray-500 mb-1">{t.investorDashboard.noPortfolioCompanies}</p>
             <p className="text-xs text-gray-400 mb-4">{t.portfolioPage.noCompaniesDesc}</p>
-            <Link to="/portfolio/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors">
+            <Link to="/portfolio/new" className={CTA_PRIMARY}>
               <Plus size={14} /> {t.investorDashboard.addCompany}
             </Link>
           </div>

@@ -28,6 +28,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { usePortfolioOptions, optionLabel } from '../lib/usePortfolioOptions';
 import { formatDate } from '../lib/portfolioFormat';
 import { cn } from '../lib/cn';
+import { CTA_DANGER, CTA_SECONDARY } from '../components/ui/cta';
 
 type Tab = 'overview' | 'finance' | 'fundraising' | 'relations' | 'activities' | 'documents' | 'milestones';
 
@@ -192,7 +193,7 @@ export default function PortfolioCompanyDetail() {
             <ArrowLeft size={16} />
           </Link>
           <CompanyLogo name={record.companyName || '?'} website={record.website} logoUrl={profile?.logo} size={12} className="flex-shrink-0 rounded-2xl shadow-sm" />
-          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
+          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-0 sm:flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight text-gray-900 break-words">{record.companyName}</h1>
               {record.status && (
@@ -205,10 +206,10 @@ export default function PortfolioCompanyDetail() {
             {subtitle.length > 0 && <p className="mt-0.5 text-xs text-gray-500 truncate">{subtitle.join(' · ')}</p>}
           </div>
           <div className="flex items-center gap-2 ml-auto sm:ml-0">
-            <Link to={`/portfolio/${id}/edit`} className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800 bg-white ring-1 ring-gray-200 px-3 py-1.5 rounded-full hover:bg-gray-50 transition-colors">
+            <Link to={`/portfolio/${id}/edit`} className={CTA_SECONDARY}>
               <Edit2 size={13} /><span className="hidden sm:inline">{all.common.edit}</span>
             </Link>
-            <button onClick={() => setShowDeleteModal(true)} className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 bg-white ring-1 ring-rose-100 px-3 py-1.5 rounded-full hover:bg-rose-50 transition-colors">
+            <button onClick={() => setShowDeleteModal(true)} className={CTA_DANGER}>
               <Trash2 size={13} /><span className="hidden sm:inline">{all.common.delete}</span>
             </button>
           </div>

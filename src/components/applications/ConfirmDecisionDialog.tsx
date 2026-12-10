@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, ArrowRight, Check, ShieldCheck, X, ChevronLeft, Info } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { cn } from '../../lib/cn';
+import { CTA_GHOST } from '../ui/cta';
 
 /**
  * Confirmation step for the one-way actions in the review pipeline.
@@ -101,7 +102,7 @@ export default function ConfirmDecisionDialog({
           <button
             onClick={onBack}
             disabled={submitting}
-            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50"
+            className={CTA_GHOST}
           >
             <ChevronLeft size={13} /> {t.confirmDecision.back}
           </button>

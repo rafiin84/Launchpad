@@ -18,6 +18,7 @@ import { AIBadge } from '../components/ui/AIBadge';
 import { fetchCompanyProfile, type CompanyData } from '../services/companyProfile';
 import { getApplications } from '../services/investmentApplications';
 import { Inbox, FileText } from 'lucide-react';
+import { CTA_GHOST, CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
 
 const WELCOME_KEY = 'lp_founder_welcome_done';
 
@@ -135,10 +136,10 @@ function KPIEditor({ kpis, onSave, onClose }: {
           ))}
         </div>
         <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-gray-100">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-full">Cancel</button>
+          <button onClick={onClose} className={CTA_GHOST}>Cancel</button>
           <button
             onClick={() => { onSave(local); onClose(); }}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 flex items-center gap-2"
+            className={CTA_PRIMARY}
           >
             <Check size={14} /> Save KPIs
           </button>
@@ -508,7 +509,7 @@ export default function FounderDashboard() {
         </div>
         <button
           onClick={() => setShowKPIEditor(true)}
-          className="flex items-center gap-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:border-gray-400 px-3 py-2 rounded-full transition-all flex-shrink-0"
+          className={cn(CTA_SECONDARY, 'flex-shrink-0')}
         >
           <Edit3 size={14} /> {t.dashboard.updateKPIs}
         </button>
@@ -529,7 +530,7 @@ export default function FounderDashboard() {
               <div className="flex flex-wrap gap-2">
                 <Link
                   to="/company"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-black hover:bg-gray-800 px-4 py-2 rounded-full transition-colors"
+                  className={CTA_PRIMARY}
                 >
                   <Building2 size={13} /> {t.dashboard.setupCompanyProfile}
                 </Link>
@@ -789,7 +790,7 @@ export default function FounderDashboard() {
                 <button
                   onClick={addMilestone}
                   disabled={!newMilestone.trim()}
-                  className="px-3 py-1.5 bg-black text-white text-xs font-medium rounded-full disabled:opacity-30"
+                  className={CTA_PRIMARY}
                 >
                   <Plus size={12} />
                 </button>

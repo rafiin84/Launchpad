@@ -8,6 +8,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import {
   type AiAssessment as Assessment, type AiDimensionKey, type AiVerdict,
 } from '../../services/aiScoring';
+import { CTA_PRIMARY } from '../ui/cta';
 
 /**
  * AI assessment panel.
@@ -97,7 +98,7 @@ export default function AiAssessmentPanel({
           <button
             onClick={onScore}
             disabled={running || !canScore}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-white bg-gray-900 hover:bg-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0"
+            className={cn(CTA_PRIMARY, 'flex-shrink-0')}
           >
             {running
               ? <><Loader2 size={13} className="animate-spin" /> {t.aiScoring.analysing}</>

@@ -28,6 +28,7 @@ import DealList from '../components/dealflow/DealList';
 import DealFormModal, { type ApplicationChoice } from '../components/dealflow/DealFormModal';
 import StageChangeModal from '../components/dealflow/StageChangeModal';
 import { label } from '../components/dealflow/dealHelpers';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
 
 type View = 'kanban' | 'list';
 const VIEW_KEY = 'lp_dealflow_view';
@@ -263,12 +264,12 @@ function DealFlowPage() {
             ))}
           </div>
           <button type="button" onClick={exportCsv} disabled={visible.length === 0}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 text-sm font-semibold text-gray-800 transition-colors disabled:opacity-40">
+            className={CTA_SECONDARY}>
             <Download size={14} /> {t.exportCsv}
           </button>
           {canCreate && (
             <button type="button" onClick={() => void openAdd()} disabled={preparingAdd || loading}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition-colors disabled:opacity-50">
+              className={CTA_PRIMARY}>
               {preparingAdd ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />} {t.addDeal}
             </button>
           )}
@@ -341,7 +342,7 @@ function DealFlowPage() {
           <span className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center mx-auto mb-3"><AlertCircle size={18} /></span>
           <p className="text-sm font-semibold text-gray-900">{t.loadFailed}</p>
           <p className="text-xs text-gray-500 mt-1 break-words">{error}</p>
-          <button onClick={() => void load()} className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 text-sm font-semibold text-gray-800">
+          <button onClick={() => void load()} className={cn(CTA_SECONDARY, 'mt-4')}>
             <RefreshCw size={13} /> {t.retry}
           </button>
         </div>
@@ -354,7 +355,7 @@ function DealFlowPage() {
           <p className="text-xs text-gray-500 mb-5">{t.emptyDesc}</p>
           {canCreate && (
             <button type="button" onClick={() => void openAdd()} disabled={preparingAdd}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold disabled:opacity-50">
+              className={CTA_PRIMARY}>
               <Plus size={15} /> {t.addDeal}
             </button>
           )}

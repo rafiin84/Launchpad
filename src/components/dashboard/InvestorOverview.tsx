@@ -18,6 +18,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { AIBadge } from '../ui/AIBadge';
 import { CompanyLogo } from '../ui/CompanyLogo';
 import CompanyPerformanceCard from './CompanyPerformanceCard';
+import { CTA_PRIMARY } from '../ui/cta';
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 /** Company records carry no currency; the dashboard shows their amounts in dollars, as it always has. */
@@ -334,7 +335,7 @@ export default function InvestorOverview({
           ) : recent.length === 0 ? (
             <div className="px-6 pb-8 pt-4 text-center">
               <p className="text-xs text-gray-400 mb-3">{t.noCompanies}</p>
-              <Link to="/portfolio/new" className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 text-white text-sm font-semibold"><Plus size={14} /> {t.addCompany}</Link>
+              <Link to="/portfolio/new" className={CTA_PRIMARY}><Plus size={14} /> {t.addCompany}</Link>
             </div>
           ) : (
             <ul className="divide-y divide-gray-100 border-t border-gray-100">

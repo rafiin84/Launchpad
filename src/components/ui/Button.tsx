@@ -13,17 +13,18 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-black text-white hover:bg-gray-800 active:bg-gray-900',
+  primary: 'bg-gray-900 text-white hover:bg-gray-800 active:bg-black',
   secondary: 'bg-gray-100 text-gray-900 hover:bg-gray-200 active:bg-gray-300',
   ghost: 'bg-transparent text-gray-700 hover:bg-gray-100 active:bg-gray-200',
   danger: 'bg-red-500 text-white hover:bg-red-600 active:bg-red-700',
-  outline: 'bg-transparent border border-gray-300 text-gray-900 hover:bg-gray-50',
+  outline: 'bg-white ring-1 ring-gray-300 text-gray-800 hover:ring-gray-400',
 };
 
+// Every size is the app's one CTA height (h-9, see ui/cta.ts) — sizes differ only in padding.
 const sizes: Record<Size, string> = {
-  sm: 'px-3 py-1.5 text-xs font-medium',
-  md: 'px-4 py-2 text-sm font-medium',
-  lg: 'px-6 py-3 text-base font-medium',
+  sm: 'h-9 px-3.5 text-sm font-semibold',
+  md: 'h-9 px-4 text-sm font-semibold',
+  lg: 'h-9 px-5 text-sm font-semibold',
 };
 
 export function Button({
@@ -40,7 +41,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-black/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-black/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
         variants[variant],
         sizes[size],
         className,

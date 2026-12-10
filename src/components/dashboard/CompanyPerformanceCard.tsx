@@ -11,6 +11,7 @@ import type { FinanceReport } from '../../lib/financeReports';
 import CompanyGrowthPanel, { ChangeBadge } from './CompanyGrowthPanel';
 import { useLanguage } from '../../context/LanguageContext';
 import { morphRow } from '../../lib/rowMorph';
+import { CTA_SECONDARY } from '../ui/cta';
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
@@ -99,7 +100,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
           </div>
           <p className="text-xs text-gray-500 mt-1">{cp.subtitle}</p>
         </div>
-        <Link to="/investments" className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-white ring-1 ring-gray-200 hover:ring-gray-400 text-xs font-semibold text-gray-800 shadow-sm transition-colors">
+        <Link to="/investments" className={CTA_SECONDARY}>
           {cp.openInvestments} <ArrowUpRight size={13} />
         </Link>
       </header>

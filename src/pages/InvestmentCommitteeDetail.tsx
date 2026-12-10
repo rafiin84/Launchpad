@@ -28,6 +28,7 @@ import MeetingFormModal from '../components/committee/MeetingFormModal';
 import { ConfidentialBadge, MeetingStatusBadge, OutcomeBadge } from '../components/committee/icUi';
 import { formatDateTime, toLocalInput } from '../components/committee/icHelpers';
 import { download, label } from '../components/dealflow/dealHelpers';
+import { CTA_SECONDARY } from '../components/ui/cta';
 
 type Tab = 'agenda' | 'members' | 'documents' | 'minutes' | 'history';
 
@@ -107,7 +108,7 @@ function MeetingPage({ id }: { id: string }) {
         <p className="text-sm font-medium text-red-700">{error || t.notFound}</p>
         <div className="mt-3 flex justify-center gap-2">
           <button onClick={() => void load()} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
-          <Link to="/investment-committee" className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 px-3 py-1.5 rounded-full">{t.backToCommittee}</Link>
+          <Link to="/investment-committee" className={CTA_SECONDARY}>{t.backToCommittee}</Link>
         </div>
       </div>
     </div>

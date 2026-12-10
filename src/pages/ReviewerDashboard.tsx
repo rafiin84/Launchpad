@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { getReviewerStats, type ReviewerStats } from '../services/investmentApplications';
+import { CTA_PRIMARY } from '../components/ui/cta';
 
 const REVIEWER_QUEUE_TITLES: Record<1 | 2 | 3, (t: ReturnType<typeof useLanguage>['t']) => string> = {
   1: t => t.reviewerQueue.l1Title,
@@ -100,7 +101,7 @@ export default function ReviewerDashboard() {
 
       <Link
         to="/applications"
-        className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2.5 rounded-full hover:bg-gray-800 transition-colors"
+        className={CTA_PRIMARY}
       >
         {t.reviewerDashboard.goToQueue} <ArrowRight size={14} />
       </Link>

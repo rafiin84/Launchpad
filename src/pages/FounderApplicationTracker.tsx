@@ -31,6 +31,7 @@ import { DocumentViewerModal } from '../components/ui/DocumentViewerModal';
 import { useNameFix } from '../lib/useNameRenames';
 import { cn } from '../lib/cn';
 import { usePageTitle } from '../context/PageTitleContext';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -728,7 +729,7 @@ function ApplicationCard({ app, expanded, onToggle, onRefresh, onDelete, hidePro
           <>
             <button
               onClick={onToggle}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 px-3 py-1.5 rounded-full transition-colors"
+              className={CTA_SECONDARY}
             >
               {expanded ? t.applicationTracker.hideDetails : t.applicationTracker.viewDetails}
               <ArrowRight size={12} className={cn('transition-transform', expanded && 'rotate-90')} />
@@ -814,7 +815,7 @@ export default function FounderApplicationTracker() {
         <div className="flex justify-end mb-4">
           <Link
             to="/applications/apply"
-            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
+            className={CTA_PRIMARY}
           >
             <Plus size={14} /> {applications.some(a => a.status === 'rejected') ? t.applicationTracker.reApply : t.applicationTracker.newApplication}
           </Link>
@@ -838,7 +839,7 @@ export default function FounderApplicationTracker() {
           <p className="text-xs text-gray-500 mb-5">Your sign-in has timed out. Please sign in again to see your applications.</p>
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
+            className={CTA_PRIMARY}
           >
             Sign in again
           </Link>
@@ -853,7 +854,7 @@ export default function FounderApplicationTracker() {
           <p className="text-xs text-gray-400 mb-5">{t.applicationTracker.noApplicationDesc}</p>
           <Link
             to="/applications/apply"
-            className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
+            className={CTA_PRIMARY}
           >
             <Plus size={14} /> {t.applicationTracker.applyNow}
           </Link>

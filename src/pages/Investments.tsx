@@ -25,6 +25,7 @@ import { statusLabel } from '../components/investments/investmentText';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
 
 type StatusFilter = 'all' | (typeof TX_STATUSES)[number];
 type View = 'companies' | 'records';
@@ -235,18 +236,18 @@ function InvestmentsPage() {
           <span className="w-12 h-12 rounded-2xl bg-slate-900 text-emerald-300 flex items-center justify-center shadow-sm flex-shrink-0">
             <Landmark size={20} />
           </span>
-          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
+          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-0 sm:flex-1">
             <h1 className="text-xl font-bold tracking-tight text-slate-900">{t.title}</h1>
             <p className="mt-0.5 text-xs text-slate-500 line-clamp-2 lg:truncate">{t.intro}</p>
           </div>
           <div className="flex items-center gap-2 ml-auto sm:ml-0">
             <button type="button" onClick={exportTransactions} disabled={visible.length === 0}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 bg-white ring-1 ring-slate-200 px-3 py-1.5 rounded-full hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              className={CTA_SECONDARY}>
               <Download size={13} /><span className="hidden sm:inline">{t.exportTransactions}</span>
             </button>
             {canCreate && (
               <button type="button" onClick={() => void openAdd()} disabled={preparingAdd}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-emerald-600 px-3.5 py-1.5 rounded-full hover:bg-emerald-700 transition-colors disabled:opacity-60">
+                className={CTA_PRIMARY}>
                 {preparingAdd ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}{t.addInvestmentRecord}
               </button>
             )}
@@ -271,7 +272,7 @@ function InvestmentsPage() {
             <span className="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center"><AlertCircle size={20} /></span>
             <p className="mt-3 text-sm font-semibold text-slate-900">{t.loadFailed}</p>
             <p className="text-xs text-slate-500 mt-1 break-words">{error}</p>
-            <button onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 px-4 py-2 rounded-full">
+            <button onClick={() => void load()} className={cn(CTA_PRIMARY, 'mt-4')}>
               <RefreshCw size={12} /> {t.retry}
             </button>
           </div>

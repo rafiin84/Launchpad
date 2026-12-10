@@ -49,6 +49,7 @@ import { loadRole } from '../services/oauth';
 import { cn } from '../lib/cn';
 import ApplicationDealCard from '../components/dealflow/ApplicationDealCard';
 import { percent } from '../lib/units';
+import { CTA_GHOST, CTA_PRIMARY, CTA_SOFT } from '../components/ui/cta';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -372,14 +373,14 @@ function RequestDocsModal({
           <div className="flex gap-2">
             <button
               onClick={onClose}
-              className="text-xs font-medium text-gray-600 px-3 py-1.5 rounded-full hover:bg-gray-100 transition-colors"
+              className={CTA_GHOST}
             >
               {t.applicationDetail.cancel}
             </button>
             <button
               onClick={handleSubmit}
               disabled={selected.size === 0}
-              className="text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-4 py-1.5 rounded-full transition-colors disabled:opacity-50"
+              className={CTA_PRIMARY}
             >
               {t.applicationDetail.requestDocumentsButton}
             </button>
@@ -490,7 +491,7 @@ function ActionConfirmModal({
         <div className="flex gap-2 px-6 pb-6">
           <button
             onClick={onClose}
-            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-full transition-colors"
+            className={cn(CTA_SOFT, 'flex-1')}
           >
             {t.applicationDetail.cancel}
           </button>
@@ -674,13 +675,13 @@ function ApproveApplicationModal({
         <div className="flex gap-2 px-6 pb-6">
           <button
             onClick={onClose}
-            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-full transition-colors"
+            className={cn(CTA_SOFT, 'flex-1')}
           >
             {t.applicationDetail.cancel}
           </button>
           <button
             onClick={requestConfirm}
-            className="flex-1 text-xs font-semibold text-white bg-green-600 hover:bg-green-700 px-4 py-2.5 rounded-full transition-colors"
+            className={cn(CTA_PRIMARY, 'flex-1')}
           >
             {t.applicationDetail.approveInvestButton}
           </button>
@@ -811,13 +812,13 @@ function ScheduleMeetingModal({
         <div className="flex gap-2 px-6 pb-6">
           <button
             onClick={onClose}
-            className="flex-1 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-full transition-colors"
+            className={cn(CTA_SOFT, 'flex-1')}
           >
             {t.applicationDetail.cancel}
           </button>
           <button
             onClick={handleSubmit}
-            className="flex-1 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 px-4 py-2.5 rounded-full transition-colors"
+            className={cn(CTA_PRIMARY, 'flex-1')}
           >
             {t.applicationDetail.scheduleMeetingButton}
           </button>
@@ -1357,7 +1358,7 @@ export default function ApplicationDetail() {
       <div className={cn(CARD, 'relative text-center py-16 px-6')}>
         <span className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-violet-50 text-violet-500 flex items-center justify-center"><Inbox size={24} /></span>
         <p className="text-sm font-semibold text-gray-700">{error || t.applicationDetail.applicationNotFound}</p>
-        <Link to="/applications" className="inline-flex items-center gap-1.5 mt-4 h-9 px-4 rounded-full bg-gray-900 text-white text-sm font-semibold hover:bg-black">
+        <Link to="/applications" className={cn(CTA_PRIMARY, 'mt-4')}>
           <ArrowLeft size={14} /> {t.applicationDetail.backToApplications}
         </Link>
       </div>
@@ -1753,7 +1754,7 @@ export default function ApplicationDetail() {
               <CardHead icon={StickyNote} title={t.applicationDetail.investorNotes}
                 right={!locked && (
                   <button onClick={handleSaveNotes} disabled={savingNotes}
-                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black transition-colors disabled:opacity-50">
+                    className={CTA_PRIMARY}>
                     <Check size={13} /> {savingNotes ? t.applicationDetail.savingNotes : t.applicationDetail.saveNotes}
                   </button>
                 )} />
@@ -1870,7 +1871,7 @@ export default function ApplicationDetail() {
                     />
                     <div className="flex justify-end mt-2">
                       <button onClick={handleSendMessage} disabled={sendingMessage || !messageText.trim()}
-                        className="inline-flex items-center gap-1.5 h-8 px-4 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-black transition-colors disabled:opacity-50">
+                        className={CTA_PRIMARY}>
                         <Send size={11} /> {sendingMessage ? t.applicationDetail.sending : t.applicationDetail.sendMessage}
                       </button>
                     </div>

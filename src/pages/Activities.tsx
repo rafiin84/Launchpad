@@ -28,6 +28,7 @@ import { fetchCRMFounders } from '../services/crmFounders';
 import { fetchAllCompanyProfiles, fetchCompanyProfile } from '../services/companyProfile';
 import { DocumentViewerModal } from '../components/ui/DocumentViewerModal';
 import { PollWidget, DocumentAttachmentCard, LocationCard, LinkCard, MediaAttachment } from '../components/activities/PostAttachments';
+import { CTA_DANGER, CTA_GHOST, CTA_PRIMARY } from '../components/ui/cta';
 
 // ─── Type config ──────────────────────────────────────────────────────────────
 
@@ -674,13 +675,13 @@ function Composer({ onPost, onSyncWarning, postVisibility }: { onPost: (activity
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleCancel} className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-50 transition-colors">
+          <button onClick={handleCancel} className={CTA_GHOST}>
             {t.common.cancel}
           </button>
           <button
             onClick={handlePost}
             disabled={!canPost || posting}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            className={CTA_PRIMARY}
           >
             <Send size={14} /> {posting ? t.activities.posting : t.activities.post}
           </button>
@@ -1150,7 +1151,7 @@ export default function Activities() {
           </div>
           {!loading && !error && visibleRecords.length > 0 && isInvestor && !isReviewer && (
             <button onClick={handleClearAll} disabled={clearingAll}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-white ring-1 ring-red-200 text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 shadow-sm">
+              className={CTA_DANGER}>
               <Trash2 size={13} className={clearingAll ? 'animate-pulse' : ''} />
               {clearingAll ? t.activities.afDeleting : t.activities.afClearAll.replace('{n}', String(visibleRecords.length))}
             </button>

@@ -16,6 +16,7 @@ import MeetingFormModal from '../components/committee/MeetingFormModal';
 import { initials, label } from '../components/dealflow/dealHelpers';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { useHeaderInPage } from '../lib/useHeaderInPage';
+import { CTA_PRIMARY } from '../components/ui/cta';
 
 type Tab = 'upcoming' | 'past' | 'all';
 
@@ -204,13 +205,13 @@ function CommitteePage() {
           <span className="w-12 h-12 rounded-2xl bg-amber-400 text-stone-900 flex items-center justify-center shadow-sm flex-shrink-0">
             <Gavel size={20} />
           </span>
-          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-auto sm:flex-1">
+          <div className="min-w-0 basis-full order-last sm:order-none sm:basis-0 sm:flex-1">
             <h1 className="text-xl font-bold tracking-tight text-stone-900">{t.title}</h1>
             <p className="mt-0.5 text-xs text-stone-500 line-clamp-2 lg:truncate">{t.intro}</p>
           </div>
           {canCreate && (
             <button type="button" onClick={() => void openNew()} disabled={preparing || loading}
-              className="ml-auto sm:ml-0 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-stone-900 px-3.5 py-1.5 rounded-full hover:bg-stone-800 transition-colors disabled:opacity-60">
+              className={cn(CTA_PRIMARY, 'ml-auto sm:ml-0')}>
               {preparing ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}{t.scheduleMeeting}
             </button>
           )}
@@ -235,7 +236,7 @@ function CommitteePage() {
             <span className="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center"><AlertCircle size={20} /></span>
             <p className="mt-3 text-sm font-semibold text-stone-900">{t.loadFailed}</p>
             <p className="text-xs text-stone-500 mt-1 break-words">{error}</p>
-            <button onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 px-4 py-2 rounded-full">
+            <button onClick={() => void load()} className={cn(CTA_PRIMARY, 'mt-4')}>
               <RefreshCw size={12} /> {t.retry}
             </button>
           </div>
@@ -334,7 +335,7 @@ function CommitteePage() {
           <p className="mt-1 text-sm text-stone-500">{t.heroNoneDesc}</p>
           {canCreate && (
             <button type="button" onClick={() => void openNew()} disabled={preparing}
-              className="mt-5 self-start inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 px-4 py-2 rounded-full disabled:opacity-60">
+              className={cn(CTA_PRIMARY, 'mt-5 self-start')}>
               {preparing ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}{t.scheduleMeeting}
             </button>
           )}
@@ -389,7 +390,7 @@ function CommitteePage() {
           <div className="mt-auto pt-4 flex items-center gap-3">
             {next.members.length > 0 && avatars(next.members, 5)}
             <button type="button" onClick={() => navigate(`/investment-committee/${next.id}`)}
-              className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 px-4 py-2 rounded-full transition-colors">
+              className={cn(CTA_PRIMARY, 'ml-auto')}>
               {t.openMeetingFull}<ArrowUpRight size={13} />
             </button>
           </div>

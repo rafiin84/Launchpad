@@ -6,6 +6,7 @@ import { loadToken } from '../services/oauth';
 import { Input } from '../components/ui/Input';
 import { PageHeader } from '../components/layout/PageHeader';
 import { DeleteConfirmModal } from '../components/ui/DeleteConfirmModal';
+import { CTA_PRIMARY } from '../components/ui/cta';
 
 const STAGE_STYLES: Record<string, string> = {
   'Pre-Seed': 'bg-gray-100 text-gray-600',
@@ -153,7 +154,7 @@ export default function Companies() {
         title="Portfolio Companies"
         description="The founders and companies in our network"
         action={
-          <Link to="/portfolio/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-gray-800 transition-colors">
+          <Link to="/portfolio/new" className={CTA_PRIMARY}>
             <Plus size={15} /> Add Company
           </Link>
         }
@@ -231,7 +232,7 @@ export default function Companies() {
           <Building2 size={28} className="text-gray-200 mx-auto mb-3" />
           <p className="text-sm font-medium text-gray-500 mb-1">No companies yet</p>
           <p className="text-xs text-gray-400 mb-4">Add your first portfolio company to get started.</p>
-          <Link to="/portfolio/new" className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-4 py-2 rounded-full">
+          <Link to="/portfolio/new" className={CTA_PRIMARY}>
             <Plus size={14} /> Add Company
           </Link>
         </div>

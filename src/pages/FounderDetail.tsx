@@ -14,6 +14,8 @@ import { addNotification } from '../services/notifications';
 import { useLanguage } from '../context/LanguageContext';
 import type { UserRole } from '../types';
 import { apiUrl } from '../config/api';
+import { CTA_DANGER_SOLID, CTA_PRIMARY, CTA_SOFT } from '../components/ui/cta';
+import { cn } from '../lib/cn';
 
 export default function FounderDetail() {
   const { t, language } = useLanguage();
@@ -279,13 +281,13 @@ export default function FounderDetail() {
             <div className="flex items-center gap-3 justify-end">
               <button
                 onClick={() => setShowDisableModal(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
+                className={CTA_SOFT}
               >
                 {t.founderDetail.no}
               </button>
               <button
                 onClick={handleDisable}
-                className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-full hover:bg-red-700 transition-colors"
+                className={CTA_DANGER_SOLID}
               >
                 {t.founderDetail.yes}
               </button>
@@ -347,7 +349,7 @@ export default function FounderDetail() {
             <button
               onClick={handleSendInvite}
               disabled={inviting}
-              className="inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-full transition-all bg-black text-white hover:bg-gray-800 disabled:opacity-50"
+              className={CTA_PRIMARY}
             >
               {inviting ? (
                 <><div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t.founderDetail.sending}</>
@@ -363,7 +365,7 @@ export default function FounderDetail() {
               </span>
               <button
                 onClick={handleActivate}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                className={CTA_PRIMARY}
               >
                 <CheckCircle size={13} /> {t.founderDetail.markActive}
               </button>
@@ -591,7 +593,7 @@ export default function FounderDetail() {
                 {portalStatus === 'invited' && (
                   <button
                     onClick={handleActivate}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                    className={CTA_PRIMARY}
                   >
                     <CheckCircle size={13} /> {t.founderDetail.markAsActive}
                   </button>
@@ -621,7 +623,7 @@ export default function FounderDetail() {
                   <button
                     onClick={handleSendInvite}
                     disabled={inviting}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full transition-all flex-shrink-0 bg-black text-white hover:bg-gray-800 disabled:opacity-50"
+                    className={cn(CTA_PRIMARY, 'flex-shrink-0')}
                   >
                     {inviting ? (
                       <><div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t.founderDetail.sending}</>

@@ -30,6 +30,7 @@ import EntryFormModal from '../components/portfolio/EntryFormModal';
 import { HealthBadge } from '../components/portfolio/portfolioUi';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { healthLabel } from '../components/portfolio/portfolioText';
+import { CTA_SECONDARY } from '../components/ui/cta';
 
 const MAX_COMPARE = 4;
 // Rules are a config constant, so the stale threshold is too.
@@ -282,7 +283,7 @@ function PortfolioManagementPage() {
         {actions}
         <div className="relative">
           <button type="button" onClick={() => setRequestOpen(o => !o)} aria-expanded={requestOpen} title={t.pvRequestUpdateHint}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-900 text-xs font-medium text-gray-900 hover:bg-gray-900 hover:text-white transition-colors">
+            className={CTA_SECONDARY}>
             <Send size={13} /> {t.pvRequestUpdate}
           </button>
           {requestOpen && (

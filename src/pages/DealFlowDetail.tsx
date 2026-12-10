@@ -30,6 +30,7 @@ import InvestmentTab from '../components/dealflow/InvestmentTab';
 import StageHistoryTab from '../components/dealflow/StageHistoryTab';
 import { OwnerChip, PriorityBadge, StageBadge } from '../components/dealflow/dealUi';
 import { download, stageStyle } from '../components/dealflow/dealHelpers';
+import { CTA_SECONDARY } from '../components/ui/cta';
 
 type Tab = 'overview' | 'evaluation' | 'diligence' | 'documents' | 'activities' | 'investment' | 'history';
 
@@ -170,7 +171,7 @@ function DealDetailPage({ id }: { id: string }) {
         <p className="text-sm font-medium text-red-700">{error || t.notFound}</p>
         <div className="mt-3 flex justify-center gap-2">
           <button onClick={() => void load()} className="inline-flex items-center gap-2 text-xs font-medium text-red-600 bg-red-100 hover:bg-red-200 px-3 py-1.5 rounded-full"><RefreshCw size={12} /> {t.retry}</button>
-          <Link to="/deal-flow" className="inline-flex items-center gap-2 text-xs font-medium text-gray-600 bg-white border border-gray-200 px-3 py-1.5 rounded-full">{t.backToPipeline}</Link>
+          <Link to="/deal-flow" className={CTA_SECONDARY}>{t.backToPipeline}</Link>
         </div>
       </div>
     </div>

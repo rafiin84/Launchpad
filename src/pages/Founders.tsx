@@ -18,6 +18,7 @@ import { registerPortalUser, setPortalUserStatus, type PortalUserStatus } from '
 import { addNotification } from '../services/notifications';
 import { useLanguage } from '../context/LanguageContext';
 import { usePageTitle } from '../context/PageTitleContext';
+import { CTA_DANGER_SOLID, CTA_GHOST, CTA_PRIMARY, CTA_SOFT } from '../components/ui/cta';
 
 // ─── Form Field Component ────────────────────────────────────────────────────
 
@@ -266,13 +267,13 @@ function AddFounderModal({ onClose, onAdded }: { onClose: () => void; onAdded: (
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 mt-5 pt-4 border-t border-gray-100 sticky bottom-0 bg-white">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-50 transition-colors">
+          <button onClick={onClose} className={CTA_GHOST}>
             {t.common.cancel}
           </button>
           <button
             onClick={handleSave}
             disabled={!canSave || saving}
-            className="px-5 py-2 bg-black text-white text-sm font-semibold rounded-full hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+            className={CTA_PRIMARY}
           >
             <UserPlus size={14} /> {saving ? t.founders.adding : t.founders.inviteApplicant}
           </button>
@@ -300,10 +301,10 @@ function DisableModal({ name, onConfirm, onCancel }: { name: string; onConfirm: 
           {t.founders.disableConfirm}
         </p>
         <div className="flex items-center gap-3 justify-end">
-          <button onClick={onCancel} className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors">
+          <button onClick={onCancel} className={CTA_SOFT}>
             {t.common.no}
           </button>
-          <button onClick={onConfirm} className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-full hover:bg-red-700 transition-colors">
+          <button onClick={onConfirm} className={CTA_DANGER_SOLID}>
             {t.common.yes}
           </button>
         </div>
@@ -782,7 +783,7 @@ export default function Founders() {
           <button
             onClick={() => setShowModal(true)}
             disabled={!isConnected}
-            className="inline-flex items-center gap-2 text-sm font-semibold bg-black text-white px-4 py-2.5 rounded-full hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className={CTA_PRIMARY}
           >
             <Plus size={15} /> {t.founders.inviteApplicant}
           </button>
@@ -838,7 +839,7 @@ export default function Founders() {
           <p className="text-xs text-gray-400 mb-4">{t.founders.noApplicantsDesc}</p>
           <button
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-2 text-sm font-semibold bg-black text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
+            className={CTA_PRIMARY}
           >
             <Plus size={14} /> {t.founders.inviteFirstApplicant}
           </button>

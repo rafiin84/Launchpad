@@ -16,7 +16,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
           <p className="text-sm text-gray-500 mb-4 text-center max-w-md">{this.state.error.message}</p>
           <button
             onClick={() => { localStorage.clear(); window.location.href = '/login'; }}
-            className="px-4 py-2 bg-black text-white text-sm rounded-full hover:bg-gray-800"
+            className={CTA_PRIMARY}
           >
             Clear session & sign in again
           </button>
@@ -94,6 +94,7 @@ import FinanceUpdates from './pages/FinanceUpdates';
 import Fundraising from './pages/Fundraising';
 import InvestorRelations from './pages/InvestorRelations';
 import Milestones from './pages/Milestones';
+import { CTA_PRIMARY } from './components/ui/cta';
 
 export default function App() {
   return (

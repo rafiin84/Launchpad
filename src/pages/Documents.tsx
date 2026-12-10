@@ -15,6 +15,7 @@ import { cn } from '../lib/cn';
 import { useLanguage } from '../context/LanguageContext';
 import { loadUserName } from '../services/oauth';
 import { fetchCompanyProfile } from '../services/companyProfile';
+import { CTA_PRIMARY } from '../components/ui/cta';
 
 const TYPE_META: Record<string, { icon: React.ElementType; color: string; label: string }> = {
   'pitch-deck':       { icon: File,           color: 'text-indigo-500 bg-indigo-50',   label: 'Pitch Deck' },
@@ -311,7 +312,7 @@ export default function Documents() {
         </div>
         <Link
           to="/documents/new"
-          className="inline-flex items-center gap-1.5 text-sm font-medium bg-black text-white px-4 py-2.5 rounded-full hover:bg-gray-800 transition-colors flex-shrink-0 whitespace-nowrap"
+          className={cn(CTA_PRIMARY, 'flex-shrink-0')}
         >
           <Plus size={14} /> {t.documentsPage.upload}
         </Link>
@@ -371,7 +372,7 @@ export default function Documents() {
           </p>
           <Link
             to="/documents/new"
-            className="inline-flex items-center gap-1.5 text-xs font-medium bg-black text-white px-3 py-1.5 rounded-full"
+            className={CTA_PRIMARY}
           >
             <Plus size={12} /> {t.documentsPage.uploadDocument}
           </Link>

@@ -34,6 +34,7 @@ import {
 import { fetchCompanyProfile, EMPTY, type CompanyData } from '../services/companyProfile';
 import { addNotification } from '../services/notifications';
 import { cn } from '../lib/cn';
+import { CTA_PRIMARY, CTA_SECONDARY, CTA_SOFT } from '../components/ui/cta';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -816,7 +817,7 @@ export default function FounderApplicationForm() {
             <button
               type="button"
               onClick={() => pitchDeckRef.current?.click()}
-              className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-full text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              className={CTA_SECONDARY}
             >
               <Upload className="w-4 h-4" />
               {form.pitchDeckName ? t.applicationForm.replaceFile : t.applicationForm.uploadFile}
@@ -1033,7 +1034,7 @@ export default function FounderApplicationForm() {
         <p className="text-sm text-gray-500 mb-6">{t.recordLock.cannotEdit}</p>
         <button
           onClick={() => navigate('/applications')}
-          className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-gray-800 transition-colors"
+          className={CTA_PRIMARY}
         >
           {t.applicationForm.viewMyApplication}
         </button>
@@ -1053,7 +1054,7 @@ export default function FounderApplicationForm() {
         </p>
         <button
           onClick={() => navigate('/applications')}
-          className="inline-flex items-center gap-2 bg-black text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-gray-800 transition-colors"
+          className={CTA_PRIMARY}
         >
           {t.applicationForm.viewMyApplication}
         </button>
@@ -1095,7 +1096,7 @@ export default function FounderApplicationForm() {
               <button
                 type="button"
                 onClick={() => setStep(step - 1)}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors"
+                className={CTA_SOFT}
               >
                 <ChevronLeft className="w-4 h-4" />
                 {t.applicationForm.previous}
@@ -1109,7 +1110,7 @@ export default function FounderApplicationForm() {
                 type="button"
                 onClick={handleSaveDraft}
                 disabled={saving}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-full text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50"
+                className={CTA_SOFT}
               >
                 <Save className="w-4 h-4" />
                 {saving ? t.applicationForm.savingDraft : t.applicationForm.saveAsDraft}
@@ -1121,7 +1122,7 @@ export default function FounderApplicationForm() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={submitting}
-                className="flex items-center gap-1.5 px-5 py-2.5 bg-black text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
+                className={CTA_PRIMARY}
               >
                 <Send className="w-4 h-4" />
                 {submitting ? t.applicationForm.submitting : editId && originalStatus && originalStatus !== 'draft' ? t.applicationForm.saveChanges : t.applicationForm.submitApplication}
@@ -1130,7 +1131,7 @@ export default function FounderApplicationForm() {
               <button
                 type="button"
                 onClick={handleNext}
-                className="flex items-center gap-1.5 px-5 py-2.5 bg-black text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-colors"
+                className={CTA_PRIMARY}
               >
                 {t.common.next}
                 <ChevronRight className="w-4 h-4" />

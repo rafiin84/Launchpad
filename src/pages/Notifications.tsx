@@ -17,6 +17,7 @@ import {
   type NotificationType,
 } from '../services/notifications';
 import { cn } from '../lib/cn';
+import { CTA_DANGER, CTA_SECONDARY } from '../components/ui/cta';
 
 // ─── Icon / colour mapping per notification type ─────────────────────────────
 
@@ -162,7 +163,7 @@ export default function Notifications() {
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllAsRead}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-full hover:bg-gray-50 transition-colors"
+                  className={CTA_SECONDARY}
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   {t.notifications.markAllRead}
@@ -170,7 +171,7 @@ export default function Notifications() {
               )}
               <button
                 onClick={handleClearAll}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 bg-white border border-gray-200 rounded-full hover:bg-red-50 transition-colors"
+                className={CTA_DANGER}
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {t.notifications.clearAll}

@@ -6,6 +6,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { PageHeader } from '../components/layout/PageHeader';
 import { loadCachedProfile } from '../services/crmAppUsers';
 import { fetchMyContactId, fetchMyFounderProfile, fetchMyFounderPhoto, type CRMFounder } from '../services/crmFounders';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
 
 /* ── Profile data: CRM appUser > local cache > old localStorage ──── */
 interface ProfileExtra {
@@ -94,7 +95,7 @@ function InvestorProfile() {
         action={
           <button
             onClick={() => navigate('/profile/edit')}
-            className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-4 py-2 rounded-full hover:border-gray-400 hover:bg-gray-50 transition-colors"
+            className={CTA_SECONDARY}
           >
             <Edit3 size={14} /> {t.profile.editProfile}
           </button>
@@ -227,7 +228,7 @@ function InvestorProfile() {
               <p className="text-xs text-gray-400 mb-4">{t.profile.addBioLocationSkills}</p>
               <button
                 onClick={() => navigate('/profile/edit')}
-                className="inline-flex items-center gap-2 text-sm font-medium bg-black text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
+                className={CTA_PRIMARY}
               >
                 <Edit3 size={13} /> {t.profile.completeProfile}
               </button>
@@ -340,7 +341,7 @@ function FounderProfile() {
         action={
           <button
             onClick={() => navigate('/profile/edit')}
-            className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 px-4 py-2 rounded-full hover:border-gray-400 hover:bg-gray-50 transition-colors"
+            className={CTA_SECONDARY}
           >
             <Edit3 size={14} /> {t.profile.editProfile}
           </button>
@@ -445,7 +446,7 @@ function FounderProfile() {
                 <p className="text-xs text-gray-400 mb-4">{t.profile.addBioLocationSkills}</p>
                 <button
                   onClick={() => navigate('/profile/edit')}
-                  className="inline-flex items-center gap-2 text-sm font-medium bg-black text-white px-4 py-2 rounded-full hover:bg-gray-800 transition-colors"
+                  className={CTA_PRIMARY}
                 >
                   <Edit3 size={13} /> {t.profile.completeProfile}
                 </button>

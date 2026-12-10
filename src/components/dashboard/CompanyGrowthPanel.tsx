@@ -10,6 +10,7 @@ import { formatAmount } from '../../lib/investmentCalc';
 import { useLanguage } from '../../context/LanguageContext';
 import { MORPH } from '../../lib/rowMorph';
 import { CompanyLogo } from '../ui/CompanyLogo';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../ui/cta';
 
 const UP = '#34d399';
 const DOWN = '#fb7185';
@@ -202,10 +203,10 @@ export default function CompanyGrowthPanel({ row, reports, logoUrl, website, onC
 
           {row.companyId && (
             <div className="flex flex-wrap gap-2">
-              <Link to={`/portfolio/${row.companyId}?tab=finance`} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">
+              <Link to={`/portfolio/${row.companyId}?tab=finance`} className={CTA_PRIMARY}>
                 <BarChart3 size={14} /> {cp.openFinance}
               </Link>
-              <Link to={`/portfolio/${row.companyId}`} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full ring-1 ring-gray-300 hover:ring-gray-400 text-sm font-semibold text-gray-800">
+              <Link to={`/portfolio/${row.companyId}`} className={CTA_SECONDARY}>
                 {cp.openCompany} <ArrowUpRight size={14} />
               </Link>
             </div>

@@ -31,6 +31,7 @@ import { typeLabel as relTypeLabel } from '../relations/relationsFormat';
 import { statusLabel as roundStatusLabel } from '../fundraising/fundraisingFormat';
 import { catLabel, categoryMeta } from '../milestones/milestonesFormat';
 import { initials } from '../dealflow/dealHelpers';
+import { CTA_PRIMARY } from '../ui/cta';
 
 const COLLAPSED_KEY = 'lp_founder_board_collapsed';
 const readCollapsed = (): string[] => {
@@ -396,7 +397,7 @@ export default function FounderWorkspaceBoard() {
                     {col.id === 'tasks' && (
                       <div className="py-3">
                         <button type="button" onClick={() => navigate('/tasks?new=1')}
-                          className="mx-auto flex items-center gap-2 rounded-full bg-emerald-900 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 shadow-[0_8px_20px_-8px_rgba(6,78,59,0.6)] transition-colors">
+                          className={cn(CTA_PRIMARY, 'mx-auto')}>
                           <Plus size={16} strokeWidth={2.5} /> {t.addTask}
                         </button>
                       </div>

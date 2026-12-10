@@ -5,6 +5,8 @@ import {
   FileText, BarChart2, Zap, ChevronDown, Loader2,
 } from 'lucide-react';
 import { createCRMDeal, CRM_DEAL_STAGES, type CRMDealFields } from '../services/crmDeals';
+import { CTA_PRIMARY, CTA_SOFT } from '../components/ui/cta';
+import { cn } from '../lib/cn';
 
 const LEAD_SOURCES = [
   'None',
@@ -253,14 +255,14 @@ export default function AddDeal() {
         <div className="flex gap-3 pb-8">
           <Link
             to="/deals"
-            className="flex-1 text-center px-4 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors"
+            className={cn(CTA_SOFT, 'flex-1 text-center')}
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={saving}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-full transition-colors disabled:opacity-60"
+            className={cn(CTA_PRIMARY, 'flex-1')}
           >
             {saving ? (
               <><Loader2 size={14} className="animate-spin" /> Saving…</>

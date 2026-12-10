@@ -14,6 +14,8 @@ import {
   type CRMFounder,
 } from '../services/crmFounders';
 import { saveUserName } from '../services/oauth';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
+import { cn } from '../lib/cn';
 
 interface ProfileForm {
   name: string;
@@ -240,14 +242,14 @@ function ImageCropModal({ imageSrc, onConfirm, onCancel }: {
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 rounded-full transition-colors"
+            className={cn(CTA_SECONDARY, 'flex-1')}
           >
             {t.common.cancel}
           </button>
           <button
             type="button"
             onClick={handleConfirm}
-            className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-black hover:bg-gray-800 rounded-full transition-colors"
+            className={cn(CTA_PRIMARY, 'flex-1')}
           >
             {t.profile.apply}
           </button>

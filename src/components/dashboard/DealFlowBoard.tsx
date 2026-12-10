@@ -21,6 +21,7 @@ import { CompanyLogo } from '../ui/CompanyLogo';
 import DealList from '../dealflow/DealList';
 import StageChangeModal from '../dealflow/StageChangeModal';
 import { initials } from '../dealflow/dealHelpers';
+import { CTA_PRIMARY } from '../ui/cta';
 
 const DRAG_TYPE = 'application/x-deal-id';
 const LAYOUT_KEY = 'lp_home_board_layout';
@@ -241,7 +242,7 @@ export default function DealFlowBoard({ logoFor, websiteFor }: {
 
   const addButton = canCreate && (
     <button type="button" onClick={() => navigate('/deal-flow?new=1')}
-      className="mx-auto flex items-center gap-2 rounded-full bg-emerald-900 hover:bg-emerald-800 text-white text-sm font-semibold px-5 py-2.5 shadow-[0_8px_20px_-8px_rgba(6,78,59,0.6)] transition-colors">
+      className={cn(CTA_PRIMARY, 'mx-auto')}>
       <Plus size={16} strokeWidth={2.5} /> {t.addCompany}
     </button>
   );

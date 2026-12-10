@@ -21,6 +21,7 @@ import {
 } from '../../services/investmentApplications';
 import ConfirmDecisionDialog from './ConfirmDecisionDialog';
 import { cn } from '../../lib/cn';
+import { CTA_DANGER, CTA_GHOST, CTA_PRIMARY } from '../ui/cta';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -314,7 +315,7 @@ function LevelDecisionModal({
         <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-gray-100">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-full transition-colors"
+            className={CTA_GHOST}
           >
             {t.applicationDetail.cancel}
           </button>
@@ -394,7 +395,7 @@ function FinalRejectModal({
           {error && <p className="text-[11px] text-red-600 font-medium mt-1">{error}</p>}
         </div>
         <div className="flex items-center justify-end gap-2 px-5 py-4 border-t border-gray-100">
-          <button onClick={onClose} className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-full">
+          <button onClick={onClose} className={CTA_GHOST}>
             {t.applicationDetail.cancel}
           </button>
           <button
@@ -602,14 +603,14 @@ function FinalStageCard({
                 <button
                   onClick={onReject}
                   disabled={actionLoading}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-rose-700 bg-white ring-1 ring-rose-200 hover:bg-rose-50 transition-colors disabled:opacity-50"
+                  className={CTA_DANGER}
                 >
                   <X size={13} /> {t.reviewPipeline.rejectAction}
                 </button>
                 <button
                   onClick={onApprove}
                   disabled={actionLoading}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                  className={CTA_PRIMARY}
                 >
                   <ShieldCheck size={13} /> {t.reviewPipeline.approveAction}
                 </button>
