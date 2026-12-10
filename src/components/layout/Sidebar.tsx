@@ -26,7 +26,6 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
-import { avatarTone } from '../../lib/dealBoard';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useTaskAlerts } from '../../context/TaskAlertsContext';
@@ -43,18 +42,15 @@ interface NavSection { title: string; items: NavItem[] }
 
 const EXPANDED_KEY = 'lp_sidebar_expanded';
 
-const initialsOf = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('') || '?';
-
 /**
  * The desktop menu: a floating card on the page's grey background, grouped into
- * sections, with the signed-in user at the foot. Icon-only by default; the button
+ * sections, with log out at the foot. Icon-only by default; the button
  * by the logo expands it to the full menu, remembered per browser.
  */
 export function Sidebar() {
   const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem(EXPANDED_KEY) === '1'; } catch { return false; } });
   const toggle = () => setExpanded(v => { const next = !v; try { localStorage.setItem(EXPANDED_KEY, next ? '1' : '0'); } catch { /* per-browser only */ } return next; });
-  const { isInvestor, isReviewer, isFounder, currentUser, crmProfileName, logout } = useAuth();
+  const { isInvestor, isReviewer, isFounder, logout } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
@@ -110,8 +106,6 @@ export function Sidebar() {
   ];
 
   const sections = (isInvestor ? investorNav : founderNav).filter(s => s.items.length > 0);
-  const roleLabel = isFounder ? t.login.founder : (crmProfileName || t.login.investor);
-  const name = currentUser?.name || '';
 
   const handleLogout = () => {
     logout();
@@ -186,33 +180,14 @@ export function Sidebar() {
           ))}
         </nav>
 
-        {/* Signed-in user + log out */}
-        <div className={cn('flex-shrink-0 p-3 border-t border-gray-100', !expanded && 'flex flex-col items-center gap-2')}>
-          {expanded ? (
-            <div className="flex items-center gap-2.5 rounded-2xl bg-gray-50 ring-1 ring-gray-100 p-2">
-              {currentUser?.avatar
-                ? <img src={currentUser.avatar} alt="" className="w-9 h-9 rounded-xl object-cover flex-shrink-0" />
-                : <span className={cn('w-9 h-9 rounded-xl text-xs font-bold flex items-center justify-center flex-shrink-0', avatarTone(name || '?'))}>{initialsOf(name)}</span>}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-gray-900 truncate">{name}</p>
-                <p className="text-[11px] text-gray-500 truncate">{roleLabel}</p>
-              </div>
-              <button type="button" onClick={handleLogout} title={t.nav.logout} aria-label={t.nav.logout}
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors flex-shrink-0">
-                <LogOut size={15} />
-              </button>
-            </div>
-          ) : (
-            <>
-              {currentUser?.avatar
-                ? <img src={currentUser.avatar} alt="" title={name} className="w-9 h-9 rounded-xl object-cover" />
-                : <span title={name} className={cn('w-9 h-9 rounded-xl text-xs font-bold flex items-center justify-center', avatarTone(name || '?'))}>{initialsOf(name)}</span>}
-              <button type="button" onClick={handleLogout} title={t.nav.logout} aria-label={t.nav.logout}
-                className="w-11 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors">
-                <LogOut size={16} />
-              </button>
-            </>
-          )}
+        {/* Log out */}
+        <div className={cn('flex-shrink-0 p-3 border-t border-gray-100', !expanded && 'flex justify-center')}>
+          <button type="button" onClick={handleLogout} title={expanded ? undefined : t.nav.logout} aria-label={t.nav.logout}
+            className={cn('flex items-center rounded-2xl text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 transition-colors',
+              expanded ? 'w-full gap-3 pl-2 pr-3 h-10' : 'w-11 h-11 justify-center')}>
+            <span className="w-7 h-7 flex items-center justify-center flex-shrink-0"><LogOut size={expanded ? 16 : 18} /></span>
+            {expanded && t.nav.logout}
+          </button>
         </div>
       </div>
     </aside>
