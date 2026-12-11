@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useState, type ElementType } from 'react';
+import type { ElementType } from 'react';
 import {
   Home,
   Inbox,
@@ -40,16 +40,13 @@ interface NavItem {
 
 interface NavSection { title: string; items: NavItem[] }
 
-const EXPANDED_KEY = 'lp_sidebar_expanded';
-
 /**
  * The desktop menu: a floating card on the page's grey background, grouped into
  * sections, with log out at the foot. Icon-only by default; the button
- * by the logo expands it to the full menu, remembered per browser.
+ * by the logo expands it to the full menu (state kept by AppLayout, which
+ * floats the menu over the page so the page's background runs behind it).
  */
-export function Sidebar() {
-  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem(EXPANDED_KEY) === '1'; } catch { return false; } });
-  const toggle = () => setExpanded(v => { const next = !v; try { localStorage.setItem(EXPANDED_KEY, next ? '1' : '0'); } catch { /* per-browser only */ } return next; });
+export function Sidebar({ expanded, onToggle: toggle }: { expanded: boolean; onToggle: () => void }) {
   const { isInvestor, isReviewer, isFounder, logout } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
@@ -113,7 +110,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className={cn('h-screen sticky top-0 flex-shrink-0 p-3 pr-0 transition-[width] duration-200', expanded ? 'w-[17.5rem]' : 'w-[5.75rem]')}>
+    <aside className="h-full w-full p-3 pr-0">
       <div className="h-full flex flex-col bg-white rounded-[28px] ring-1 ring-gray-100 shadow-[0_10px_30px_-18px_rgba(16,24,40,0.28)] overflow-hidden">
         {/* Brand + expand / collapse */}
         <div className={cn('flex items-center flex-shrink-0', expanded ? 'px-4 pt-4 pb-3 gap-3' : 'flex-col px-0 pt-4 pb-2 gap-2.5')}>

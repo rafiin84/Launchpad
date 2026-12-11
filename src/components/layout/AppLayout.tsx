@@ -1,3 +1,4 @@
+import { useState, type CSSProperties } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
@@ -6,14 +7,28 @@ import { DesktopHeader } from './DesktopHeader';
 import { PageTitleProvider, usePageTitle } from '../../context/PageTitleContext';
 import { TaskAlertsProvider } from '../../context/TaskAlertsContext';
 
+const EXPANDED_KEY = 'lp_sidebar_expanded';
+
+/**
+ * Desktop: the menu floats over the left edge of the page instead of taking a
+ * column of its own, so a page's background (e.g. the colour wash at the top of
+ * Home) runs behind it. `--sidebar-w` is the space it covers — the page is
+ * padded by it, and a page background can reach under the menu with
+ * `left-[calc(-1*var(--sidebar-w,0px))]`.
+ */
 function DesktopLayout() {
   const { title, subtitle, headerInPage } = usePageTitle();
+  const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem(EXPANDED_KEY) === '1'; } catch { return false; } });
+  const toggle = () => setExpanded(v => { const next = !v; try { localStorage.setItem(EXPANDED_KEY, next ? '1' : '0'); } catch { /* per-browser only */ } return next; });
   return (
-    <div className="hidden md:flex h-screen overflow-hidden">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-h-0 min-w-0">
-        {!headerInPage && <DesktopHeader title={title} subtitle={subtitle} />}
-        <main className="flex-1 overflow-y-auto bg-gray-50">
+    <div className="hidden md:block relative h-screen overflow-hidden bg-gray-50"
+      style={{ '--sidebar-w': expanded ? '17.5rem' : '5.75rem' } as CSSProperties}>
+      <div className="absolute left-0 top-0 bottom-0 z-30 w-[var(--sidebar-w)] transition-[width] duration-200">
+        <Sidebar expanded={expanded} onToggle={toggle} />
+      </div>
+      <div className="h-full flex flex-col min-h-0 min-w-0">
+        {!headerInPage && <div className="pl-[var(--sidebar-w)] transition-[padding] duration-200"><DesktopHeader title={title} subtitle={subtitle} /></div>}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden pl-[var(--sidebar-w)] transition-[padding] duration-200">
           <Outlet />
         </main>
       </div>
