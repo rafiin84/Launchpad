@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { TONES, type Tone } from './reportTheme';
+import { TABLE_HEAD } from '../ui/tones';
 
 /** A headline number with a soft tinted icon. */
 export function Kpi({ icon: Icon, tone, label, value, sub, hint }: {
@@ -50,7 +51,7 @@ export function Table({ head, children }: { head: string[]; children: React.Reac
     <div className="bg-white rounded-3xl overflow-x-auto ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]">
       <table className="w-full text-sm min-w-[40rem]">
         <thead>
-          <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 bg-gray-50/80">
+          <tr className={'text-left text-[11px] uppercase tracking-wide text-gray-500 ' + TABLE_HEAD}>
             {head.map(h => <th key={h} scope="col" className="px-4 py-3 font-semibold whitespace-nowrap">{h}</th>)}
           </tr>
         </thead>

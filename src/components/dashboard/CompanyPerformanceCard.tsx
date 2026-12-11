@@ -12,6 +12,7 @@ import CompanyGrowthPanel, { ChangeBadge } from './CompanyGrowthPanel';
 import { useLanguage } from '../../context/LanguageContext';
 import { morphRow } from '../../lib/rowMorph';
 import { CTA_SECONDARY } from '../ui/cta';
+import { TABLE_HEAD } from '../ui/tones';
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
@@ -132,7 +133,7 @@ export default function CompanyPerformanceCard({ investments, companies, loading
             <div className="overflow-x-auto">
               <table className="w-full min-w-[58rem] text-sm">
                 <thead>
-                  <tr className="bg-gray-50/80 border-y border-gray-100">
+                  <tr className={cn(TABLE_HEAD, 'border-y border-gray-100')}>
                     <th className={cn(th, 'pl-5 sm:pl-6')}>{cp.colCompany}</th>
                     <th className={cn(th, 'w-44')}>{cp.invested}</th>
                     <th className={cn(th, 'text-right')}>{cp.currentValue}</th>

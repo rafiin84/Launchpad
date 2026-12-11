@@ -6,6 +6,8 @@ import { MobileHeader } from './MobileHeader';
 import { DesktopHeader } from './DesktopHeader';
 import { PageTitleProvider, usePageTitle } from '../../context/PageTitleContext';
 import { TaskAlertsProvider } from '../../context/TaskAlertsContext';
+import { cn } from '../../lib/cn';
+import { PAGE_WASH } from '../ui/tones';
 
 const EXPANDED_KEY = 'lp_sidebar_expanded';
 
@@ -21,8 +23,10 @@ function DesktopLayout() {
   const [expanded, setExpanded] = useState(() => { try { return localStorage.getItem(EXPANDED_KEY) === '1'; } catch { return false; } });
   const toggle = () => setExpanded(v => { const next = !v; try { localStorage.setItem(EXPANDED_KEY, next ? '1' : '0'); } catch { /* per-browser only */ } return next; });
   return (
-    <div className="hidden md:block relative h-screen overflow-hidden bg-gray-50"
+    <div className="hidden md:block relative isolate h-screen overflow-hidden bg-gray-50"
       style={{ '--sidebar-w': expanded ? '17.5rem' : '5.75rem' } as CSSProperties}>
+      {/* The dashboard's colour wash, behind every page and the menu */}
+      <div aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-[28rem] -z-10', PAGE_WASH)} />
       <div className="absolute left-0 top-0 bottom-0 z-30 w-[var(--sidebar-w)] transition-[width] duration-200">
         <Sidebar expanded={expanded} onToggle={toggle} />
       </div>
@@ -42,7 +46,8 @@ export function AppLayout() {
       <TaskAlertsProvider>
       <div className="min-h-screen bg-gray-50">
         <DesktopLayout />
-        <div className="md:hidden min-h-screen flex flex-col bg-white">
+        <div className="md:hidden relative isolate min-h-screen flex flex-col bg-white">
+          <div aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-80 -z-10', PAGE_WASH)} />
           <MobileHeader />
           <main className="flex-1 overflow-y-auto pb-20">
             <Outlet />

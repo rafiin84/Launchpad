@@ -31,6 +31,7 @@ import { HealthBadge } from '../components/portfolio/portfolioUi';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { healthLabel } from '../components/portfolio/portfolioText';
 import { CTA_SECONDARY } from '../components/ui/cta';
+import { TABLE_HEAD } from '../components/ui/tones';
 
 const MAX_COMPARE = 4;
 // Rules are a config constant, so the stale threshold is too.
@@ -402,7 +403,7 @@ function PortfolioManagementPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[64rem]">
                 <thead>
-                  <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 bg-gray-50/80">
+                  <tr className={'text-left text-[11px] uppercase tracking-wide text-gray-500 ' + TABLE_HEAD}>
                     <th className="pl-5 sm:pl-7 py-3 w-8"><span className="sr-only">{t.compareCompanies}</span></th>
                     {[t.colCompany, t.colSector, t.colStage, t.colInitialInvestment, t.colTotalInvested, t.colLatestValuation, t.colOwnership, t.colStatus, t.colHealth, t.colLastUpdate]
                       .map((h, i, arr) => <th key={h} scope="col" className={cn('px-3 py-3 font-semibold whitespace-nowrap', i === arr.length - 1 && 'pr-5 sm:pr-7')}>{h}</th>)}

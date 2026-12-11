@@ -7,6 +7,7 @@ import {
   type Range, type SeriesPoint, type ValueInvestment,
 } from '../../lib/portfolioValue';
 import type { PMText } from './portfolioText';
+import { tileTone } from '../ui/tones';
 
 const RANGES: Range[] = ['1Q', '1Y', '2Y', 'All'];
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -150,11 +151,11 @@ export default function PortfolioValueOverview({ investments, companies, loading
         )}
 
         <div className="flex flex-wrap gap-3">
-          {tiles.map(tile => (
-            <div key={tile.label} className={cn('rounded-2xl bg-gray-50 ring-1 ring-gray-100 px-4 py-3.5 min-w-[8.5rem]', tile.wide ? 'flex-[2_1_14rem]' : 'flex-[1_1_8.5rem]')}
+          {tiles.map((tile, i) => (
+            <div key={tile.label} className={cn('rounded-2xl px-4 py-3.5 min-w-[8.5rem]', tile.wide ? 'flex-[2_1_14rem]' : 'flex-[1_1_8.5rem]', tileTone(i))}
               title={tile.value === null ? t.pvUnavailable : undefined}>
               <p className={cn('text-2xl font-bold tabular-nums tracking-tight break-words', tile.value === null ? 'text-gray-300' : 'text-gray-900')}>
-                {loading ? <span className="inline-block h-7 w-24 bg-gray-200 rounded animate-pulse align-middle" /> : tile.value ?? '—'}
+                {loading ? <span className="inline-block h-7 w-24 bg-white/80 rounded animate-pulse align-middle" /> : tile.value ?? '—'}
               </p>
               <p className="mt-1 text-sm text-gray-500">{tile.label}</p>
             </div>

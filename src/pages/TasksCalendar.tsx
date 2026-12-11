@@ -39,6 +39,7 @@ import TaskDrawer from '../components/tasks/TaskDrawer';
 import TaskFormModal, { type LinkChoices } from '../components/tasks/TaskFormModal';
 import { label, type CalendarMode } from '../components/tasks/taskFormat';
 import { isDelegated, isMine, toView, type TaskView } from '../components/tasks/taskView';
+import { tileTone } from '../components/ui/tones';
 
 type ViewMode = 'list' | CalendarMode;
 type Scope = 'mine' | 'delegated' | 'all';
@@ -507,12 +508,12 @@ function TasksCalendarPage() {
 
         {!loading && !error && (
           <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-            {tiles.map(c => (
+            {tiles.map((c, i) => (
               <button key={c.key} type="button" onClick={c.onClick} aria-pressed={c.on}
                 role={c.key === 'overdue' && c.alert ? 'alert' : undefined}
                 className={cn('rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 text-left transition-all',
                   c.alert ? 'bg-red-50 ring-1 ring-red-200 hover:ring-red-300'
-                    : c.on ? 'bg-white ring-2 ring-gray-900' : 'bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200')}>
+                    : c.on ? 'bg-white ring-2 ring-gray-900' : cn(tileTone(i), 'hover:brightness-[0.98]'))}>
                 <span className={cn('hidden sm:flex w-8 h-8 rounded-xl items-center justify-center flex-shrink-0', c.alert ? 'bg-white text-red-600' : c.tint)}><c.icon size={15} /></span>
                 <span className="min-w-0">
                   <span className={cn('block text-xl font-bold tabular-nums leading-none', c.alert ? 'text-red-700' : c.value ? 'text-gray-900' : 'text-gray-300')}>{c.value}</span>

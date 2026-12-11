@@ -29,6 +29,7 @@ import { fetchAllCompanyProfiles, fetchCompanyProfile } from '../services/compan
 import { DocumentViewerModal } from '../components/ui/DocumentViewerModal';
 import { PollWidget, DocumentAttachmentCard, LocationCard, LinkCard, MediaAttachment } from '../components/activities/PostAttachments';
 import { CTA_DANGER, CTA_GHOST, CTA_PRIMARY } from '../components/ui/cta';
+import { tileTone } from '../components/ui/tones';
 
 // ─── Type config ──────────────────────────────────────────────────────────────
 
@@ -1183,8 +1184,8 @@ export default function Activities() {
         )}
         {!loading && !error && visibleRecords.length > 0 && (
           <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
-            {tiles.map(tile => (
-              <div key={tile.label} className="flex-[1_1_9rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2 flex items-baseline gap-2 min-w-0">
+            {tiles.map((tile, i) => (
+              <div key={tile.label} className={cn('flex-[1_1_9rem] rounded-xl px-3.5 py-2 flex items-baseline gap-2 min-w-0', tileTone(i))}>
                 <p className="text-lg font-bold tabular-nums tracking-tight text-gray-900">{tile.value}</p>
                 <p className="text-xs text-gray-500 truncate">{tile.label}</p>
               </div>

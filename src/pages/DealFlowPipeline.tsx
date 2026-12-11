@@ -29,6 +29,7 @@ import DealFormModal, { type ApplicationChoice } from '../components/dealflow/De
 import StageChangeModal from '../components/dealflow/StageChangeModal';
 import { label } from '../components/dealflow/dealHelpers';
 import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
+import { tileTone } from '../components/ui/tones';
 
 type View = 'kanban' | 'list';
 const VIEW_KEY = 'lp_dealflow_view';
@@ -310,9 +311,9 @@ function DealFlowPage() {
 
         {ready && deals.length > 0 && (
           <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
-            {tiles.map(tile => (
+            {tiles.map((tile, i) => (
               <div key={tile.label} title={tile.sub || undefined}
-                className={cn('rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3 py-2 flex items-center gap-2.5 min-w-0', tile.wide ? 'flex-[2_1_16rem]' : 'flex-[1_1_7.5rem]')}>
+                className={cn('rounded-xl px-3 py-2 flex items-center gap-2.5 min-w-0', tile.wide ? 'flex-[2_1_16rem]' : 'flex-[1_1_7.5rem]', tileTone(i))}>
                 <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0', tile.tint)}><tile.icon size={14} /></span>
                 <p className={cn('text-lg font-bold tabular-nums tracking-tight whitespace-nowrap flex-shrink-0', tile.value === t.notRecorded ? 'text-gray-300' : 'text-gray-900')}>{tile.value}</p>
                 <p className="text-xs text-gray-500 truncate min-w-0">{tile.label}{tile.sub && <span className="text-gray-400"> · {tile.sub}</span>}</p>

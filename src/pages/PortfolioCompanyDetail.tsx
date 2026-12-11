@@ -178,8 +178,6 @@ export default function PortfolioCompanyDetail() {
 
   return (
     <div className="relative w-full px-4 sm:px-6 lg:px-8 pt-4 pb-12">
-      {/* Soft teal / sky wash behind the top of the page. */}
-      <div aria-hidden className="pointer-events-none absolute right-0 left-[calc(-1*var(--sidebar-w,0px))] top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(153,246,228,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(186,230,253,0.4),transparent_70%)]" />
       {showDeleteModal && (
         <DeleteConfirmModal title="Delete Company" message={`Are you sure you want to delete "${record.companyName || 'this company'}"? This action cannot be undone.`}
           onConfirm={handleDelete} onCancel={() => setShowDeleteModal(false)} deleting={deleting} />

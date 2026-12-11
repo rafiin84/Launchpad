@@ -31,6 +31,7 @@ import { formatDate } from '../lib/portfolioFormat';
 import { avatarTone } from '../lib/dealBoard';
 import { initials } from '../components/dealflow/dealHelpers';
 import { CTA_DANGER, CTA_PRIMARY } from '../components/ui/cta';
+import { TABLE_HEAD, tileTone } from '../components/ui/tones';
 
 const STATUS_DOT: Record<string, string> = {
   active: 'bg-emerald-500', exited: 'bg-indigo-500', 'written-off': 'bg-rose-500', 'follow-on': 'bg-amber-500',
@@ -117,7 +118,7 @@ function PortfolioTable({ companies, onDelete, logoMap }: { companies: CRMPortfo
     <div className="overflow-x-auto">
       <table className="w-full min-w-[980px] text-sm">
         <thead>
-          <tr className="bg-gray-50/80">
+          <tr className={TABLE_HEAD}>
             <th className={cn(th, 'pl-5 sm:pl-7')}>{t.portfolioPage.company}</th>
             <th className={th}>{t.portfolioPage.industryStage}</th>
             <th className={th}>{t.portfolioPage.status}</th>
@@ -340,8 +341,8 @@ export default function Portfolio() {
             )}
             {isConnected && crmCompanies.length > 0 && (
               <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
-                {tiles.map(tile => (
-                  <div key={tile.label} className="flex-[1_1_10rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3.5 py-2 flex items-baseline gap-2 min-w-0">
+                {tiles.map((tile, i) => (
+                  <div key={tile.label} className={cn('flex-[1_1_10rem] rounded-xl px-3.5 py-2 flex items-baseline gap-2 min-w-0', tileTone(i))}>
                     <p className={cn('text-lg font-bold tabular-nums tracking-tight', tile.value === '—' ? 'text-gray-300' : 'text-gray-900')}>{tile.value}</p>
                     <p className="text-xs text-gray-500 truncate">{tile.label}</p>
                   </div>

@@ -1319,10 +1319,6 @@ export default function ApplicationDetail() {
 
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
 
-  /** Soft teal / sky wash behind the top of the page. */
-  const wash = (
-    <div aria-hidden className="pointer-events-none absolute right-0 left-[calc(-1*var(--sidebar-w,0px))] top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(153,246,228,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(186,230,253,0.4),transparent_70%)]" />
-  );
   const backButton = (
     <Link to="/applications" aria-label={t.applicationDetail.backToApplications} title={t.applicationDetail.backToApplications}
       className="w-10 h-10 rounded-full bg-white ring-1 ring-gray-200 shadow-sm flex items-center justify-center text-gray-500 hover:text-gray-900 hover:ring-gray-300 transition-colors flex-shrink-0">
@@ -1332,8 +1328,7 @@ export default function ApplicationDetail() {
 
   if (loading) return (
     <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5 w-full">
-      {wash}
-      <div className="relative animate-pulse space-y-4">
+            <div className="relative animate-pulse space-y-4">
         <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-white" /><div className="w-11 h-11 rounded-2xl bg-white" /><div className="h-6 w-56 bg-white rounded-lg" /></div>
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           <div className="xl:col-span-5 h-64 rounded-3xl bg-gray-200/70" />
@@ -1349,8 +1344,7 @@ export default function ApplicationDetail() {
 
   if (error || !app) return (
     <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5 w-full">
-      {wash}
-      <div className="relative z-20 flex items-center gap-3 mb-4 px-1">
+            <div className="relative z-20 flex items-center gap-3 mb-4 px-1">
         {backButton}
         <h1 className="mr-auto text-xl font-bold tracking-tight text-gray-900">{t.applications.title}</h1>
         <div className="hidden md:flex items-center gap-2"><HeaderActions /></div>
@@ -1422,8 +1416,7 @@ export default function ApplicationDetail() {
 
   return (
     <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5 w-full">
-      {wash}
-      {docViewer && (
+            {docViewer && (
         <DocumentViewerModal
           title={docViewer.name}
           fileName={docViewer.fileName}

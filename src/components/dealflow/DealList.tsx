@@ -7,6 +7,7 @@ import { formatDate } from '../../lib/portfolioFormat';
 import { dealCompanyName, type PipelineDeal } from '../../services/crmDealPipeline';
 import { CompanyLogo } from '../ui/CompanyLogo';
 import { NextAction, OwnerChip, PriorityBadge, StageBadge, type DealText } from './dealUi';
+import { TABLE_HEAD } from '../ui/tones';
 
 type SortKey = 'deal' | 'stage' | 'priority' | 'owner' | 'amount' | 'close' | 'next' | 'days' | 'updated';
 
@@ -69,7 +70,7 @@ export default function DealList({
       <div className="overflow-x-auto">
       <table className="w-full text-sm min-w-[68rem]">
         <thead>
-          <tr className="text-left text-[11px] text-gray-500 bg-gray-50/80">
+          <tr className={'text-left text-[11px] text-gray-500 ' + TABLE_HEAD}>
             {header('deal', t.colDeal, 'pl-5 sm:pl-6')}
             {header('stage', t.colStage)}
             {header('priority', t.colPriority)}

@@ -129,8 +129,6 @@ export default function Home() {
 
   return (
     <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-      {/* Soft colour wash behind the top of the dashboard */}
-      <div aria-hidden className="pointer-events-none absolute right-0 left-[calc(-1*var(--sidebar-w,0px))] top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(196,184,250,0.35),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(249,198,176,0.35),transparent_70%)]" />
       {/* Heading row: greeting, organisation, view switch and the top bar's controls */}
       <div className="relative z-20 flex flex-wrap items-center gap-3 mb-4 px-1">
         <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white shadow flex-shrink-0 relative bg-indigo-100">

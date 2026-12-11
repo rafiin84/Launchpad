@@ -21,6 +21,7 @@ import { useHeaderInPage } from '../lib/useHeaderInPage';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { avatarTone } from '../lib/dealBoard';
 import { initials } from '../components/dealflow/dealHelpers';
+import { TABLE_HEAD, tileTone } from '../components/ui/tones';
 
 const TYPE_META: Record<string, { icon: React.ElementType; color: string; label: string }> = {
   'pitch-deck':       { icon: File,           color: 'text-indigo-500 bg-indigo-50',   label: 'Pitch Deck' },
@@ -380,14 +381,14 @@ export default function Documents() {
             className="mt-3 text-xs font-medium text-indigo-600 hover:underline">{t.documentsPage.clearFilters}</button>
         )}
         <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap gap-2">
-          {Object.entries(TYPE_META).map(([type, meta]) => {
+          {Object.entries(TYPE_META).map(([type, meta], i) => {
             const Icon = meta.icon;
             const count = typeCounts[type] ?? 0;
             const on = typeF === type;
             return (
               <button key={type} type="button" onClick={() => setTypeF(on ? '' : type)} aria-pressed={on}
                 className={cn('flex-[1_1_10rem] rounded-xl px-3.5 py-2 flex items-center gap-2.5 min-w-0 text-left transition-colors',
-                  on ? 'bg-white ring-2 ring-gray-900' : 'bg-gray-50 ring-1 ring-gray-100 hover:ring-gray-200')}>
+                  on ? 'bg-white ring-2 ring-gray-900' : cn(tileTone(i), 'hover:brightness-[0.98]'))}>
                 <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0', meta.color)}><Icon size={14} /></span>
                 <span className={cn('text-lg font-bold tabular-nums tracking-tight', count ? 'text-gray-900' : 'text-gray-300')}>{count}</span>
                 <span className="text-xs text-gray-500 truncate">{typeLabels[type]}</span>
@@ -524,7 +525,7 @@ export default function Documents() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm">
                 <thead>
-                  <tr className="bg-gray-50/80">
+                  <tr className={TABLE_HEAD}>
                     {[t.documentsPage.colDocument, t.documentsPage.colType, t.documentsPage.colCompany, t.documentsPage.colUploadedBy, t.documentsPage.colDate].map((h, i) => (
                       <th key={h} className={cn('text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 whitespace-nowrap', i === 0 && 'pl-5 sm:pl-7')}>{h}</th>
                     ))}

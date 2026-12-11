@@ -21,6 +21,7 @@ import { HeaderActions } from '../components/layout/DesktopHeader';
 import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { avatarTone } from '../lib/dealBoard';
 import { initials } from '../components/dealflow/dealHelpers';
+import { TABLE_HEAD } from '../components/ui/tones';
 
 const CARD = 'bg-white rounded-3xl ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]';
 
@@ -298,8 +299,6 @@ export default function InvestorApplications() {
 
   return (
     <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
-      {/* Soft colour wash behind the top of the page (reaches under the menu) */}
-      <div aria-hidden className="pointer-events-none absolute right-0 left-[calc(-1*var(--sidebar-w,0px))] top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(186,230,253,0.45),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(221,214,254,0.5),transparent_70%)]" />
       {/* Header card — whose queue this is, filters and the headline counts */}
         <div className="relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
           <div className="mr-auto min-w-0">
@@ -407,7 +406,7 @@ export default function InvestorApplications() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-sm">
               <thead>
-                <tr className="bg-gradient-to-r from-sky-50 via-violet-50/70 to-rose-50/50">
+                <tr className={TABLE_HEAD}>
                   <th className={cn(th, 'pl-5 sm:pl-7')}>{ia.colCompany}</th>
                   <th className={th}>{ia.colIndustryStage}</th>
                   <th className={th}>{ia.colFounder}</th>

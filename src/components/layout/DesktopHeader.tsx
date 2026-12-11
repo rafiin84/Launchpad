@@ -73,7 +73,7 @@ export function DesktopHeader({ title, subtitle }: Props) {
     : null;
 
   return (
-    <header className="sticky top-0 z-20 bg-gray-50/80 backdrop-blur-sm border-b border-gray-100">
+    <header className="sticky top-0 z-20 bg-white/30 backdrop-blur-sm border-b border-white/60">
       <div className="flex items-center justify-between gap-4 px-6 py-2.5">
         {back || title ? (
           <div className="min-w-0 flex items-center gap-3">
