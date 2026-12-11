@@ -107,10 +107,23 @@ function StatusBadge({ status }: { status: ApplicationStatus }) {
     rejected: t.applicationTracker.statusRejected,
   };
   return (
-    <span className={cn('inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full', cfg.color, cfg.bg)}>
+    <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full', cfg.color, cfg.bg)}>
+      <span className={cn('w-1.5 h-1.5 rounded-full', statusAccent(status).dot)} />
       {statusLabels[status] || cfg.label}
     </span>
   );
+}
+
+/** The colour family of a status: dot in badges, stripe on the row. */
+function statusAccent(status: ApplicationStatus): { dot: string; stripe: string } {
+  if (status === 'approved' || status === 'invested' || status === 'interested') return { dot: 'bg-emerald-500', stripe: 'bg-emerald-400' };
+  if (status === 'rejected' || status === 'not_shortlisted') return { dot: 'bg-rose-500', stripe: 'bg-rose-400' };
+  if (status === 'level3_cleared') return { dot: 'bg-violet-500', stripe: 'bg-violet-400' };
+  if (status === 'level2_cleared') return { dot: 'bg-indigo-500', stripe: 'bg-indigo-400' };
+  if (status === 'level1_cleared' || status === 'level1_screening') return { dot: 'bg-sky-500', stripe: 'bg-sky-400' };
+  if (status === 'more_info_requested' || status === 'documents_requested' || status === 'due_diligence') return { dot: 'bg-amber-500', stripe: 'bg-amber-400' };
+  if (status === 'on_hold' || status === 'draft') return { dot: 'bg-gray-400', stripe: 'bg-gray-300' };
+  return { dot: 'bg-blue-500', stripe: 'bg-blue-400' };
 }
 
 function StageBadge({ stage }: { stage: string }) {
@@ -239,10 +252,10 @@ export default function InvestorApplications() {
   // ── Stats ─────────────────────────────────────────────────────────────────
 
   const stats = [
-    { label: t.investorApplications.total,       value: applications.length,                                                                                             icon: BarChart3,    color: 'text-blue-600',   bg: 'bg-blue-50' },
-    { label: t.reviewPipeline.title,             value: applications.filter(a => ['submitted','under_review','level1_screening','level1_cleared','level2_cleared','level3_cleared'].includes(a.status)).length, icon: Layers,       color: 'text-indigo-600', bg: 'bg-indigo-50' },
-    { label: t.investorApplications.approved,    value: applications.filter(a => a.status === 'approved' || a.status === 'invested').length,                              icon: CheckCircle2, color: 'text-green-600',  bg: 'bg-green-50' },
-    { label: t.investorApplications.rejected,    value: applications.filter(a => a.status === 'rejected').length,                                                        icon: XCircle,      color: 'text-red-600',    bg: 'bg-red-50' },
+    { label: t.investorApplications.total,       value: applications.length,                                                                                             icon: BarChart3,    color: 'text-blue-600',    surface: 'from-blue-100/80 ring-blue-100',       bar: 'bg-blue-400' },
+    { label: t.reviewPipeline.title,             value: applications.filter(a => ['submitted','under_review','level1_screening','level1_cleared','level2_cleared','level3_cleared'].includes(a.status)).length, icon: Layers,       color: 'text-violet-600',  surface: 'from-violet-100/80 ring-violet-100',   bar: 'bg-violet-400' },
+    { label: t.investorApplications.approved,    value: applications.filter(a => a.status === 'approved' || a.status === 'invested').length,                              icon: CheckCircle2, color: 'text-emerald-600', surface: 'from-emerald-100/80 ring-emerald-100', bar: 'bg-emerald-400' },
+    { label: t.investorApplications.rejected,    value: applications.filter(a => a.status === 'rejected').length,                                                        icon: XCircle,      color: 'text-rose-600',    surface: 'from-rose-100/80 ring-rose-100',       bar: 'bg-rose-400' },
   ];
 
   // Queue identity: each reviewer level gets its own framing, and the tabs
@@ -284,7 +297,9 @@ export default function InvestorApplications() {
   const th = 'text-left text-[11px] uppercase tracking-wide font-semibold text-gray-500 px-3 py-3 whitespace-nowrap';
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+    <div className="relative px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      {/* Soft colour wash behind the top of the page (reaches under the menu) */}
+      <div aria-hidden className="pointer-events-none absolute right-0 left-[calc(-1*var(--sidebar-w,0px))] top-0 h-96 bg-[radial-gradient(60%_80%_at_15%_0%,rgba(186,230,253,0.45),transparent_70%),radial-gradient(50%_70%_at_85%_10%,rgba(221,214,254,0.5),transparent_70%)]" />
       {/* Header card — whose queue this is, filters and the headline counts */}
         <div className="relative z-20 flex flex-wrap items-center gap-3 mb-3 px-1">
           <div className="mr-auto min-w-0">
@@ -301,7 +316,7 @@ export default function InvestorApplications() {
             <HeaderActions />
           </div>
         </div>
-      <section className={cn(CARD, 'px-5 py-4 sm:px-6 mb-4')}>
+      <section className={cn(CARD, 'relative px-5 py-4 sm:px-6 mb-4')}>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative flex-[1.3] min-w-[12rem]">
             <span className="sr-only">{ia.iaKeywords}</span>
@@ -337,12 +352,18 @@ export default function InvestorApplications() {
           {(isReviewer ? stats.slice(0, 1) : stats).map(stat => {
             const Icon = stat.icon;
             return (
-              <div key={stat.label} className="flex-[1_1_10rem] rounded-xl bg-gray-50 ring-1 ring-gray-100 px-3 py-2 flex items-center gap-2.5 min-w-0">
-                <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0', stat.bg)}><Icon size={14} className={stat.color} /></span>
-                <p className="text-lg font-bold tabular-nums tracking-tight text-gray-900">
-                  {loading ? <span className="inline-block h-5 w-10 bg-gray-200 rounded animate-pulse align-middle" /> : stat.value}
-                </p>
-                <p className="text-xs text-gray-500 truncate">{stat.label}</p>
+              <div key={stat.label} className={cn('flex-[1_1_10rem] rounded-2xl bg-gradient-to-br to-white ring-1 px-3.5 py-2.5 min-w-0', stat.surface)}>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center flex-shrink-0"><Icon size={15} className={stat.color} /></span>
+                  <p className="text-xl font-bold tabular-nums tracking-tight text-gray-900">
+                    {loading ? <span className="inline-block h-5 w-10 bg-white/80 rounded animate-pulse align-middle" /> : stat.value}
+                  </p>
+                  <p className="text-xs text-gray-600 truncate">{stat.label}</p>
+                </div>
+                <div className="mt-2 h-1 rounded-full bg-white/80 overflow-hidden" aria-hidden>
+                  <div className={cn('h-full rounded-full transition-[width] duration-500', stat.bar)}
+                    style={{ width: `${loading || applications.length === 0 ? 0 : Math.round((stat.value / applications.length) * 100)}%` }} />
+                </div>
               </div>
             );
           })}
@@ -350,8 +371,9 @@ export default function InvestorApplications() {
       </section>
 
       {/* The queue */}
-      <section className={cn(CARD, 'overflow-hidden')}>
+      <section className={cn(CARD, 'relative overflow-hidden')}>
         <header className="px-5 sm:px-7 py-4 border-b border-gray-100 flex items-center gap-3">
+          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-100 to-violet-100 flex items-center justify-center"><Inbox size={15} className="text-violet-600" /></span>
           <h2 className="text-sm font-bold text-gray-900">{ia.iaApplications}</h2>
           <span className="min-w-6 h-6 px-1.5 rounded-full ring-1 ring-gray-900 text-[10px] font-semibold text-gray-900 flex items-center justify-center tabular-nums">{filtered.length}</span>
           <span className="ml-auto text-xs text-gray-400 hidden sm:inline">{t.reviewerQueue.queueCount.replace('{n}', String(filtered.length))}</span>
@@ -385,7 +407,7 @@ export default function InvestorApplications() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-sm">
               <thead>
-                <tr className="bg-gray-50/80">
+                <tr className="bg-gradient-to-r from-sky-50 via-violet-50/70 to-rose-50/50">
                   <th className={cn(th, 'pl-5 sm:pl-7')}>{ia.colCompany}</th>
                   <th className={th}>{ia.colIndustryStage}</th>
                   <th className={th}>{ia.colFounder}</th>
@@ -398,12 +420,13 @@ export default function InvestorApplications() {
               <tbody>
                 {filtered.map(app => (
                   <tr key={app.id} onClick={() => navigate(`/applications/${app.id}`)}
-                    className="group border-t border-gray-100 hover:bg-gray-50/70 transition-colors cursor-pointer">
-                    <td className="pl-5 sm:pl-7 px-3 py-3.5">
+                    className="group border-t border-gray-100 hover:bg-violet-50/40 transition-colors cursor-pointer">
+                    <td className="relative pl-5 sm:pl-7 px-3 py-3.5">
+                      <span aria-hidden className={cn('absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full', statusAccent(app.status).stripe)} />
                       <div className="flex items-center gap-2.5 min-w-0">
                         <CompanyLogo name={app.companyName || '?'} website={app.companyWebsite} size={8} className="rounded-lg" />
                         <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 truncate group-hover:text-indigo-600">{app.companyName || ia.untitled}</p>
+                          <p className="font-semibold text-gray-900 truncate group-hover:text-violet-700">{app.companyName || ia.untitled}</p>
                           {app.companyLocation && <p className="text-[11px] text-gray-400 truncate flex items-center gap-1"><MapPin size={10} />{app.companyLocation}</p>}
                         </div>
                       </div>
@@ -424,7 +447,7 @@ export default function InvestorApplications() {
                     </td>
                     <td className="px-3 py-3.5"><StatusBadge status={app.status} /></td>
                     <td className="px-3 py-3.5"><LevelProgress app={app} /></td>
-                    <td className="px-3 py-3.5 text-right font-bold text-gray-900 tabular-nums">
+                    <td className="px-3 py-3.5 text-right font-bold text-emerald-700 tabular-nums">
                       {app.fundingAsk && Number.isFinite(parseFloat(app.fundingAsk)) ? formatCurrency(parseFloat(app.fundingAsk)) : <span className="font-normal text-gray-400">—</span>}
                     </td>
                     <td className="px-3 py-3.5 pr-5 sm:pr-7 text-gray-600 whitespace-nowrap">
