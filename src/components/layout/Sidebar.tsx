@@ -114,8 +114,8 @@ export function Sidebar({ expanded, onToggle: toggle }: { expanded: boolean; onT
       <div className="h-full flex flex-col bg-white rounded-[28px] ring-1 ring-gray-100 shadow-[0_10px_30px_-18px_rgba(16,24,40,0.28)] overflow-hidden">
         {/* Brand + expand / collapse */}
         <div className={cn('flex items-center flex-shrink-0', expanded ? 'px-4 pt-4 pb-3 gap-3' : 'flex-col px-0 pt-4 pb-2 gap-2.5')}>
-          <div className="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-gray-900 to-gray-700 flex items-center justify-center flex-shrink-0 shadow-[0_8px_18px_-8px_rgba(15,23,42,0.7)]">
-            <Rocket size={17} className="text-teal-300" />
+          <div className="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-400 to-orange-300 flex items-center justify-center flex-shrink-0 shadow-[0_8px_18px_-8px_rgba(139,92,246,0.7)]">
+            <Rocket size={17} className="text-white" />
           </div>
           {expanded && (
             <div className="flex-1 min-w-0">
