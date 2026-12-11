@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   Search, Plus, Download, AlertCircle, Loader2, Landmark, RefreshCw, Lock, Handshake, Banknote, Undo2, Gem,
-  ChevronRight, Building2, Rows3,
+  ChevronRight, Building2, Rows3, Info, ListFilter, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -26,6 +26,7 @@ import { CompanyLogo } from '../components/ui/CompanyLogo';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { useHeaderInPage } from '../lib/useHeaderInPage';
 import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
+import { tileTone } from '../components/ui/tones';
 
 type StatusFilter = 'all' | (typeof TX_STATUSES)[number];
 type View = 'companies' | 'records';
@@ -58,6 +59,17 @@ function InvestmentsPage() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [round, setRound] = useState('');
+  const [statusOpen, setStatusOpen] = useState(false);
+  const statusRef = useRef<HTMLDivElement>(null);
+  // The status filter is a pop-over: close it on a click outside or Escape.
+  useEffect(() => {
+    if (!statusOpen) return;
+    const onDown = (e: MouseEvent) => { if (!statusRef.current?.contains(e.target as Node)) setStatusOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setStatusOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [statusOpen]);
   const [panelId, setPanelId] = useState<string | null>(null);
   const [view, setViewState] = useState<View>(() => {
     try { return localStorage.getItem(VIEW_KEY) === 'records' ? 'records' : 'companies'; } catch { return 'companies'; }
@@ -216,10 +228,10 @@ function InvestmentsPage() {
     const pct = committed.mainAmount && funded.mainAmount !== null && summary.funded.some(i => i.currency === mainCurrency) && summary.committed.some(i => i.currency === mainCurrency)
       ? Math.round((funded.mainAmount / committed.mainAmount) * 100) : null;
     return [
-      { icon: Handshake, label: t.summaryCommitted, sub: t.flowCommittedSub, ...committed, tone: 'bg-indigo-50 text-indigo-600' },
-      { icon: Banknote, label: t.summaryFunded, sub: pct !== null ? t.flowFundedPct.replace('{p}', String(pct)) : t.notRecorded, ...funded, tone: 'bg-emerald-50 text-emerald-600' },
-      { icon: Undo2, label: t.summaryRealized, sub: t.flowRealizedSub, ...pick(summary.realized), tone: 'bg-amber-50 text-amber-600' },
-      { icon: Gem, label: t.flowHolding, sub: t.flowHoldingSub, ...pick(summary.holding), tone: 'bg-sky-50 text-sky-600' },
+      { icon: Handshake, label: t.summaryCommitted, sub: t.flowCommittedSub, ...committed, tone: 'text-violet-600' },
+      { icon: Banknote, label: t.summaryFunded, sub: pct !== null ? t.flowFundedPct.replace('{p}', String(pct)) : t.notRecorded, ...funded, tone: 'text-sky-600' },
+      { icon: Undo2, label: t.summaryRealized, sub: t.flowRealizedSub, ...pick(summary.realized), tone: 'text-emerald-600' },
+      { icon: Gem, label: t.flowHolding, sub: t.flowHoldingSub, ...pick(summary.holding), tone: 'text-orange-600' },
     ];
   })();
 
@@ -290,59 +302,33 @@ function InvestmentsPage() {
         {!loading && !error && records.length > 0 && (
           <div className="space-y-4">
             {/* ── Capital flow: committed → funded → realized → holding ───── */}
-            <section aria-labelledby="inv-flow" className={cn(PANEL, 'p-5 sm:p-6')}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <section aria-labelledby="inv-flow" className={cn(PANEL, 'px-5 py-4 sm:px-6')}>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h2 id="inv-flow" className="text-sm font-bold text-slate-900">{t.flowTitle}</h2>
-                <p className="text-[11px] text-slate-500">{t.flowSub}</p>
+                <p className="text-[11px] text-slate-500 min-w-0">{t.flowSub}</p>
+                <span title={t.summaryNote} aria-label={t.summaryNote} className="ml-auto text-slate-300 hover:text-slate-500 cursor-help"><Info size={14} /></span>
               </div>
-              <ol className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-0">
+              <ol className="mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
                 {flow.map((step, i) => (
-                  <li key={step.label} className="relative flex lg:block items-start gap-3 lg:px-5 lg:first:pl-0 lg:last:pr-0 lg:border-l lg:first:border-l-0 border-dashed border-slate-200 min-w-0">
+                  <li key={step.label} className={cn('relative rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0', tileTone(i))}>
                     {i > 0 && (
-                      <span aria-hidden className="hidden lg:flex absolute -left-3 top-3 w-6 h-6 rounded-full bg-white ring-1 ring-slate-200 items-center justify-center text-slate-400">
-                        <ChevronRight size={13} />
+                      <span aria-hidden className="hidden xl:flex absolute -left-2.5 top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full bg-white ring-1 ring-slate-200 items-center justify-center text-slate-400">
+                        <ChevronRight size={11} />
                       </span>
                     )}
-                    <span className={cn('w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0', step.tone)}><step.icon size={17} /></span>
-                    <div className="min-w-0 lg:mt-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{step.label}</p>
-                      <p className={cn('mt-0.5 text-2xl sm:text-[1.75rem] font-bold tracking-tight tabular-nums truncate', step.main ? 'text-slate-900' : 'text-slate-300')}>
+                    <span className={cn('w-9 h-9 rounded-xl bg-white shadow-sm flex items-center justify-center flex-shrink-0', step.tone)}><step.icon size={16} /></span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 truncate">{step.label}</p>
+                      <p className={cn('text-xl font-bold tracking-tight tabular-nums truncate leading-tight', step.main ? 'text-slate-900' : 'text-slate-300')}>
                         {step.main ?? '—'}
                       </p>
-                      {step.rest.length > 0 && <p className="text-[11px] font-semibold text-slate-600 tabular-nums truncate">{t.flowAlso.replace('{list}', step.rest.join(' · '))}</p>}
-                      <p className="text-[11px] text-slate-500 truncate">{step.sub}</p>
+                      <p className="text-[11px] text-slate-500 truncate" title={step.rest.length > 0 ? t.flowAlso.replace('{list}', step.rest.join(' · ')) : undefined}>
+                        {step.rest.length > 0 ? t.flowAlso.replace('{list}', step.rest.join(' · ')) : step.sub}
+                      </p>
                     </div>
                   </li>
                 ))}
               </ol>
-              <p className="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-400">{t.summaryNote}</p>
-            </section>
-
-            {/* ── Records by status: one bar, legend doubles as the filter ── */}
-            <section aria-labelledby="inv-status" className={cn(PANEL, 'p-5 sm:p-6')}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="inv-status" className="text-sm font-bold text-slate-900">{t.pipelineTitle}</h2>
-                <p className="text-[11px] text-slate-500">{t.pipelineHint}</p>
-              </div>
-              <div className="mt-4 flex h-3 rounded-full overflow-hidden bg-slate-100 gap-0.5" aria-hidden>
-                {TX_STATUSES.filter(st => counts[st]).map(st => (
-                  <span key={st} className={cn('h-full transition-opacity', STATUS_COLOR[st] ?? 'bg-slate-300', status !== 'all' && status !== st && 'opacity-25')}
-                    style={{ width: `${(counts[st] / records.length) * 100}%` }} title={`${statusLabel(t, st)}: ${counts[st]}`} />
-                ))}
-              </div>
-              <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label={t.colStatus}>
-                {(['all', ...TX_STATUSES] as StatusFilter[]).map(f => (
-                  <button key={f} onClick={() => setStatus(f)} aria-pressed={status === f}
-                    className={cn('inline-flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium ring-1 transition-colors',
-                      status === f ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200 hover:ring-slate-300')}>
-                    {f === 'all'
-                      ? <Rows3 size={12} className={status === f ? 'text-emerald-300' : 'text-slate-400'} />
-                      : <span className={cn('w-2 h-2 rounded-full', STATUS_COLOR[f] ?? 'bg-slate-300')} />}
-                    {f === 'all' ? t.filterAll : statusLabel(t, f)}
-                    <span className={cn('tabular-nums font-semibold', status === f ? 'text-emerald-300' : 'text-slate-400')}>{f === 'all' ? records.length : counts[f] ?? 0}</span>
-                  </button>
-                ))}
-              </div>
             </section>
 
             {/* ── Toolbar: view switch, round, search ─────────────────────── */}
@@ -356,7 +342,54 @@ function InvestmentsPage() {
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-slate-500">{t.recordCount.replace('{n}', String(visible.length))}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div ref={statusRef} className="relative">
+                  <button type="button" onClick={() => setStatusOpen(o => !o)} aria-expanded={statusOpen} aria-haspopup="dialog"
+                    className={cn('inline-flex items-center gap-1.5 h-8 pl-3 pr-3.5 rounded-full text-xs font-semibold ring-1 transition-colors',
+                      statusOpen || status !== 'all' ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-700 ring-slate-200 hover:ring-slate-300')}>
+                    <ListFilter size={13} className={statusOpen || status !== 'all' ? 'text-emerald-300' : 'text-slate-500'} />
+                    {t.pipelineTitle}
+                    {status !== 'all' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />}
+                  </button>
+                  {statusOpen && (
+                    <div role="dialog" aria-label={t.pipelineTitle}
+                      className="absolute left-0 top-full mt-2 z-40 w-[min(26rem,calc(100vw-2rem))] rounded-2xl bg-white ring-1 ring-slate-200 shadow-[0_20px_40px_-20px_rgba(15,23,42,0.35)] p-4">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-bold text-slate-900">{t.pipelineTitle}</p>
+                        <p className="text-[11px] text-slate-500">{t.pipelineHint}</p>
+                      </div>
+                      <div className="mt-3 flex h-2.5 rounded-full overflow-hidden bg-slate-100 gap-0.5" aria-hidden>
+                        {TX_STATUSES.filter(st => counts[st]).map(st => (
+                          <span key={st} className={cn('h-full transition-opacity', STATUS_COLOR[st] ?? 'bg-slate-300', status !== 'all' && status !== st && 'opacity-25')}
+                            style={{ width: `${(counts[st] / records.length) * 100}%` }} title={`${statusLabel(t, st)}: ${counts[st]}`} />
+                        ))}
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={t.colStatus}>
+                        {(['all', ...TX_STATUSES] as StatusFilter[]).map(f => (
+                          <button key={f} type="button" onClick={() => { setStatus(f); setStatusOpen(false); }} aria-pressed={status === f}
+                            className={cn('inline-flex items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-full text-xs font-medium ring-1 transition-colors',
+                              status === f ? 'bg-slate-900 text-white ring-slate-900' : 'bg-white text-slate-600 ring-slate-200 hover:ring-slate-300')}>
+                            {f === 'all'
+                              ? <Rows3 size={12} className={status === f ? 'text-emerald-300' : 'text-slate-400'} />
+                              : <span className={cn('w-2 h-2 rounded-full', STATUS_COLOR[f] ?? 'bg-slate-300')} />}
+                            {f === 'all' ? t.filterAll : statusLabel(t, f)}
+                            <span className={cn('tabular-nums font-semibold', status === f ? 'text-emerald-300' : 'text-slate-400')}>{f === 'all' ? records.length : counts[f] ?? 0}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {status !== 'all' && (
+                  <span className="inline-flex items-center gap-1.5 h-8 pl-2.5 pr-1 rounded-full bg-white ring-1 ring-slate-200 text-xs font-medium text-slate-700">
+                    <span className={cn('w-2 h-2 rounded-full', STATUS_COLOR[status] ?? 'bg-slate-300')} />
+                    {statusLabel(t, status)}
+                    <button type="button" onClick={() => setStatus('all')} aria-label={t.filterAll}
+                      className="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={12} /></button>
+                  </span>
+                )}
+                <span className="text-[11px] text-slate-500">{t.recordCount.replace('{n}', String(visible.length))}</span>
+              </div>
               <div className="md:ml-auto flex flex-col sm:flex-row gap-2 md:w-[28rem]">
                 <div className="sm:w-40">
                   <Select value={round} onChange={e => setRound(e.target.value)} aria-label={t.colRound}
