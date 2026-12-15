@@ -353,19 +353,19 @@ function CommitteePage() {
     const chip = 'inline-flex items-center gap-1.5 min-w-0 rounded-full bg-white/80 ring-1 ring-violet-100 px-2.5 py-1 text-[11px] font-medium text-stone-600';
     return (
       <section aria-label={t.heroNext} className={cn(PANEL, 'relative flex flex-col sm:flex-row overflow-hidden')}>
-        {/* Stub — the brand gradient, same as the logo */}
-        <div className="relative sm:w-48 flex-shrink-0 overflow-hidden bg-gradient-to-br from-violet-600 via-fuchsia-500 to-orange-300 text-white px-6 py-5 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3">
-          <span aria-hidden className="pointer-events-none absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/15 blur-2xl" />
-          <span aria-hidden className="pointer-events-none absolute -right-8 -bottom-10 w-32 h-32 rounded-full bg-orange-200/40 blur-2xl" />
+        {/* Stub — the soft violet + peach of the page wash and figure tiles */}
+        <div className="relative sm:w-48 flex-shrink-0 overflow-hidden bg-gradient-to-br from-violet-100 via-violet-50 to-orange-50 text-stone-900 px-6 py-5 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3">
+          <span aria-hidden className="pointer-events-none absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/70 blur-2xl" />
+          <span aria-hidden className="pointer-events-none absolute -right-8 -bottom-10 w-32 h-32 rounded-full bg-orange-100/80 blur-2xl" />
           <div className="relative">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-white/75">{t.heroNext}</p>
-            <p className="mt-1 text-6xl font-black leading-none tabular-nums drop-shadow-sm">{d ? d.getDate() : '—'}</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-violet-500">{t.heroNext}</p>
+            <p className="mt-1 text-6xl font-black leading-none tabular-nums text-stone-900">{d ? d.getDate() : '—'}</p>
             <p className="mt-1.5 text-sm font-bold">{d ? d.toLocaleDateString(locale, { weekday: 'long' }) : t.notScheduled}</p>
-            {d && <p className="text-xs font-semibold text-white/75">{d.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>}
+            {d && <p className="text-xs font-semibold text-stone-500">{d.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>}
           </div>
           <div className="relative text-right sm:text-left">
-            {d && <p className="inline-flex items-center gap-1.5 rounded-full bg-white/20 ring-1 ring-white/30 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm"><Clock size={12} />{d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</p>}
-            {d && <p className="mt-2"><span className="text-[11px] font-bold bg-white text-violet-700 rounded-full px-2.5 py-0.5 shadow-sm">{relative(next.date)}</span></p>}
+            {d && <p className="inline-flex items-center gap-1.5 rounded-full bg-white/80 ring-1 ring-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-700"><Clock size={12} />{d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</p>}
+            {d && <p className="mt-2"><span className="text-[11px] font-bold bg-gray-900 text-white rounded-full px-2.5 py-0.5">{relative(next.date)}</span></p>}
           </div>
           {/* perforation notches */}
           <span aria-hidden className="hidden md:block absolute -right-3 -top-3 w-6 h-6 rounded-full bg-gray-50" />
@@ -373,7 +373,7 @@ function CommitteePage() {
         </div>
 
         {/* Body */}
-        <div className="relative flex-1 min-w-0 p-5 sm:p-6 sm:border-l-2 sm:border-dashed sm:border-violet-100 flex flex-col">
+        <div className="relative flex-1 min-w-0 p-5 sm:p-6 sm:border-l-2 sm:border-dashed sm:border-violet-200/70 flex flex-col">
           <span aria-hidden className="pointer-events-none absolute right-0 top-0 w-72 h-40 bg-[radial-gradient(60%_70%_at_80%_0%,rgba(196,184,250,0.28),transparent_70%)]" />
           <div className="relative flex flex-wrap items-center gap-2">
             {live ? (
