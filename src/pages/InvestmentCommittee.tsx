@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowUpRight, CalendarClock, CheckCircle2, Clock, Gavel, Hourglass, Loader2, Lock, MapPin, Plus, RefreshCw, Scale, Users } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CalendarClock, CheckCircle2, Clock, Gavel, Hourglass, Loader2, Lock, MapPin, Plus, RefreshCw, Scale, Users, Video } from 'lucide-react';
 import type { AgendaItem, Outcome } from '../lib/investmentCommittee';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -11,12 +11,13 @@ import {
   createMeeting, fetchICAccess, fetchICOptions, fetchMeetings, isICPermissionError, type ICMeeting, type ICOptions, type MeetingInput,
 } from '../services/crmInvestmentCommittee';
 import { fetchCrmUserDirectory, type CrmUserLite } from '../services/zohoApi';
-import { APPROVAL_RULES, CommitteeFieldFullError, MEETING_STATUSES, OUTCOMES, type CommitteeMember } from '../lib/investmentCommittee';
+import { APPROVAL_RULES, CommitteeFieldFullError, MEETING_STATUSES, OUTCOMES, eligibleVoters, quorum, votingMembers, type CommitteeMember } from '../lib/investmentCommittee';
 import MeetingFormModal from '../components/committee/MeetingFormModal';
 import { initials, label } from '../components/dealflow/dealHelpers';
 import { HeaderActions } from '../components/layout/DesktopHeader';
 import { useHeaderInPage } from '../lib/useHeaderInPage';
-import { CTA_PRIMARY } from '../components/ui/cta';
+import { CTA_PRIMARY, CTA_SECONDARY } from '../components/ui/cta';
+import { tileTone } from '../components/ui/tones';
 
 type Tab = 'upcoming' | 'past' | 'all';
 
@@ -33,6 +34,8 @@ const STATUS_DOT: Record<string, string> = {
   Scheduled: 'bg-amber-400 ring-amber-100', 'In Progress': 'bg-orange-500 ring-orange-100',
   Completed: 'bg-emerald-500 ring-emerald-100', Cancelled: 'bg-stone-300 ring-stone-100',
 };
+/** Member avatars: the theme's pastel tones in turn. */
+const AVATAR_TONES = ['bg-violet-100 text-violet-700', 'bg-sky-100 text-sky-700', 'bg-emerald-100 text-emerald-700', 'bg-orange-100 text-orange-700', 'bg-rose-100 text-rose-700'];
 const PANEL = 'bg-white rounded-[28px] ring-1 ring-stone-200/80 shadow-[0_1px_2px_rgba(41,37,36,0.04),0_14px_34px_-26px_rgba(41,37,36,0.45)]';
 
 /** Upcoming = not completed/cancelled and not in the past (a meeting with no date counts as upcoming). */
@@ -173,8 +176,8 @@ function CommitteePage() {
 
   const avatars = (members: CommitteeMember[], max: number) => (
     <div className="flex -space-x-1.5">
-      {members.slice(0, max).map(x => (
-        <span key={x.email} title={x.name} className="w-7 h-7 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold flex items-center justify-center ring-2 ring-white">{initials(x.name)}</span>
+      {members.slice(0, max).map((x, i) => (
+        <span key={x.email} title={x.name} className={cn('w-7 h-7 rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-white', AVATAR_TONES[i % AVATAR_TONES.length])}>{initials(x.name)}</span>
       ))}
       {members.length > max && <span className="w-7 h-7 rounded-full bg-stone-100 text-stone-500 text-[10px] font-bold flex items-center justify-center ring-2 ring-white">+{members.length - max}</span>}
     </div>
@@ -342,55 +345,105 @@ function CommitteePage() {
     }
     const d = next.date ? new Date(next.date) : null;
     const shown = next.agenda.slice(0, 3);
+    const live = next.status === 'In Progress';
+    const voters = votingMembers(next.members);
+    const anyAttendance = next.members.some(m => m.attendance !== 'unknown');
+    const q = quorum(next.members, next.quorumRecorded);
+    const totalMins = next.agenda.reduce((sum, i) => sum + (i.durationMins ?? 0), 0);
+    const chip = 'inline-flex items-center gap-1.5 min-w-0 rounded-full bg-white/80 ring-1 ring-violet-100 px-2.5 py-1 text-[11px] font-medium text-stone-600';
     return (
       <section aria-label={t.heroNext} className={cn(PANEL, 'relative flex flex-col sm:flex-row overflow-hidden')}>
-        {/* Stub */}
-        <div className="relative sm:w-44 flex-shrink-0 bg-amber-400 text-stone-900 px-6 py-5 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-stone-900/70">{t.heroNext}</p>
-            <p className="mt-1 text-5xl font-black leading-none tabular-nums">{d ? d.getDate() : '—'}</p>
-            <p className="mt-1 text-sm font-bold">{d ? d.toLocaleDateString(locale, { weekday: 'long' }) : t.notScheduled}</p>
-            {d && <p className="text-xs font-semibold text-stone-900/70">{d.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>}
+        {/* Stub — the brand gradient, same as the logo */}
+        <div className="relative sm:w-48 flex-shrink-0 overflow-hidden bg-gradient-to-br from-violet-600 via-fuchsia-500 to-orange-300 text-white px-6 py-5 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-3">
+          <span aria-hidden className="pointer-events-none absolute -left-10 -top-12 w-40 h-40 rounded-full bg-white/15 blur-2xl" />
+          <span aria-hidden className="pointer-events-none absolute -right-8 -bottom-10 w-32 h-32 rounded-full bg-orange-200/40 blur-2xl" />
+          <div className="relative">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-white/75">{t.heroNext}</p>
+            <p className="mt-1 text-6xl font-black leading-none tabular-nums drop-shadow-sm">{d ? d.getDate() : '—'}</p>
+            <p className="mt-1.5 text-sm font-bold">{d ? d.toLocaleDateString(locale, { weekday: 'long' }) : t.notScheduled}</p>
+            {d && <p className="text-xs font-semibold text-white/75">{d.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}</p>}
           </div>
-          <div className="text-right sm:text-left">
-            {d && <p className="inline-flex items-center gap-1.5 text-xs font-semibold"><Clock size={12} />{d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</p>}
-            {d && <p className="mt-1.5"><span className="text-[11px] font-bold bg-stone-900 text-amber-300 rounded-full px-2.5 py-0.5">{relative(next.date)}</span></p>}
+          <div className="relative text-right sm:text-left">
+            {d && <p className="inline-flex items-center gap-1.5 rounded-full bg-white/20 ring-1 ring-white/30 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm"><Clock size={12} />{d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</p>}
+            {d && <p className="mt-2"><span className="text-[11px] font-bold bg-white text-violet-700 rounded-full px-2.5 py-0.5 shadow-sm">{relative(next.date)}</span></p>}
           </div>
           {/* perforation notches */}
-          <span aria-hidden className="hidden md:block absolute -right-3 -top-3 w-6 h-6 rounded-full bg-gray-50 ring-1 ring-stone-200/80" />
-          <span aria-hidden className="hidden md:block absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-gray-50 ring-1 ring-stone-200/80" />
+          <span aria-hidden className="hidden md:block absolute -right-3 -top-3 w-6 h-6 rounded-full bg-gray-50" />
+          <span aria-hidden className="hidden md:block absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-gray-50" />
         </div>
+
         {/* Body */}
-        <div className="flex-1 min-w-0 p-5 sm:p-6 sm:border-l-2 sm:border-dashed sm:border-stone-200 flex flex-col">
-          <div className="flex flex-wrap items-center gap-2">
-            {statusPill(next.status)}
-            {next.confidential && <span className={cn(pill, 'bg-stone-900 text-amber-200 ring-stone-900')}><Lock size={10} /> {t.confidential}</span>}
+        <div className="relative flex-1 min-w-0 p-5 sm:p-6 sm:border-l-2 sm:border-dashed sm:border-violet-100 flex flex-col">
+          <span aria-hidden className="pointer-events-none absolute right-0 top-0 w-72 h-40 bg-[radial-gradient(60%_70%_at_80%_0%,rgba(196,184,250,0.28),transparent_70%)]" />
+          <div className="relative flex flex-wrap items-center gap-2">
+            {live ? (
+              <span className={cn(pill, 'bg-rose-50 text-rose-600 ring-rose-100')}>
+                <span className="relative flex w-1.5 h-1.5"><span className="absolute inline-flex w-full h-full rounded-full bg-rose-400 animate-ping opacity-70" /><span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-rose-500" /></span>
+                {label(t.statuses, next.status)}
+              </span>
+            ) : statusPill(next.status)}
+            {next.confidential && <span className={cn(pill, 'bg-violet-600 text-white ring-violet-600')}><Lock size={10} /> {t.confidential}</span>}
           </div>
-          <p className="mt-2 text-lg font-bold text-stone-900 truncate">{next.title || '—'}</p>
-          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
-            {next.location && <span className="inline-flex items-center gap-1.5 min-w-0"><MapPin size={12} /><span className="truncate">{next.location}</span></span>}
-            <span className="inline-flex items-center gap-1.5"><Scale size={12} />{label(t.rules, next.rule)}</span>
+          <p className="relative mt-2 text-xl font-bold tracking-tight text-stone-900 truncate">{next.title || '—'}</p>
+          <div className="relative mt-2 flex flex-wrap gap-1.5">
+            {next.location && <span className={chip}><MapPin size={12} className="text-violet-500 flex-shrink-0" /><span className="truncate">{next.location}</span></span>}
+            <span className={chip}><Scale size={12} className="text-sky-500" />{label(t.rules, next.rule)}</span>
+            {anyAttendance && (
+              <span className={cn(chip, q.met ? 'ring-emerald-100 text-emerald-700' : 'ring-amber-100 text-amber-700')}>
+                <Users size={12} />{(q.met ? t.quorumMet : t.quorumNotMet).replace('{present}', String(q.present)).replace('{required}', String(q.required))}
+              </span>
+            )}
+            {totalMins > 0 && <span className={chip}><Hourglass size={12} className="text-orange-400" />{t.heroTotalTime.replace('{n}', String(totalMins))}</span>}
           </div>
 
-          <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400">{t.agendaPreview}</p>
+          <p className="relative mt-4 text-[10px] font-bold uppercase tracking-widest text-stone-400">{t.agendaPreview}</p>
           {shown.length === 0 ? <p className="mt-1 text-xs text-stone-400">{t.agendaEmpty}</p> : (
-            <ol className="mt-1.5 space-y-1">
-              {shown.map((i, n) => (
-                <li key={i.id} className="flex items-center gap-2 text-sm text-stone-800 min-w-0">
-                  <span className="w-5 h-5 rounded-md bg-stone-100 text-stone-500 text-[10px] font-bold flex items-center justify-center flex-shrink-0">{n + 1}</span>
-                  <span className="truncate">{i.title || i.dealName || '—'}</span>
-                </li>
-              ))}
-              {next.agenda.length > shown.length && <li className="text-[11px] text-stone-400 pl-7">{t.moreItems.replace('{n}', String(next.agenda.length - shown.length))}</li>}
+            <ol className="relative mt-2 space-y-1.5">
+              {shown.map((i, n) => {
+                const eligible = eligibleVoters(i, next.members).length || voters.length;
+                const cast = i.votes.length;
+                const sub = [i.presenter, i.durationMins ? t.heroMins.replace('{n}', String(i.durationMins)) : ''].filter(Boolean).join(' · ');
+                return (
+                  <li key={i.id} className="group flex items-center gap-3 min-w-0 rounded-2xl px-2.5 py-2 ring-1 ring-transparent hover:ring-violet-100 hover:bg-violet-50/40 transition-colors">
+                    <span className={cn('w-7 h-7 rounded-xl text-xs font-bold flex items-center justify-center flex-shrink-0 text-stone-700', tileTone(n))}>{n + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-stone-800 truncate">{i.title || i.dealName || '—'}</p>
+                      {sub && <p className="text-[11px] text-stone-500 truncate">{sub}</p>}
+                    </div>
+                    {i.resolution ? (
+                      <span className={cn(pill, OUTCOME_TONE[i.resolution.outcome].chip)}>{label(t.outcomes, i.resolution.outcome)}</span>
+                    ) : cast > 0 ? (
+                      <span className="hidden sm:flex flex-col items-end gap-1 flex-shrink-0" title={t.heroVotes.replace('{v}', String(cast)).replace('{n}', String(eligible))}>
+                        <span className="text-[11px] font-semibold text-violet-700 tabular-nums">{t.heroVotes.replace('{v}', String(cast)).replace('{n}', String(eligible))}</span>
+                        <span className="w-20 h-1.5 rounded-full bg-violet-100 overflow-hidden"><span className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400" style={{ width: `${Math.min(100, (cast / Math.max(1, eligible)) * 100)}%` }} /></span>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-medium text-stone-400 flex-shrink-0">{t.pending}</span>
+                    )}
+                  </li>
+                );
+              })}
+              {next.agenda.length > shown.length && <li className="text-[11px] text-stone-400 pl-12">{t.moreItems.replace('{n}', String(next.agenda.length - shown.length))}</li>}
             </ol>
           )}
 
-          <div className="mt-auto pt-4 flex items-center gap-3">
-            {next.members.length > 0 && avatars(next.members, 5)}
-            <button type="button" onClick={() => navigate(`/investment-committee/${next.id}`)}
-              className={cn(CTA_PRIMARY, 'ml-auto')}>
-              {t.openMeetingFull}<ArrowUpRight size={13} />
-            </button>
+          <div className="relative mt-auto pt-4 flex flex-wrap items-center gap-3">
+            {next.members.length > 0 && (
+              <div className="flex items-center gap-2 min-w-0">
+                {avatars(next.members, 5)}
+                <span className="text-[11px] text-stone-500 whitespace-nowrap">{t.heroMembers.replace('{n}', String(next.members.length)).replace('{v}', String(voters.length))}</span>
+              </div>
+            )}
+            <div className="ml-auto flex items-center gap-2">
+              {next.link && (
+                <a href={next.link} target="_blank" rel="noopener noreferrer" className={CTA_SECONDARY}>
+                  <Video size={14} />{t.heroJoin}
+                </a>
+              )}
+              <button type="button" onClick={() => navigate(`/investment-committee/${next.id}`)} className={CTA_PRIMARY}>
+                {t.openMeetingFull}<ArrowUpRight size={13} />
+              </button>
+            </div>
           </div>
         </div>
       </section>
