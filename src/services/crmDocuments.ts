@@ -1,4 +1,4 @@
-import { zohoList, zohoGetById, zohoCreate, zohoDelete, portalDelete, zohoGetAttachments, zohoDownloadAttachment, portalList, portalGetById, zohoUploadFile, portalUploadFile, downloadFieldFile } from './zohoApi';
+import { zohoList, zohoGetById, zohoCreate, zohoDelete, zohoUpdate, portalUpdate, portalDelete, zohoGetAttachments, zohoDownloadAttachment, portalList, portalGetById, zohoUploadFile, portalUploadFile, downloadFieldFile } from './zohoApi';
 import { loadRole } from './oauth';
 import { portalCreate } from './zohoApi';
 import { liveAuthorName } from '../lib/liveAuthorName';
@@ -131,6 +131,8 @@ export async function fetchCRMDocumentById(id: string): Promise<CRMDocument | nu
 export async function createCRMDocumentFromFile(
   fields: Omit<CRMDocumentFields, 'fileUrl' | 'fileUploadId' | 'fileName' | 'fileSize'>,
   file: File,
+  /** An investor uploading for a company: the founder's Contact, so the founder's portal returns the document too. */
+  link?: { contactId: string },
 ): Promise<CRMDocument> {
   const isFounder = loadRole() === 'founder';
 
@@ -146,11 +148,27 @@ export async function createCRMDocumentFromFile(
     ? await portalUploadFile(file, file.name)
     : await zohoUploadFile(file, file.name);
   payload[FILE_UPLOAD_FIELD] = [{ file_id: fileId }];
+  if (link?.contactId && !isFounder) payload['Contacts'] = { id: link.contactId };
 
   const id = isFounder ? await portalCreate(MODULE, payload) : await zohoCreate(MODULE, payload);
   const created = await fetchCRMDocumentById(id);
   if (!created) throw new Error('Document was created but could not be read back.');
   return created;
+}
+
+/**
+ * Edit a document's details (name, type, visibility, description) — the file
+ * itself is not replaced. Founders write through the portal (Zoho decides
+ * whether their profile may edit the record), investors with their own token.
+ */
+export async function updateCRMDocumentDetails(
+  id: string, fields: Pick<CRMDocumentFields, 'documentName' | 'documentType' | 'visibility' | 'description'>,
+): Promise<void> {
+  const payload = {
+    [FIELD_MAP.documentName]: fields.documentName.trim(), [FIELD_MAP.documentType]: fields.documentType || null,
+    [FIELD_MAP.visibility]: fields.visibility || null, [FIELD_MAP.description]: fields.description.trim() || null,
+  };
+  await (loadRole() === 'founder' ? portalUpdate(MODULE, id, payload) : zohoUpdate(MODULE, id, payload));
 }
 
 function base64ToBlob(fileData: string, mimeType?: string): Blob {

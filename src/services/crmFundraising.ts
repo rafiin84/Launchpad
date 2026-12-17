@@ -10,12 +10,18 @@
  *    founder-reported amounts, use of funds, conversations. Founders never
  *    send the confirmation fields — those must also be Read-only for the
  *    Founder profile in the portal's Field Permissions.
- *  - An investor (own token) reads the rounds CRM lets them see and writes ONLY
- *    the confirmation fields (`confirmRound`), optionally linking the
- *    Investments record that backs it.
+ *  - An investor (own token) reads the rounds CRM lets them see, writes the
+ *    confirmation fields (`confirmRound`), and can also add or edit a round and
+ *    its conversations for the company (`createRoundForCompany`,
+ *    `updateRoundForCompany`, `mutateConversations`) — same module, same
+ *    fields, so the founder sees the change on their own page. An investor-
+ *    created round carries the founder's `Contact` (read from the company
+ *    record), which is what makes it appear in the founder's portal.
  */
-import { portalCreate, portalGetById, portalList, portalUpdate, zohoList, zohoUpdate, type ZohoRecord } from './zohoApi';
+import { portalCreate, portalGetById, portalList, portalUpdate, zohoCreate, zohoGetById, zohoList, zohoUpdate, type ZohoRecord } from './zohoApi';
 import { addNotification } from './notifications';
+import { loadRole } from './oauth';
+import { fetchFounderLink } from './founderLink';
 import {
   CONFIRMATION, parseConversations, parseUseOfFunds, stringifyList, toNumber,
   type Conversation, type FundraisingRound, type RoundInput,
@@ -109,15 +115,50 @@ export async function updateRound(previous: FundraisingRound, i: RoundInput, ctx
   }
 }
 
+/** The investor team adds a round for a company. Founder_Email stays the founder's, so they are notified of it and of later reviews. */
+export async function createRoundForCompany(i: RoundInput, founderCompanyId: string, user: { name: string; email: string }): Promise<string> {
+  const link = await fetchFounderLink(founderCompanyId);
+  const payload: Record<string, unknown> = {
+    ...founderPayload(i, { founderCompanyId, companyName: link.companyName, user }),
+    Founder_Email: link.founderEmail || null, Contact: { id: link.contactId },
+  };
+  for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
+  const id = await zohoCreate(FUNDRAISING_MODULE, payload);
+  if (link.founderEmail) {
+    void notify({
+      type: 'company_update', title: 'Fundraising round added by your investors',
+      message: `${user.name} added the ${i.stage} round "${i.name.trim()}" (${i.status})`,
+      actor: user.name, actorRole: 'investor', targetRole: 'founder', targetEmail: link.founderEmail, link: '/fundraising',
+    });
+  }
+  return id;
+}
+
+/** The investor team edits a round's terms and figures (never the founder's email or the confirmation fields). */
+export async function updateRoundForCompany(previous: FundraisingRound, i: RoundInput, user: { name: string; email: string }): Promise<void> {
+  const payload = founderPayload(i, { founderCompanyId: previous.founderCompanyId, companyName: '', user });
+  payload.Founder_Email = previous.founderEmail || null;
+  await zohoUpdate(FUNDRAISING_MODULE, previous.id, payload);
+  if (previous.founderEmail) {
+    void notify({
+      type: 'company_update', title: 'Fundraising round updated by your investors',
+      message: `${user.name} updated "${i.name.trim()}"${previous.status !== i.status ? ` (now ${i.status})` : ''}`,
+      actor: user.name, actorRole: 'investor', targetRole: 'founder', targetEmail: previous.founderEmail, link: '/fundraising',
+    });
+  }
+}
+
 /**
  * Change the round's conversation list. A fresh read first, so a second tab's
  * edit since this page loaded isn't overwritten; then the whole list is written
  * (Zoho replaces a field's value on write).
  */
 export async function mutateConversations(roundId: string, change: (list: Conversation[]) => Conversation[], userName: string): Promise<Conversation[]> {
-  const fresh = await portalGetById(FUNDRAISING_MODULE, roundId, 'Funding_Conversations');
+  const founder = loadRole() === 'founder';
+  const fresh = founder ? await portalGetById(FUNDRAISING_MODULE, roundId, 'Funding_Conversations') : await zohoGetById(FUNDRAISING_MODULE, roundId, 'Funding_Conversations');
   const next = change(parseConversations(fresh?.['Funding_Conversations']));
-  await portalUpdate(FUNDRAISING_MODULE, roundId, { Funding_Conversations: stringifyList(next), Last_Updated_By: userName });
+  const data = { Funding_Conversations: stringifyList(next), Last_Updated_By: userName };
+  if (founder) await portalUpdate(FUNDRAISING_MODULE, roundId, data); else await zohoUpdate(FUNDRAISING_MODULE, roundId, data);
   return next;
 }
 

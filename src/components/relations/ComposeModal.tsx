@@ -3,22 +3,23 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
-import { FOUNDER_TYPES, INVESTOR_TYPES, newId, type ItemType, type Role } from '../../lib/investorRelations';
-import { emptyItemInput, type ItemInput } from '../../services/crmInvestorRelations';
+import { FOUNDER_TYPES, INVESTOR_TYPES, newId, type ItemType, type RelationItem, type Role } from '../../lib/investorRelations';
+import { emptyItemInput, inputFromItem, type ItemInput } from '../../services/crmInvestorRelations';
 import { cn } from '../../lib/cn';
 import { TYPE_META, typeLabel, type RelText } from './relationsFormat';
 
 /**
- * Start a new item. A founder can send an investor update or a message; the
- * investor team can send a message, log/schedule a meeting, or raise a
- * follow-up or information request. Each type shows only its own fields.
+ * Start a new item, or (`editing`) change one this side wrote. A founder can
+ * send an investor update or a message; the investor team can send a message,
+ * log/schedule a meeting, or raise a follow-up or information request. Each
+ * type shows only its own fields; an item's type is fixed once sent.
  */
-export default function ComposeModal({ role, initialType, saving, error, t, onSend, onClose }: {
-  role: Role; initialType: ItemType; saving: boolean; error: string; t: RelText;
+export default function ComposeModal({ role, initialType, editing, saving, error, t, onSend, onClose }: {
+  role: Role; initialType: ItemType; editing?: RelationItem; saving: boolean; error: string; t: RelText;
   onSend: (input: ItemInput) => void; onClose: () => void;
 }) {
   const types = role === 'Founder' ? FOUNDER_TYPES : INVESTOR_TYPES;
-  const [v, setV] = useState<ItemInput>(() => emptyItemInput(types.includes(initialType) ? initialType : types[0]));
+  const [v, setV] = useState<ItemInput>(() => (editing ? inputFromItem(editing) : emptyItemInput(types.includes(initialType) ? initialType : types[0])));
   const [problem, setProblem] = useState('');
   const [dirty, setDirty] = useState(false);
   const set = <K extends keyof ItemInput>(k: K, value: ItemInput[K]) => { setV(p => ({ ...p, [k]: value })); setDirty(true); setProblem(''); };
@@ -39,12 +40,12 @@ export default function ComposeModal({ role, initialType, saving, error, t, onSe
 
   const showReplies = role === 'Investor';
   return (
-    <ModalFrame title={t.composeTitle.replace('{type}', typeLabel(t, v.type).toLowerCase())} onClose={close} wide
-      footer={<><Button variant="outline" onClick={close} disabled={saving}>{t.cancel}</Button><Button variant="primary" onClick={send} disabled={saving}>{saving ? t.saving : t.sendBtn}</Button></>}>
+    <ModalFrame title={(editing ? t.editTitle : t.composeTitle).replace('{type}', typeLabel(t, v.type).toLowerCase())} onClose={close} wide
+      footer={<><Button variant="outline" onClick={close} disabled={saving}>{t.cancel}</Button><Button variant="primary" onClick={send} disabled={saving}>{saving ? t.saving : editing ? t.saveChanges : t.sendBtn}</Button></>}>
       <div className="space-y-4">
         {(error || problem) && <div role="alert" className="bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl px-4 py-2.5">{error || problem}</div>}
 
-        <div role="radiogroup" aria-label={t.newItem} className={cn('grid gap-2', types.length > 2 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2')}>
+        {!editing && <div role="radiogroup" aria-label={t.newItem} className={cn('grid gap-2', types.length > 2 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2')}>
           {types.map(type => {
             const meta = TYPE_META[type];
             const on = v.type === type;
@@ -56,7 +57,7 @@ export default function ComposeModal({ role, initialType, saving, error, t, onSe
               </button>
             );
           })}
-        </div>
+        </div>}
 
         <Input label={`${t.subject} *`} value={v.subject} placeholder={v.type === 'Update' ? t.subjectUpdatePh : undefined} onChange={e => set('subject', e.target.value)} />
 

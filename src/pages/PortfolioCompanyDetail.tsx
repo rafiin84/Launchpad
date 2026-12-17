@@ -298,17 +298,23 @@ export default function PortfolioCompanyDetail() {
       )}
       {activeTab === 'fundraising' && (
         <InvestorFundraisingTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null} portfolioId={record.id}
-          reviewerName={currentUser?.name ?? ''} t={all.fundraising} locale={locale} />
+          user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.fundraising} locale={locale} />
       )}
       {activeTab === 'relations' && (
         <InvestorRelationsTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null} companyName={record.companyName}
           user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.relations} locale={locale} />
       )}
-      {activeTab === 'activities' && <ActivitiesTab companyId={record.id} companyNames={companyNames} locale={locale} t={t} />}
-      {activeTab === 'documents' && <DocumentsTab companyNames={companyNames} mode="investor" locale={locale} t={t} />}
+      {activeTab === 'activities' && (
+        <ActivitiesTab companyId={record.id} companyNames={companyNames} postCompanyName={(profile?.data?.name || record.companyName || '').trim()}
+          authorName={currentUser?.name ?? ''} locale={locale} t={t} />
+      )}
+      {activeTab === 'documents' && (
+        <DocumentsTab companyNames={companyNames} mode="investor" authorName={currentUser?.name ?? ''} tagName={(profile?.data?.name || record.companyName || '').trim()}
+          founderCompanyId={profile === undefined ? null : profile?.recordId ?? null} locale={locale} t={t} />
+      )}
       {activeTab === 'milestones' && (
-        <InvestorMilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null}
-          reviewerName={currentUser?.name ?? ''} t={all.milestonesHub} relT={all.relations} locale={locale} />
+        <InvestorMilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null} companyName={record.companyName}
+          user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.milestonesHub} relT={all.relations} locale={locale} />
       )}
       </div>
     </div>

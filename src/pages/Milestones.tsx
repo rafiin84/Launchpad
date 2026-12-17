@@ -166,7 +166,7 @@ function MilestonesPage() {
       )}
 
       {opened && ctx && (
-        <MilestoneDrawer m={opened} role="Founder" t={t} locale={locale} today={today} founder={ctx} reload={() => load(true)}
+        <MilestoneDrawer m={opened} role="Founder" t={t} locale={locale} today={today} editor={ctx} reload={() => load(true)}
           onClose={() => setOpenId('')} onEdit={() => { setOpenId(''); setFormError(''); setForm({ m: opened }); }} />
       )}
       {form && (

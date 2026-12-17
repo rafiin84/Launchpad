@@ -21,10 +21,11 @@
  *    approving their own report; the app also never sends them from a founder.
  */
 import {
-  zohoGetById, zohoList, zohoUpdate, portalCreate, portalGetById, portalList, portalUpdate, type ZohoRecord,
+  zohoCreate, zohoGetById, zohoList, zohoUpdate, portalCreate, portalGetById, portalList, portalUpdate, type ZohoRecord,
 } from './zohoApi';
 import { addNotification } from './notifications';
 import { loadRole } from './oauth';
+import { fetchFounderLink } from './founderLink';
 import {
   METRICS, STATUS, AGREED_VALUE, nextVersion, normalizeStatus, parseAgreed, parseAgreedSnapshot, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
   type FinanceReport, type Frequency, type MetricKey, type Metrics,
@@ -107,6 +108,16 @@ export async function fetchAllFinanceReports(): Promise<FinanceReport[]> {
   return records.map(fromRecord).filter(r => r.status !== STATUS.draft && isFrequency(r.frequency));
 }
 
+/**
+ * Every version of one company's reports the investor's token can read, drafts
+ * included — used only to number an investor's new version so it never
+ * collides with a founder's draft for the same period. Never shown.
+ */
+async function allVersionsForInvestor(founderCompanyId: string): Promise<FinanceReport[]> {
+  const records = await zohoList(FINANCE_MODULE, { per_page: '200', fields: FIELDS });
+  return records.map(fromRecord).filter(r => r.founderCompanyId === founderCompanyId && isFrequency(r.frequency));
+}
+
 /** A founder's own reports, drafts included — Zoho returns only the portal user's own records. */
 export async function fetchReportsForFounder(): Promise<FinanceReport[]> {
   const records = await portalList(FINANCE_MODULE, { per_page: '200', fields: FIELDS });
@@ -167,6 +178,55 @@ export async function saveFounderReport(i: SubmitInput): Promise<string> {
       type: 'company_update', title: 'Finance report submitted',
       message: `${i.companyName} submitted the ${periodLabel(i.frequency, i.year, i.number)} finance report${version > 1 ? ` (version ${version})` : ''}`,
       actor: i.submitter.name, actorRole: 'founder', targetRole: 'investor', link: '/portfolio',
+    });
+  }
+  return id;
+}
+
+export interface InvestorSubmitInput {
+  founderCompanyId: string;
+  frequency: Frequency;
+  year: number;
+  number: number;
+  currency: string;
+  metrics: Metrics;
+  notes: string;
+  author: { name: string; email: string };
+  agreed: MetricKey[] | null;
+}
+
+/**
+ * An investor records a finance update for a company — in the same module and
+ * the same shape as a founder's, so it appears on the founder's Finance Updates
+ * page too. It is always a submitted version (an investor has no drafts) and,
+ * like a founder's correction, editing a period writes the next version rather
+ * than changing an old one. The founder's Contact is set from the company
+ * record: without it the founder's portal would never return the record.
+ * Submitted_By / Submitted_By_Email are the investor's, so every version says
+ * who entered it.
+ */
+export async function saveInvestorReport(i: InvestorSubmitInput): Promise<string> {
+  const [link, all] = await Promise.all([fetchFounderLink(i.founderCompanyId), allVersionsForInvestor(i.founderCompanyId)]);
+  const versions = groupByPeriod(all).get(periodKey({ frequency: i.frequency, year: i.year, number: i.number })) ?? [];
+  const version = nextVersion(versions);
+  const { start, end } = periodBounds(i.frequency, i.year, i.number);
+  const payload: Record<string, unknown> = {
+    Name: `${link.companyName || 'Company'} · ${periodLabel(i.frequency, i.year, i.number)} · v${version}`,
+    Founder_Company: { id: i.founderCompanyId }, Contact: { id: link.contactId },
+    Frequency: i.frequency, Period_Year: i.year, Period_Number: i.number, Period_Start: start, Period_End: end,
+    Report_Currency: i.currency, Version: version, Founder_Notes: i.notes.trim() || null,
+    Submitted_By: i.author.name, Submitted_By_Email: i.author.email,
+    Review_Status: STATUS.submitted, Submitted_On: zohoNow(),
+    Agreed_Metrics: i.agreed && i.agreed.length ? i.agreed.join(',') : null,
+  };
+  for (const def of METRICS) payload[def.field] = i.metrics[def.key];
+  for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
+  const id = await zohoCreate(FINANCE_MODULE, payload);
+  if (link.founderEmail) {
+    void notify({
+      type: 'company_update', title: 'Finance update added by your investors',
+      message: `${i.author.name} recorded the ${periodLabel(i.frequency, i.year, i.number)} finance update${version > 1 ? ` (version ${version})` : ''}`,
+      actor: i.author.name, actorRole: 'investor', targetRole: 'founder', targetEmail: link.founderEmail, link: '/finance-updates',
     });
   }
   return id;

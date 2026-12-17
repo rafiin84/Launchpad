@@ -1,28 +1,40 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Info, RefreshCw, Rocket, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Info, Pencil, Plus, RefreshCw, Rocket, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
-import { confirmRound, fetchRoundsForInvestor } from '../../services/crmFundraising';
+import { confirmRound, createRoundForCompany, fetchRoundsForInvestor, mutateConversations, updateRoundForCompany } from '../../services/crmFundraising';
+import { NoFounderContactError } from '../../services/founderLink';
 import { fetchInvestments, isPermissionError, type InvestmentRecord } from '../../services/crmInvestments';
-import { CONFIRMATION, isOpen, totalsByCurrency, toNumber, type FundraisingRound } from '../../lib/fundraising';
+import {
+  CONFIRMATION, FundraisingFieldFullError, emptyRoundInput, inputFromRound, isOpen, totalsByCurrency, toNumber,
+  type Conversation, type FundraisingRound, type RoundInput,
+} from '../../lib/fundraising';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import RoundCard from './RoundCard';
 import RoundDrawer from './RoundDrawer';
-import { confirmLabel, money, type FrText } from './fundraisingFormat';
+import RoundFormModal from './RoundFormModal';
+import { confirmLabel, money, useFundraisingOptions, type FrText } from './fundraisingFormat';
 
 /**
- * The investor's Fundraising tab on a company: the founder's rounds (read with
- * the investor's own token), live-refreshed, and a Review action that records
- * whether the investment is confirmed — the only thing an investor writes here.
+ * The investor's Fundraising tab on a company: the company's rounds (read with
+ * the investor's own token), live-refreshed. The investor can add or edit a
+ * round and its conversations — same Fundraising_Funding records the founder
+ * works on, so both sides see every change — and Review whether the
+ * investment is confirmed (the confirmation fields only an investor writes).
  */
-export default function InvestorFundraisingTab({ founderCompanyId, portfolioId, reviewerName, t, locale }: {
+export default function InvestorFundraisingTab({ founderCompanyId, portfolioId, user, t, locale }: {
   /** The founder's Founder_Companies id. undefined = still resolving, null = no founder profile. */
   founderCompanyId: string | null | undefined;
   /** The investor's Companies (Portfolios) record id — used to offer this company's Investments records. */
   portfolioId: string;
-  reviewerName: string; t: FrText; locale: string;
+  user: { name: string; email: string }; t: FrText; locale: string;
 }) {
+  const reviewerName = user.name;
+  const options = useFundraisingOptions(false);
+  const [form, setForm] = useState<null | { round: FundraisingRound | null }>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
   const [rounds, setRounds] = useState<FundraisingRound[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -39,7 +51,33 @@ export default function InvestorFundraisingTab({ founderCompanyId, portfolioId, 
   }, [founderCompanyId, t.loadFailed]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load from CRM
   useEffect(() => { void load(); }, [load]);
-  useLiveRefresh(() => { if (!reviewing) void load(true); }, 60_000, !!founderCompanyId);
+  useLiveRefresh(() => { if (!reviewing && !form) void load(true); }, 60_000, !!founderCompanyId);
+
+  const failText = (err: unknown) => err instanceof NoFounderContactError ? t.invNoContact : isPermissionError(err) ? t.invNoPermission
+    : err instanceof FundraisingFieldFullError ? t.fieldFull : err instanceof Error && err.message ? err.message : t.saveFailed;
+
+  async function save(input: RoundInput) {
+    if (!founderCompanyId || !form) return;
+    setSaving(true); setFormError('');
+    try {
+      if (form.round) await updateRoundForCompany(form.round, input, user); else await createRoundForCompany(input, founderCompanyId, user);
+      setForm(null); setNotice(t.saved);
+      await load(true);
+    } catch (err) { setFormError(failText(err)); }
+    finally { setSaving(false); }
+  }
+
+  const conversationsFor = (round: FundraisingRound) => async (change: (list: Conversation[]) => Conversation[]) => {
+    try {
+      const next = await mutateConversations(round.id, change, user.name);
+      setRounds(rs => rs.map(r => (r.id === round.id ? { ...r, conversations: next } : r)));
+      setNotice(t.convSaved);
+    } catch (err) {
+      setNotice('');
+      throw new Error(failText(err), { cause: err });
+    }
+  };
+  const openForm = (round: FundraisingRound | null) => { setFormError(''); setNotice(''); setForm({ round }); };
 
   if (founderCompanyId === undefined || loading) return <div className="h-40 bg-white border border-gray-100 rounded-3xl animate-pulse" aria-busy="true" aria-label={t.loading} />;
   if (founderCompanyId === null) return <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl px-4 py-3">{t.invEmpty}</p>;
@@ -60,7 +98,10 @@ export default function InvestorFundraisingTab({ founderCompanyId, portfolioId, 
 
   return (
     <div className="space-y-4">
-      <p className="flex items-start gap-2 text-xs text-gray-500"><Info size={14} className="mt-0.5 shrink-0 text-gray-400" />{t.invScope}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="flex items-start gap-2 text-xs text-gray-500 flex-1 min-w-0"><Info size={14} className="mt-0.5 shrink-0 text-gray-400" />{t.invScope}</p>
+        <Button variant="primary" size="sm" onClick={() => openForm(null)}><Plus size={12} className="mr-1.5" />{t.newRound}</Button>
+      </div>
       {notice && <div role="status" className="text-sm rounded-2xl px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-100">{notice}</div>}
       {totals.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -80,12 +121,22 @@ export default function InvestorFundraisingTab({ founderCompanyId, portfolioId, 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {sorted.map(r => (
             <RoundCard key={r.id} round={r} t={t} locale={locale} onOpen={() => setOpenId(r.id)}
-              action={<Button variant="outline" size="sm" onClick={() => setReviewing(r)}><ShieldCheck size={12} className="mr-1.5" />{t.invConfirm}</Button>} />
+              action={<span className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => openForm(r)}><Pencil size={12} className="mr-1.5" />{t.editRound}</Button>
+                <Button variant="outline" size="sm" onClick={() => setReviewing(r)}><ShieldCheck size={12} className="mr-1.5" />{t.invConfirm}</Button>
+              </span>} />
           ))}
         </div>
       )}
 
-      {opened && <RoundDrawer round={opened} t={t} locale={locale} onClose={() => setOpenId('')} onReview={() => { setOpenId(''); setReviewing(opened); }} />}
+      {opened && (
+        <RoundDrawer round={opened} t={t} locale={locale} onClose={() => setOpenId('')} onReview={() => { setOpenId(''); setReviewing(opened); }}
+          onEdit={() => { setOpenId(''); openForm(opened); }} onConversations={conversationsFor(opened)} />
+      )}
+      {form && (
+        <RoundFormModal initial={form.round ? inputFromRound(form.round) : emptyRoundInput(rounds[0]?.currency || 'INR')} isNew={!form.round}
+          options={options} saving={saving} error={formError} t={t} locale={locale} onSave={i => void save(i)} onClose={() => { if (!saving) setForm(null); }} />
+      )}
       {reviewing && (
         <ConfirmModal round={reviewing} portfolioId={portfolioId} reviewerName={reviewerName} t={t} locale={locale}
           onClose={() => setReviewing(null)} onSaved={() => { setReviewing(null); setNotice(t.confirmSaved); void load(true); }} />

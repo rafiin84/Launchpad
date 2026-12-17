@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, CalendarDays, CheckCircle2, Circle, ExternalLink, Lock, MapPin, Send, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CheckCircle2, Circle, ExternalLink, Lock, MapPin, Pencil, Send, Users } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Select, Textarea } from '../ui/Input';
 import { Pill } from '../reports/reportUi';
@@ -7,7 +7,8 @@ import {
   MEETING_STATUSES, RelationsFieldFullError, THREAD_STATUSES, founderCanReply, isClosed, isOverdue, requestProgress,
   type ActionItem, type RelationItem, type Role,
 } from '../../lib/investorRelations';
-import { answerRequestedItems, investorUpdate, reply, toggleActionItem } from '../../services/crmInvestorRelations';
+import { answerRequestedItems, editItem, investorUpdate, reply, toggleActionItem, type ItemInput } from '../../services/crmInvestorRelations';
+import ComposeModal from './ComposeModal';
 import { isPermissionError } from '../../services/crmInvestments';
 import { cn } from '../../lib/cn';
 import { STATUS_TONE, TYPE_META, formatWhen, statusLabel, typeLabel, type RelText } from './relationsFormat';
@@ -25,6 +26,9 @@ export default function RelationDetail({ item, role, t, locale, user, companyNam
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [draft, setDraft] = useState('');
   const [summary, setSummary] = useState(item.meetingSummary);
+  const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
   const [answers, setAnswers] = useState(() => Object.fromEntries(item.requestedItems.map(r => [r.id, { provided: r.provided, response: r.response }])));
 
   const failText = (err: unknown) => isPermissionError(err) ? (role === 'Founder' ? t.noPermission : t.invNoPermission)
@@ -33,6 +37,14 @@ export default function RelationDetail({ item, role, t, locale, user, companyNam
     setBusy(true); setMessage(null);
     try { await fn(); setMessage({ ok: true, text: ok }); await reload(); } catch (err) { setMessage({ ok: false, text: failText(err) }); } finally { setBusy(false); }
   }
+
+  async function saveEdit(input: ItemInput) {
+    setEditSaving(true); setEditError('');
+    try { await editItem(item, input, role, user, companyName); setEditing(false); setMessage({ ok: true, text: t.edited }); await reload(); }
+    catch (err) { setEditError(failText(err)); }
+    finally { setEditSaving(false); }
+  }
+  const canEdit = item.authorRole === role;
 
   const canReply = role === 'Investor' ? !isClosed(item) : founderCanReply(item);
   const canTick = (a: ActionItem) => role === 'Investor' || a.owner === 'Founder';
@@ -55,6 +67,9 @@ export default function RelationDetail({ item, role, t, locale, user, companyNam
             <h2 className="mt-1.5 text-lg font-bold text-gray-900 break-words">{item.subject}</h2>
             <p className="text-[11px] text-gray-500">{item.authorName || roleName(item.authorRole)} · {roleName(item.authorRole)} · {formatWhen(item.createdTime, locale)}</p>
           </div>
+          {canEdit && (
+            <Button variant="outline" size="sm" className="shrink-0" disabled={busy} onClick={() => { setEditError(''); setEditing(true); }}><Pencil size={12} className="mr-1.5" />{t.editItem}</Button>
+          )}
         </div>
         {role === 'Investor' && (
           <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -188,6 +203,10 @@ export default function RelationDetail({ item, role, t, locale, user, companyNam
           <p className="flex items-center gap-1.5 text-xs text-gray-400"><Lock size={12} />{isClosed(item) ? t.closedNote : t.repliesOff}</p>
         )}
       </footer>
+      {editing && (
+        <ComposeModal role={role} initialType={item.type} editing={item} saving={editSaving} error={editError} t={t}
+          onSend={i => void saveEdit(i)} onClose={() => { if (!editSaving) setEditing(false); }} />
+      )}
     </article>
   );
 }

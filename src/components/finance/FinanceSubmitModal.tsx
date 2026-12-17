@@ -31,7 +31,7 @@ const GROUP_TINT: Record<(typeof METRIC_GROUPS)[number]['id'], string> = {
  * the check step is where a typo gets caught. Saving a draft skips the check.
  */
 export default function FinanceSubmitModal({
-  frequencies, currencies, existing, initial, agreed, today, locale, saving, error, t, onSave, onClose,
+  frequencies, currencies, existing, initial, agreed, today, locale, saving, error, t, onSave, onClose, allowDraft = true,
 }: {
   frequencies: Frequency[];
   currencies: string[];
@@ -47,6 +47,8 @@ export default function FinanceSubmitModal({
   t: FinText;
   onSave: (values: SubmitValues, asDraft: boolean) => void;
   onClose: () => void;
+  /** false for an investor: what they enter is always a submitted version. */
+  allowDraft?: boolean;
 }) {
   const [frequency, setFrequency] = useState<Frequency>(initial.frequency);
   const [year, setYear] = useState(initial.year);
@@ -120,7 +122,7 @@ export default function FinanceSubmitModal({
   const footer = step === 'edit' ? (
     <>
       <Button type="button" variant="outline" onClick={close} disabled={saving}>{t.cancel}</Button>
-      <Button type="button" variant="outline" onClick={() => { if (check(true)) save(true); }} disabled={saving}>{saving ? t.saving : t.saveDraft}</Button>
+      {allowDraft && <Button type="button" variant="outline" onClick={() => { if (check(true)) save(true); }} disabled={saving}>{saving ? t.saving : t.saveDraft}</Button>}
       <Button type="button" variant="primary" onClick={() => { if (check(false)) setStep('review'); }} disabled={saving}>{t.continueToReview}</Button>
     </>
   ) : (

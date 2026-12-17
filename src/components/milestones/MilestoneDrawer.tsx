@@ -19,12 +19,13 @@ import { catLabel, categoryMeta, dueText, fmtValue, priorityLabel, reviewLabel, 
 type Tab = 'overview' | 'progress' | 'files' | 'followups';
 
 /**
- * One milestone in full. Founder: edit, post progress, manage files, answer
- * follow-ups. Investor: read everything, review and follow up.
+ * One milestone in full. Both sides (given an `editor` context): edit, post
+ * progress, manage files, follow up. Investor only: review.
  */
-export default function MilestoneDrawer({ m, role, t, locale, today, founder, reviewer, onEdit, onClose, reload }: {
+export default function MilestoneDrawer({ m, role, t, locale, today, editor, reviewer, onEdit, onClose, reload }: {
   m: Milestone; role: Role; t: MsText; locale: string; today: string;
-  founder?: FounderContext; reviewer?: { name: string };
+  /** The signed-in user and company — enables progress and files. */
+  editor?: FounderContext; reviewer?: { name: string };
   onEdit?: () => void; onClose: () => void; reload: () => Promise<void>;
 }) {
   const [tab, setTab] = useState<Tab>(role === 'Founder' && openFollowUps(m) > 0 ? 'followups' : 'overview');
@@ -78,8 +79,8 @@ export default function MilestoneDrawer({ m, role, t, locale, today, founder, re
           {msg && <p role={msg.ok ? 'status' : 'alert'} className={cn('text-xs rounded-xl px-3 py-2', msg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>{msg.text}</p>}
 
           {tab === 'overview' && <Overview m={m} t={t} locale={locale} />}
-          {tab === 'progress' && <ProgressTab m={m} t={t} locale={locale} editable={role === 'Founder' && !!founder && m.status !== 'Cancelled'} busy={busy}
-            onPost={u => founder && void run(() => postProgress(m, u, founder), t.posted)} />}
+          {tab === 'progress' && <ProgressTab m={m} t={t} locale={locale} editable={!!editor && m.status !== 'Cancelled'} busy={busy}
+            onPost={u => editor && void run(() => postProgress(m, u, editor), t.posted)} />}
           {tab === 'files' && (
             <section>
               {m.files.length === 0 ? <p className="text-sm text-gray-400 text-center py-6">{t.filesEmpty}</p> : (
@@ -90,13 +91,13 @@ export default function MilestoneDrawer({ m, role, t, locale, today, founder, re
                       <span className="flex-1 min-w-0 text-sm text-gray-800 truncate">{f.fileName || f.attachmentId}</span>
                       <button type="button" aria-label={f.fileName} disabled={busy} className="p-1.5 rounded-full text-gray-400 hover:text-indigo-600 hover:bg-indigo-50"
                         onClick={() => void openMilestoneFile(m, f.attachmentId).then(url => { window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60_000); }).catch(() => setMsg({ ok: false, text: t.fileFailed }))}><Download size={14} /></button>
-                      {role === 'Founder' && <button type="button" aria-label={t.remove} disabled={busy} className="p-1.5 rounded-full text-gray-300 hover:text-rose-500 hover:bg-rose-50"
+                      {editor && <button type="button" aria-label={t.remove} disabled={busy} className="p-1.5 rounded-full text-gray-300 hover:text-rose-500 hover:bg-rose-50"
                         onClick={() => { if (window.confirm(t.removeConfirm)) void run(() => removeMilestoneFile(m, f.attachmentId), t.saved); }}><Trash2 size={14} /></button>}
                     </li>
                   ))}
                 </ul>
               )}
-              {role === 'Founder' && (
+              {editor && (
                 <>
                   <input ref={fileInput} type="file" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(() => uploadMilestoneFile(m, f), t.saved); }} />
                   <Button variant="outline" size="sm" className="mt-3" disabled={busy || m.files.length >= MAX_FILES} onClick={() => fileInput.current?.click()}>
@@ -108,7 +109,7 @@ export default function MilestoneDrawer({ m, role, t, locale, today, founder, re
             </section>
           )}
           {tab === 'followups' && <FollowUpsTab m={m} role={role} t={t} locale={locale} busy={busy}
-            onSend={body => void run(() => addFollowUp(m, body, role, role === 'Founder' ? { name: founder?.user.name ?? '' } : reviewer ?? { name: '' }, founder?.companyName), t.sent)}
+            onSend={body => void run(() => addFollowUp(m, body, role, role === 'Founder' ? { name: editor?.user.name ?? '' } : reviewer ?? { name: '' }, editor?.companyName), t.sent)}
             onResolve={resolved => void run(() => setFollowUpsResolved(m, resolved), t.saved)}
             onReview={(status, note) => reviewer && void run(() => reviewMilestone(m, status, note, reviewer), t.reviewSaved)} />}
         </div>

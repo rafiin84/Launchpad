@@ -7,14 +7,19 @@
  * (`Follow_Ups`) are JSON on the record; supporting files are the
  * `Supporting_Files` File Upload field (up to MAX_FILES).
  *
- * Who writes what: the founder creates milestones, edits them, posts progress
- * and uploads files; an investor reviews (`Review_Status`, `Reviewed_By/On`)
- * and writes follow-ups. Each side only ever sends its own fields.
+ * Who writes what: both sides can create milestones, edit them, post progress
+ * and upload files (the founder with the portal token, an investor with the CRM
+ * token — same records, so each sees the other's changes); only an investor
+ * reviews (`Review_Status`, `Reviewed_By/On`), and both write follow-ups. An
+ * investor-created milestone carries the founder's `Contact` (read from the
+ * company record) so it reaches the founder's portal, and `Founder_Email`
+ * always stays the founder's (it targets their notifications).
  */
 import {
   downloadFieldFile, portalCreate, portalGetById, portalList, portalUpdate, portalUploadFile,
-  zohoGetById, zohoList, zohoUpdate, zohoUploadFile, type ZohoRecord,
+  zohoCreate, zohoGetById, zohoList, zohoUpdate, zohoUploadFile, type ZohoRecord,
 } from './zohoApi';
+import { fetchFounderLink } from './founderLink';
 import { addNotification } from './notifications';
 import { loadRole } from './oauth';
 import { toZohoDateTime } from './crmTasksCalendar';
@@ -77,6 +82,7 @@ export async function fetchCompanyMilestones(founderCompanyId: string): Promise<
 const read = (id: string, fields: string) => (isFounder() ? portalGetById(MILESTONES_MODULE, id, fields) : zohoGetById(MILESTONES_MODULE, id, fields));
 const write = (id: string, data: Record<string, unknown>) => (isFounder() ? portalUpdate(MILESTONES_MODULE, id, data) : zohoUpdate(MILESTONES_MODULE, id, data));
 
+/** Who is writing and for which company — the founder on their page, or an investor on the company's tab. */
 export interface FounderContext { founderCompanyId: string; companyName: string; user: { name: string; email: string } }
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -109,8 +115,28 @@ export async function updateMilestone(previous: Milestone, i: MilestoneInput, ct
   }
 }
 
+/** The investor team adds a milestone for a company. */
+export async function createMilestoneForCompany(i: MilestoneInput, ctx: FounderContext): Promise<string> {
+  const link = await fetchFounderLink(ctx.founderCompanyId);
+  const payload: Record<string, unknown> = {
+    ...founderPayload(i, ctx), Review_Status: REVIEW.none, Founder_Email: link.founderEmail || null, Contact: { id: link.contactId },
+  };
+  for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
+  const id = await zohoCreate(MILESTONES_MODULE, payload);
+  if (link.founderEmail) notify({ title: 'Milestone added by your investors', message: `${ctx.user.name} added a milestone: ${i.title.trim()}`, actor: ctx.user.name, actorRole: 'investor', targetRole: 'founder', targetEmail: link.founderEmail, link: '/milestones' });
+  return id;
+}
+
+/** The investor team edits a milestone (the founder's email and the review fields are left as they are). */
+export async function updateMilestoneForCompany(previous: Milestone, i: MilestoneInput, ctx: FounderContext): Promise<void> {
+  const payload = founderPayload(i, ctx);
+  payload.Founder_Email = previous.founderEmail || null;
+  await zohoUpdate(MILESTONES_MODULE, previous.id, payload);
+  if (previous.founderEmail) notify({ title: 'Milestone updated by your investors', message: `${ctx.user.name} updated "${i.title.trim()}"${previous.status !== i.status ? ` (now ${i.status})` : ''}`, actor: ctx.user.name, actorRole: 'investor', targetRole: 'founder', targetEmail: previous.founderEmail, link: '/milestones' });
+}
+
 /**
- * The founder posts a progress update: appended to the history (fresh read
+ * Either side posts a progress update: appended to the history (fresh read
  * first) and written to Progress / Status / Current Value in the same update,
  * so the record and its history never disagree.
  */
@@ -119,12 +145,14 @@ export async function postProgress(m: Milestone, u: { progress: number; status: 
   const progress = u.status === 'Completed' ? 100 : Math.max(0, Math.min(100, Math.round(u.progress)));
   const entry: ProgressUpdate = { id: newId(), at: new Date().toISOString(), by: ctx.user.name, progress, status: u.status, currentValue: u.currentValue, note: u.note.trim() };
   const next = [...history, entry];
-  await portalUpdate(MILESTONES_MODULE, m.id, {
+  await write(m.id, {
     Progress_Updates: stringifyList(next), Progress: progress, Milestone_Status: u.status, Current_Value: u.currentValue,
     Completed_Date: u.status === 'Completed' ? (m.completedDate || today()) : null,
     Last_Updated_By: ctx.user.name, Last_Update_At: nowZ(),
   });
-  notify({ title: 'Milestone progress', message: `${ctx.companyName}: "${m.title}" ${progress}% · ${u.status}${entry.note ? ` — ${entry.note.slice(0, 100)}` : ''}`, actor: ctx.user.name, actorRole: 'founder', targetRole: 'investor', link: '/portfolio' });
+  const what = `"${m.title}" ${progress}% · ${u.status}${entry.note ? ` — ${entry.note.slice(0, 100)}` : ''}`;
+  if (isFounder()) notify({ title: 'Milestone progress', message: `${ctx.companyName}: ${what}`, actor: ctx.user.name, actorRole: 'founder', targetRole: 'investor', link: '/portfolio' });
+  else if (m.founderEmail) notify({ title: 'Milestone progress from your investors', message: `${ctx.user.name}: ${what}`, actor: ctx.user.name, actorRole: 'investor', targetRole: 'founder', targetEmail: m.founderEmail, link: '/milestones' });
   return next;
 }
 

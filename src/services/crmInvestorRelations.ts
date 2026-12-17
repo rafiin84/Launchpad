@@ -20,6 +20,7 @@
  */
 import { portalCreate, portalGetById, portalList, portalUpdate, zohoCreate, zohoGetById, zohoList, zohoUpdate, type ZohoRecord } from './zohoApi';
 import { addNotification } from './notifications';
+import { NoFounderContactError } from './founderLink';
 import { loadRole } from './oauth';
 import { toZohoDateTime } from './crmTasksCalendar';
 import {
@@ -97,6 +98,23 @@ export const emptyItemInput = (type: ItemType): ItemInput => ({
   meetingLocation: '', meetingAttendees: '', meetingSummary: '', actionItems: [], requestedItems: [], repliesEnabled: true, linkUrl: '',
 });
 
+/** datetime from Zoho → a datetime-local input value in this browser's time. */
+function toLocalInput(v: string): string {
+  if (!v) return '';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** An existing item as editable form values. */
+export const inputFromItem = (item: RelationItem): ItemInput => ({
+  type: item.type, subject: item.subject, body: item.body, highlights: item.highlights, challenges: item.challenges, asks: item.asks,
+  dueDate: item.dueDate, meetingStart: toLocalInput(item.meetingStart), meetingEnd: toLocalInput(item.meetingEnd),
+  meetingLocation: item.meetingLocation, meetingAttendees: item.meetingAttendees, meetingSummary: item.meetingSummary,
+  actionItems: item.actionItems, requestedItems: item.requestedItems, repliesEnabled: item.repliesEnabled, linkUrl: item.linkUrl,
+});
+
 export interface Author { name: string; email: string }
 
 /** datetime-local value (local time, no zone) → Zoho datetime with this browser's offset. */
@@ -157,10 +175,7 @@ export async function createInvestorItem(i: ItemInput, founderCompanyId: string,
   return id;
 }
 
-/** The company's founder profile has no Contact, so a new item could never reach the founder's portal. */
-export class NoFounderContactError extends Error {
-  constructor() { super('NO_FOUNDER_CONTACT'); this.name = 'NoFounderContactError'; }
-}
+export { NoFounderContactError };
 
 // ─── Working on an item ─────────────────────────────────────────────────────
 
@@ -201,6 +216,41 @@ export async function answerRequestedItems(item: RelationItem, answers: Record<s
   });
   void notify({ type: 'company_update', title: 'Information provided', message: `${author.name} answered "${item.subject}" (${next.filter(r => r.provided).length}/${next.length})`, actor: author.name, actorRole: 'founder', targetRole: 'investor', link: '/portfolio' });
   return next;
+}
+
+/**
+ * The side that wrote an item edits it. A founder only ever sends the fields of
+ * an Update/Message (subject, body, highlights, challenges, asks, link). An
+ * investor may also change the due date, meeting details, action items and the
+ * requested items — re-read first so the founder's answers and ticks made since
+ * this page loaded are kept (matched by id); only labels/texts change.
+ */
+export async function editItem(item: RelationItem, i: ItemInput, by: Role, author: Author, companyName = ''): Promise<void> {
+  if (item.authorRole !== by) throw new Error('NOT_ALLOWED');
+  const data: Record<string, unknown> = {
+    Name: i.subject.trim(), Body: i.body.trim() || null, Link_URL: i.linkUrl.trim() || null,
+    Highlights: i.highlights.trim() || null, Challenges: i.challenges.trim() || null, Asks: i.asks.trim() || null,
+  };
+  if (by === 'Investor') {
+    const cur = await fresh(item.id, 'Requested_Items,Action_Items');
+    const requested = parseRequested(cur?.['Requested_Items']);
+    const actions = parseActions(cur?.['Action_Items']);
+    Object.assign(data, {
+      Due_Date: i.dueDate || null, Meeting_Start: localToZoho(i.meetingStart), Meeting_End: localToZoho(i.meetingEnd),
+      Meeting_Location: i.meetingLocation.trim() || null, Meeting_Attendees: i.meetingAttendees.trim() || null,
+      Meeting_Summary: i.meetingSummary.trim() || null, Replies_Enabled: i.repliesEnabled,
+      Requested_Items: stringifyList(i.requestedItems.filter(r => r.label.trim()).map(r => { const f = requested.find(x => x.id === r.id); return f ? { ...f, label: r.label.trim() } : r; })),
+      Action_Items: stringifyList(i.actionItems.filter(a => a.text.trim()).map(a => { const f = actions.find(x => x.id === a.id); return f ? { ...f, text: a.text.trim(), owner: a.owner } : a; })),
+    });
+  }
+  data.Last_Activity_At = nowZ(); data.Last_Activity_Role = by;
+  data[by === 'Founder' ? 'Founder_Last_Read' : 'Investor_Last_Read'] = nowZ();
+  await write(item.id, data);
+  if (by === 'Founder') {
+    void notify({ type: 'company_update', title: 'Founder edited an item', message: `${companyName || author.name}: ${i.subject.trim()}`, actor: author.name, actorRole: 'founder', targetRole: 'investor', link: '/portfolio' });
+  } else if (item.founderEmail) {
+    void notify({ type: 'company_update', title: 'Investor Relations updated', message: `${author.name} edited "${i.subject.trim()}"`, actor: author.name, actorRole: 'investor', targetRole: 'founder', targetEmail: item.founderEmail, link: '/investor-relations' });
+  }
 }
 
 /** Tick an action item. A founder may only tick items owned by the founder. */

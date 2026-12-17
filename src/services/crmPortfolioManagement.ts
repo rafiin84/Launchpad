@@ -15,7 +15,7 @@
  */
 import { zohoList, zohoCreate, zohoUpdate, zohoGetById, type ZohoRecord } from './zohoApi';
 import { parseHealthStatus, type HealthStatus } from '../lib/portfolioHealth';
-import { appendEvent, parseTimeline, type NewEventInput, type TimelineEvent } from '../lib/portfolioTimeline';
+import { appendEvent, parseTimeline, stringifyTimeline, type NewEventInput, type TimelineEvent } from '../lib/portfolioTimeline';
 
 export const PM_MODULE = 'Portfolio_Management';
 
@@ -274,4 +274,18 @@ export async function addTimelineEvent(entryId: string, input: NewEventInput): P
   const next = appendEvent(str(record?.['Timeline_Events']), input);
   await zohoUpdate(PM_MODULE, entryId, { Timeline_Events: next });
   return parseTimeline(next);
+}
+
+/**
+ * Edit one logged event (type, title, date, details) — same read-modify-write
+ * on Timeline_Events as adding one, so the rest of the history is kept as it is
+ * in CRM right now. Its id and recorded-at time never change.
+ */
+export async function updateTimelineEvent(entryId: string, eventId: string, patch: Pick<NewEventInput, 'type' | 'title' | 'date' | 'details'>): Promise<TimelineEvent[]> {
+  const record = await zohoGetById(PM_MODULE, entryId);
+  const events = parseTimeline(str(record?.['Timeline_Events']));
+  if (!events.some(e => e.id === eventId)) throw new Error('This interaction is no longer on the company timeline.');
+  const next = events.map(e => (e.id === eventId ? { ...e, type: patch.type, title: patch.title.trim(), date: patch.date, details: (patch.details ?? '').trim() } : e));
+  await zohoUpdate(PM_MODULE, entryId, { Timeline_Events: stringifyTimeline(next) });
+  return next;
 }

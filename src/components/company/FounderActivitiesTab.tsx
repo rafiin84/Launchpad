@@ -4,7 +4,7 @@ import { Button } from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
 import { fetchSharedActivities, postSharedActivity } from '../../services/sharedActivities';
-import type { CRMActivity } from '../../services/crmActivities';
+import { updateCRMActivity, type CRMActivity } from '../../services/crmActivities';
 import { fetchFieldPicklists, type PicklistOption } from '../../services/zohoApi';
 import { formatDate } from '../../lib/portfolioFormat';
 import type { TranslationKeys } from '../../i18n';
@@ -91,21 +91,30 @@ export default function FounderActivitiesTab({ companyName, authorName, locale, 
       )}
 
       {open && (
-        <PostModal companyName={companyName} authorName={authorName} picklists={picklists} t={t} onClose={() => setOpen(false)}
+        <CompanyPostModal companyName={companyName} authorName={authorName} authorRole="founder" picklists={picklists} t={t} onClose={() => setOpen(false)}
           onPosted={a => { setOpen(false); setItems(prev => [a, ...prev]); setNotice(t.actPosted); void load(); }} />
       )}
     </div>
   );
 }
 
-function PostModal({ companyName, authorName, picklists, t, onClose, onPosted }: {
-  companyName: string; authorName: string; picklists: Record<string, PicklistOption[]> | null; t: T; onClose: () => void; onPosted: (a: CRMActivity) => void;
+/**
+ * Post a company update to the shared feed, or (investors) edit one already
+ * posted. Founders post through the portal relay (Feed_Submissions →
+ * My_Activities); an investor's post and edits go straight to My_Activities —
+ * the same records, so both sides see them. Founders can't edit a post:
+ * My_Activities isn't portal-writable.
+ */
+export function CompanyPostModal({ companyName, authorName, authorRole, editing, picklists, t, onClose, onPosted }: {
+  companyName: string; authorName: string; authorRole: 'founder' | 'investor'; editing?: CRMActivity;
+  picklists: Record<string, PicklistOption[]> | null; t: T; onClose: () => void; onPosted: (a: CRMActivity) => void;
 }) {
   // Types come from the CRM picklist; if it can't be read, a plain update still works.
-  const types = (picklists?.['Activity_Type'] ?? [{ actual: 'update', display: 'Update' }]);
-  const [type, setType] = useState(types.find(o => o.actual === 'update')?.actual ?? types[0]?.actual ?? 'update');
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
+  const base = picklists?.['Activity_Type'] ?? [{ actual: 'update', display: 'Update' }];
+  const types = editing?.activityType && !base.some(o => o.actual === editing.activityType) ? [{ actual: editing.activityType, display: editing.activityType }, ...base] : base;
+  const [type, setType] = useState(editing?.activityType || (types.find(o => o.actual === 'update')?.actual ?? types[0]?.actual ?? 'update'));
+  const [title, setTitle] = useState(editing?.title ?? '');
+  const [content, setContent] = useState(editing?.content ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -114,8 +123,15 @@ function PostModal({ companyName, authorName, picklists, t, onClose, onPosted }:
     if (!title.trim() || !content.trim()) return;
     setSaving(true); setError('');
     try {
+      if (editing) {
+        const { id, createdTime, ...fields } = editing;
+        const next = { ...fields, title: title.trim(), activityType: type, content: content.trim() };
+        await updateCRMActivity(id, next);
+        onPosted({ ...next, id, createdTime });
+        return;
+      }
       const posted = await postSharedActivity({
-        title: title.trim(), activityType: type, content: content.trim(), companyName, authorName, authorRole: 'founder', tags: '',
+        title: title.trim(), activityType: type, content: content.trim(), companyName, authorName, authorRole, tags: '',
         imageUrl: '', imageData: '', postType: '', videoUrl: '', linkUrl: '', locationName: '', locationCoords: '', pollData: '',
         activityFileName: '', fileRef: '', visibility: 'public',
       });
@@ -128,10 +144,10 @@ function PostModal({ companyName, authorName, picklists, t, onClose, onPosted }:
   }
 
   return (
-    <ModalFrame title={t.actPost} onClose={() => { if (!saving) onClose(); }}
+    <ModalFrame title={editing ? t.actEditPost : t.actPost} onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>{t.cancel}</Button>
-        <Button type="submit" form="fa-form" variant="primary" disabled={saving || !title.trim() || !content.trim()}>{saving ? t.saving : t.actPostAction}</Button>
+        <Button type="submit" form="fa-form" variant="primary" disabled={saving || !title.trim() || !content.trim()}>{saving ? t.saving : editing ? t.save : t.actPostAction}</Button>
       </>}>
       <form id="fa-form" onSubmit={submit} className="space-y-4">
         {error && <div role="alert" className="bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl px-4 py-3 break-words">{error}</div>}

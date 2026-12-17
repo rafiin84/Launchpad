@@ -1,23 +1,25 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ChevronDown, RefreshCw, TrendingUp } from 'lucide-react';
+import { AlertCircle, ChevronDown, Pencil, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
 import { Card, Pill, Table } from '../reports/reportUi';
 import { fetchFieldPicklists, type PicklistOption } from '../../services/zohoApi';
 import {
-  FINANCE_MODULE, REVIEW_STATUSES, fetchReportsForInvestor, reviewReport,
+  FINANCE_MODULE, REVIEW_STATUSES, fetchAgreedMetrics, fetchReportsForInvestor, reviewReport, saveInvestorReport,
 } from '../../services/crmFinanceReports';
+import { NoFounderContactError } from '../../services/founderLink';
 import { isPermissionError } from '../../services/crmInvestments';
 import {
   FREQUENCY_MONTHS, METRICS, STATUS, groupByPeriod, isFrequency, latestPerPeriod, periodLabel,
-  reportingStatus, type FinanceReport, type Frequency, type PeriodStatus,
+  reportingStatus, type FinanceReport, type Frequency, type MetricKey, type PeriodStatus,
 } from '../../lib/financeReports';
 import { formatDate } from '../../lib/portfolioFormat';
 import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { cn } from '../../lib/cn';
 import FinanceTrends from './FinanceTrends';
 import AgreedMetricsCard from './AgreedMetricsCard';
+import FinanceSubmitModal, { type SubmitValues } from './FinanceSubmitModal';
 import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -33,8 +35,10 @@ interface Props {
 
 /**
  * The investor's Finance Update tab on a company: reads (and reviews) the
- * founder's Finance Updates records and sets which metrics the company has
- * agreed to report. Founders submit on their own page (pages/FinanceUpdates.tsx).
+ * company's Finance Updates records, sets which metrics the company has agreed
+ * to report, and lets the investor record an update themselves (a new
+ * submitted version in the same module — the founder sees it on their own
+ * Finance Updates page, pages/FinanceUpdates.tsx).
  */
 export default function FinanceReportsPanel({ founderCompanyId, t, locale, user }: Props) {
   const [reports, setReports] = useState<FinanceReport[]>([]);
@@ -50,6 +54,8 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
 
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [form, setForm] = useState<null | { frequency: Frequency; year: number; number: number }>(null);
+  const [agreed, setAgreed] = useState<MetricKey[] | null>(null);
 
   /** `silent` = a background refresh: keep showing what is there, never swap it for a skeleton or an error. */
   const load = useCallback(async (silent = false) => {
@@ -68,7 +74,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
 
   useEffect(() => { void load(); }, [load]);
   // A founder's new submission shows up without a reload: every minute and whenever the window regains focus.
-  useLiveRefresh(() => { if (!saving) void load(true); }, 60_000, !!founderCompanyId);
+  useLiveRefresh(() => { if (!saving && !form) void load(true); }, 60_000, !!founderCompanyId);
   useEffect(() => { void fetchFieldPicklists(FINANCE_MODULE).then(setPicklists); }, []);
 
   // Options come from the CRM picklists; if the metadata can't be read, from the data itself.
@@ -77,6 +83,11 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
     return fromCrm && fromCrm.length ? fromCrm : (Object.keys(FREQUENCY_MONTHS) as Frequency[]);
   }, [picklists]);
   const statusLabel = useCallback((actual: string) => statusText(t, actual), [t]);
+  const currencies = useMemo(() => {
+    const fromCrm = picklists?.['Report_Currency']?.map(o => o.actual);
+    const own = [...new Set(reports.map(r => r.currency).filter(Boolean))];
+    return fromCrm && fromCrm.length ? fromCrm : own.length ? own : ['USD'];
+  }, [picklists, reports]);
   const reviewChoices = useMemo(() => {
     const fromCrm = picklists?.['Review_Status']?.map(o => o.actual).filter(a => (REVIEW_STATUSES as readonly string[]).includes(a));
     return fromCrm && fromCrm.length ? fromCrm : [...REVIEW_STATUSES];
@@ -93,6 +104,38 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
 
   const failText = (err: unknown, fallback: string, perm: string) =>
     isPermissionError(err) ? perm : err instanceof Error && err.message ? err.message : fallback;
+
+  /** Open the editor for a period — a new period, or the next version of one already reported. */
+  async function openForm(period?: { frequency: Frequency; year: number; number: number }) {
+    if (!founderCompanyId) return;
+    setFormError(''); setNotice(null);
+    // The agreement decides which metrics are captured; read it fresh (it can change on this tab).
+    setAgreed(await fetchAgreedMetrics(founderCompanyId).catch(() => null));
+    if (period) { setForm(period); return; }
+    const f: Frequency = activeFreq || 'Quarterly';
+    // The most recent period with nothing accepted yet, else the current one.
+    const recent = reportingStatus(f, reports, today(), 8);
+    const pick = recent.find(s => s.state === 'overdue') ?? recent[0];
+    setForm({ frequency: f, year: pick.year, number: pick.number });
+  }
+
+  async function saveInvestorUpdate(values: SubmitValues) {
+    if (!founderCompanyId) return;
+    setSaving(true); setFormError('');
+    try {
+      await saveInvestorReport({
+        founderCompanyId, frequency: values.frequency, year: values.year, number: values.number, currency: values.currency,
+        metrics: values.metrics, notes: values.notes, author: user, agreed,
+      });
+      setForm(null); setFreq(values.frequency);
+      setNotice({ ok: true, message: t.invSaved });
+      await load(true);
+    } catch (err) {
+      setFormError(err instanceof NoFounderContactError ? t.invNoContact : failText(err, t.saveFailed, t.invNoPermission));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function saveReview(r: FinanceReport, status: string, notes: string) {
     setSaving(true); setFormError('');
@@ -145,6 +188,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
               className={cn('px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all', activeFreq === f ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>{f}</button>
           ))}
         </div>
+        <Button variant="primary" onClick={() => void openForm()}><Plus size={14} className="mr-1.5" />{t.invAdd}</Button>
       </div>
       {founderCompanyId && <AgreedMetricsCard founderCompanyId={founderCompanyId} t={t} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -221,7 +265,10 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
                                 <span className="text-[11px] text-gray-400">{v.submittedOn ? t.submittedOnBy.replace('{date}', formatDate(v.submittedOn, locale)).replace('{name}', v.submittedBy || '—') : t.stateDraft}</span>
                                 {v.reviewedOn && <span className="text-[11px] text-gray-400">· {t.reviewedOnBy.replace('{date}', formatDate(v.reviewedOn, locale)).replace('{name}', v.reviewedBy || '—')}</span>}
                                 {i === 0 && (
-                                  <Button variant="outline" size="sm" className="ml-auto" onClick={() => { setFormError(''); setReview(v); }}>{t.reviewTitle}</Button>
+                                  <span className="ml-auto flex gap-2">
+                                    <Button variant="outline" size="sm" onClick={() => void openForm({ frequency: v.frequency as Frequency, year: v.year, number: v.number })}><Pencil size={12} className="mr-1.5" />{t.invEdit}</Button>
+                                    <Button variant="outline" size="sm" onClick={() => { setFormError(''); setReview(v); }}>{t.reviewTitle}</Button>
+                                  </span>
                                 )}
                               </div>
                               <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
@@ -244,6 +291,11 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
         </div>
       )}
 
+      {form && (
+        <FinanceSubmitModal frequencies={frequencies} currencies={currencies} existing={reports} initial={form} agreed={agreed}
+          today={today()} locale={locale} saving={saving} error={formError} t={t} allowDraft={false}
+          onSave={v => void saveInvestorUpdate(v)} onClose={() => { if (!saving) setForm(null); }} />
+      )}
       {review && (
         <ReviewModal report={review} choices={reviewChoices} statusLabel={statusLabel} saving={saving} error={formError} t={t}
           period={label(review)} onSave={(s, n) => void saveReview(review, s, n)} onClose={() => { if (!saving) setReview(null); }} />
