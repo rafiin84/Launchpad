@@ -7,7 +7,7 @@
  */
 
 import {
-  zohoUpsert, zohoSearch, zohoList, zohoGetRecordPhoto, portalGetRecordPhoto,
+  zohoUpsert, zohoSearch, zohoList, zohoCreate, zohoUpdate, zohoGetRecordPhoto, portalGetRecordPhoto,
   zohoUploadRecordPhoto, portalUploadRecordPhoto,
   portalList, portalSearch, portalUpsert, portalUpdate,
 } from './zohoApi';
@@ -272,6 +272,45 @@ export async function uploadCompanyLogo(email: string, file: File): Promise<bool
     console.warn('[CompanyProfile] Logo upload failed:', err);
     return false;
   }
+}
+
+/**
+ * Investor side, from the Add Company page: create the founder's Founder
+ * Companies record (keyed by their email), or fill in an existing one. A value
+ * the founder already entered is never overwritten — only empty fields are
+ * filled — and the Contact lookup (what scopes the record to the founder's
+ * portal) is set only when the record has none. Returns the record id.
+ */
+export async function seedFounderCompany(email: string, data: Partial<CompanyData>, contactId: string | null): Promise<string> {
+  const filled: Record<string, string> = {};
+  for (const [key, value] of Object.entries(data)) {
+    const crmKey = CLIENT_TO_CRM[key];
+    if (crmKey && typeof value === 'string' && value.trim()) filled[crmKey] = value.trim();
+  }
+  const found = await zohoSearch(MODULE, `(Email:equals:${email})`, `${ALL_CRM_FIELDS},Contact`).catch(() => []);
+  const existing = found[0];
+  if (!existing) {
+    const payload: Record<string, unknown> = { ...filled, Email: email };
+    if (contactId) payload.Contact = { id: contactId };
+    const id = await zohoCreate(MODULE, payload);
+    saveCrmId(email, id);
+    return id;
+  }
+  const patch: Record<string, unknown> = {};
+  for (const [crmKey, value] of Object.entries(filled)) {
+    const current = existing[crmKey];
+    if (current === null || current === undefined || String(current).trim() === '') patch[crmKey] = value;
+  }
+  if (contactId && !existing['Contact']) patch.Contact = { id: contactId };
+  if (Object.keys(patch).length) await zohoUpdate(MODULE, existing.id, patch);
+  saveCrmId(email, existing.id);
+  return existing.id;
+}
+
+/** Investor side: set a Founder Companies record's logo (Record Image) by record id. */
+export async function uploadCompanyLogoForRecord(recordId: string, file: File): Promise<void> {
+  const blob = await normalizeImageBlob(file);
+  await zohoUploadRecordPhoto(MODULE, recordId, blob, 'logo.jpg');
 }
 
 async function searchFounders(email: string): Promise<import('./zohoApi').ZohoRecord[]> {

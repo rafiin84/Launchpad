@@ -351,6 +351,20 @@ The same page, service and module serve founders (`isFounder`): every call goes 
 - **Documents**: investors upload (tagged with the founder profile's name + founder `Contacts`) and edit details (`updateCRMDocumentDetails`, file unchanged); founders edit their own uploads' details. A founder never sees a document an investor marked private.
 - **Zoho Setup this needs**: the investor's CRM profile needs Create/Edit on those modules (a refusal shows as a permission message), and the founder portal's own setup (module + `Contact` lookup + field permissions) as already listed per module below.
 
+**Add Company (`/portfolio/new`, `AddPortfolioCompany.tsx`) writes up to three records, in order.**
+1. The `Portfolios` record. If this fails, nothing else is tried.
+2. The founder's **Founder Companies** record. Every company-profile field the Overview shows (product, problem, solution, revenue model, market, TAM/SAM/SOM, competitors, team, traction, funding, outlook) is entered on the same form and saved here, never as a copy on `Portfolios`. `seedFounderCompany` (`companyProfile.ts`) handles this:
+   - It needs the founder's email. Filling a profile field or adding a logo makes Founder Email required.
+   - It creates the record, or **fills only the empty fields** of an existing one, so a value the founder already entered is never overwritten.
+   - It sets `Contact` only when the record has none.
+   - The logo is uploaded as that record's Record Image (`uploadCompanyLogoForRecord`).
+3. **Invite Portal User.** This is investor-only (hidden for reviewers) and controlled by a toggle.
+   - When on, `ensureFounderContact` (`crmFounders.ts`) reuses or creates the Contact for Founder Email, and the company profile is linked to it.
+   - After the save, `sendInviteEmail` sends the invitation through `/api/send-invite`.
+   - When off, no Contact is created and no invitation is sent. An existing Contact with that email is still linked.
+
+A failure in step 2 or 3 never undoes the saved company. The page shows what succeeded and what failed (a failed invite can be resent from Portal Users) instead of navigating away.
+
 The investor's Companies list (`Portfolio.tsx`) shows logo, name, industry, stage, location, **founder name**, investment amount, status and **last updated** (`Modified_Time`). The investor's detail page (`PortfolioCompanyDetail.tsx`) has seven tabs — **Overview, Finance Update, Fundraising, Investor Relations, Activities, Documents, Milestones** — each a component under `src/components/company/`, `finance/`, `fundraising/`, `relations/` or `milestones/`. Nothing on these pages is mock data; everything is read live from CRM with the signed-in user's own token.
 
 - **Picklists come from CRM, not code.** Industry/stage/status on the Companies forms, list and header are read from the field metadata (`fetchFieldPicklists` → `usePortfolioOptions`), so adding or relabelling a CRM picklist value shows up with no deploy. The small fallback list in `usePortfolioOptions.ts` is used only when the metadata can't be read. Finance frequencies, currencies and review statuses are read the same way from `Finance_Updates`. What *is* code: the calendar arithmetic per frequency (`FREQUENCY_MONTHS`) and the names of the review states the workflow reasons about (`STATUS`) — a picklist can't carry logic.

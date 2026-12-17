@@ -236,6 +236,19 @@ export async function findContactByEmail(email: string): Promise<string | null> 
   }
 }
 
+/**
+ * The founder's Contact for a portal invitation from the Add Company page:
+ * reuses the Contact that already has this email, else creates one. Unlike
+ * createCRMFounder it writes nothing else (no legacy Founders-module copy).
+ */
+export async function ensureFounderContact(fields: Pick<CRMFounderFields, 'firstName' | 'lastName' | 'email' | 'mobile' | 'title' | 'company' | 'linkedIn'>): Promise<{ id: string; created: boolean }> {
+  const existing = await findContactByEmail(fields.email);
+  if (existing) return { id: existing, created: false };
+  const payload = Object.fromEntries(Object.entries(toContactPayload(fields)).filter(([, v]) => typeof v === 'string' && v.trim() !== ''));
+  const id = await zohoCreate(MODULE, payload);
+  return { id, created: true };
+}
+
 export async function deleteCRMFounder(id: string): Promise<void> {
   return zohoDelete(MODULE, id);
 }
