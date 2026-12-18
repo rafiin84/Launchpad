@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, MessageSquareQuote, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, FileCheck2, MessageSquareQuote, PencilLine, Sparkles } from 'lucide-react';
 import { Input, Select, Textarea } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { ModalFrame } from '../portfolio/portfolioUi';
@@ -14,9 +14,10 @@ import { cn } from '../../lib/cn';
 import { formatMetric, metricHint, metricLabel, type FinText } from './financeText';
 import {
   emptyStatements, hasStatements, metricsFromStatements, statementInputFrom, toStatementValues, validateStatementInput,
-  type FinancialStatements, type StatementInput,
+  LINES, type FinancialStatements, type StatementInput, type StatementValues,
 } from '../../lib/financeStatements';
-import StatementsEditor from './StatementsEditor';
+import { DocumentImporter, StatementsManualEntry } from './StatementsEditor';
+import EntryMethodChooser, { type EntryMethod } from './EntryMethodChooser';
 import FinancialStatementsTable from './FinancialStatementsTable';
 import type { StText } from './statementsFormat';
 
@@ -27,6 +28,8 @@ export interface SubmitValues {
   /** Documents to attach to the version. */
   files: File[];
 }
+
+type Step = 'choose' | 'upload' | 'edit' | 'review';
 
 const GROUP_LABEL: Record<(typeof METRIC_GROUPS)[number]['id'], keyof FinText> = {
   revenue: 'groupRevenue', profit: 'groupProfit', cash: 'groupCash', growth: 'groupGrowth', team: 'groupTeam',
@@ -74,7 +77,14 @@ export default function FinanceSubmitModal({
   const [docNames, setDocNames] = useState<string[]>(() => draftOf(existing, initial.frequency, initial.year, initial.number)?.statements?.documentNames ?? []);
   const [files, setFiles] = useState<File[]>([]);
   const [stErrors, setStErrors] = useState<Record<string, 'number' | 'negative'>>({});
-  const [step, setStep] = useState<'edit' | 'review'>('edit');
+  // A draft is picked up where it was left; anything new starts by choosing how the figures get in.
+  const startDraft = draftOf(existing, initial.frequency, initial.year, initial.number);
+  const [method, setMethod] = useState<EntryMethod | null>(() => (startDraft ? (startDraft.statements?.source === 'document' ? 'upload' : 'manual') : null));
+  const [step, setStep] = useState<Step>(() => (startDraft ? 'edit' : 'choose'));
+  const [importedFrom, setImportedFrom] = useState('');
+  // Each step starts at its top (the modal body keeps its scroll position otherwise).
+  const topRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { topRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); }, [step]);
   const [dirty, setDirty] = useState(false);
 
   const thisYear = Number(today.slice(0, 4));
@@ -91,7 +101,7 @@ export default function FinanceSubmitModal({
   function repick(f: Frequency, y: number, n: number) {
     setFrequency(f); setYear(y); setNumber(n); setPeriodError(false);
     setMetrics(prefill(existing, f, y, n)); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setErrors({});
-    setStInput(statementInputFrom(versionOf(existing, f, y, n)?.statements)); setStErrors({}); setFiles([]);
+    setStInput(statementInputFrom(versionOf(existing, f, y, n)?.statements)); setStErrors({}); setImportedFrom('');
     setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []);
   }
   const setValue = (key: MetricKey, value: string) => {
@@ -137,10 +147,10 @@ export default function FinanceSubmitModal({
     statements: hasStatements(statements) ? statements : null, files,
   }, asDraft);
   /** Key metrics still empty that the statements answer (revenue, expenses, net profit, cash). */
-  function fillFromStatements(): number {
-    const from = metricsFromStatements(statements.values);
+  function fillFromStatements(values: StatementValues = statements.values, base: MetricInput = metrics): number {
+    const from = metricsFromStatements(values);
     let n = 0;
-    const next = { ...metrics };
+    const next = { ...base };
     for (const k of ['revenue', 'expenses', 'netProfit', 'cash'] as const) {
       const v = from[k];
       if (v !== null && next[k].trim() === '' && active.some(m => m.key === k)) { next[k] = String(v); n++; }
@@ -149,6 +159,18 @@ export default function FinanceSubmitModal({
     return n;
   }
   const existingDocs = draftOf(existing, frequency, year, number)?.documents ?? [];
+  const setStatementInput = (next: StatementInput) => { setStInput(next); setDirty(true); if (Object.keys(stErrors).length) setStErrors(validateStatementInput(next)); };
+  /** A document's checked figures: into the statement lines, then into the key metrics that are still empty, then on to the check. */
+  function applyDocument(values: StatementValues, name: string) {
+    const next = { ...stInput };
+    for (const l of LINES) if (typeof values[l.key] === 'number') next[l.key] = String(values[l.key]);
+    setStatementInput(next);
+    setDocNames(d => (d.includes(name) ? d : [...d, name]));
+    fillFromStatements(toStatementValues(next));
+    setImportedFrom(name);
+    setStep('edit');
+  }
+  const pick = (m: EntryMethod) => { setMethod(m); setStep(m === 'upload' ? 'upload' : 'edit'); };
   const close = () => { if (saving) return; if (dirty && !window.confirm(t.discardConfirm)) return; onClose(); };
 
   const errText = (e?: string) => (e === 'required' ? t.errRequired : e === 'number' ? t.errNumber : e === 'negative' ? t.errNegative : undefined);
@@ -157,9 +179,17 @@ export default function FinanceSubmitModal({
   const prevLabel = previousReport ? periodLabel(frequency, previousReport.year, previousReport.number, locale) : '';
   const pctText = (p: number) => `${p >= 0 ? '+' : ''}${p.toFixed(0)}%`;
 
-  const footer = step === 'edit' ? (
+  const footer = step === 'choose' ? (
+    <Button type="button" variant="outline" onClick={close}>{t.cancel}</Button>
+  ) : step === 'upload' ? (
     <>
-      <Button type="button" variant="outline" onClick={close} disabled={saving}>{t.cancel}</Button>
+      <Button type="button" variant="outline" onClick={() => setStep('choose')}><ArrowLeft size={14} className="mr-1.5" />{st.backToMethod}</Button>
+      <Button type="button" variant="outline" onClick={() => pick('manual')}><PencilLine size={14} className="mr-1.5" />{st.enterManuallyInstead}</Button>
+      <Button type="button" variant="primary" onClick={() => setStep('edit')} disabled={files.length === 0 && existingDocs.length === 0}>{st.continueToCheck}</Button>
+    </>
+  ) : step === 'edit' ? (
+    <>
+      <Button type="button" variant="outline" onClick={() => setStep(method === 'upload' ? 'upload' : 'choose')} disabled={saving}><ArrowLeft size={14} className="mr-1.5" />{st.back}</Button>
       {allowDraft && <Button type="button" variant="outline" onClick={() => { if (check(true)) save(true); }} disabled={saving}>{saving ? t.saving : t.saveDraft}</Button>}
       <Button type="button" variant="primary" onClick={() => { if (check(false)) setStep('review'); }} disabled={saving}>{t.continueToReview}</Button>
     </>
@@ -170,28 +200,77 @@ export default function FinanceSubmitModal({
     </>
   );
 
+  const stepList: Array<{ id: Step; label: string }> = method === 'upload'
+    ? [{ id: 'choose', label: st.stepMethod }, { id: 'upload', label: st.stepUpload }, { id: 'edit', label: st.stepCheck }, { id: 'review', label: t.reviewStepTitle }]
+    : [{ id: 'choose', label: st.stepMethod }, { id: 'edit', label: st.stepEnter }, { id: 'review', label: t.reviewStepTitle }];
+  const at = stepList.findIndex(x => x.id === step);
+
+  const periodFields = (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <Select label={`${t.formFrequency} *`} value={frequency} onChange={e => repick(e.target.value as Frequency, year, 1)}
+          options={frequencies.map(f => ({ value: f, label: f }))} />
+        <Select label={`${t.formYear} *`} value={String(year)} onChange={e => repick(frequency, Number(e.target.value), number)}
+          options={years.map(y => ({ value: String(y), label: String(y) }))} />
+        {frequency !== 'Yearly' && (
+          <Select label={`${t.formPeriod} *`} value={String(number)} onChange={e => repick(frequency, year, Number(e.target.value))}
+            options={periodChoices.map(n => ({ value: String(n), label: periodLabel(frequency, year, n, locale) }))} />
+        )}
+        <Select label={`${t.formCurrency} *`} value={currency} onChange={e => { setCurrency(e.target.value); setDirty(true); }}
+          options={currencies.map(c => ({ value: c, label: c }))} />
+      </div>
+      {periodError && <p className="text-xs text-red-600">{t.errFuturePeriod}</p>}
+      {sent.length > 0 && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">{t.willBeVersion.replace('{n}', String(version))}</p>}
+    </>
+  );
+
   return (
     <ModalFrame title={`${t.formTitle} · ${period}`} onClose={close} wide footer={footer}>
+      <div ref={topRef} />
       {error && <div role="alert" className="mb-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl px-4 py-3">{error}</div>}
 
-      <ol className="flex items-center gap-2 mb-5 text-xs font-medium" aria-label={t.formTitle}>
-        {[t.metricsTitle, t.reviewStepTitle].map((s, i) => {
-          const active = (i === 0 && step === 'edit') || (i === 1 && step === 'review');
-          const done = i === 0 && step === 'review';
-          return (
-            <li key={s} className="flex items-center gap-2">
-              {i > 0 && <span className="w-8 h-px bg-gray-200" />}
-              <span className={cn('w-6 h-6 rounded-full flex items-center justify-center text-[11px]',
-                active ? 'bg-gray-900 text-white' : done ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-400')}>
-                {done ? <CheckCircle2 size={13} /> : i + 1}
-              </span>
-              <span className={active ? 'text-gray-900' : 'text-gray-400'}>{s}</span>
-            </li>
-          );
-        })}
-      </ol>
+      {step !== 'choose' && (
+        <ol className="flex flex-wrap items-center gap-2 mb-5 text-xs font-medium" aria-label={t.formTitle}>
+          {stepList.map((x, i) => {
+            const active = i === at;
+            const done = i < at;
+            return (
+              <li key={x.id} className="flex items-center gap-2">
+                {i > 0 && <span className="w-6 sm:w-8 h-px bg-gray-200" />}
+                <button type="button" disabled={!done || saving} onClick={() => setStep(x.id)}
+                  className={cn('flex items-center gap-2 rounded-full', done && 'hover:opacity-80')}>
+                  <span className={cn('w-6 h-6 rounded-full flex items-center justify-center text-[11px]',
+                    active ? 'bg-gray-900 text-white' : done ? 'bg-emerald-100 text-emerald-600' : 'bg-gray-100 text-gray-400')}>
+                    {done ? <CheckCircle2 size={13} /> : i + 1}
+                  </span>
+                  <span className={active ? 'text-gray-900' : done ? 'text-gray-600' : 'text-gray-400'}>{x.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
-      {step === 'edit' ? (
+      {step === 'choose' ? (
+        <EntryMethodChooser st={st} periodText={period} onPick={pick} />
+      ) : step === 'upload' ? (
+        <div className="space-y-5">
+          <div>
+            <h3 className="text-base font-bold text-gray-900">{st.uploadStepTitle}</h3>
+            <p className="text-sm text-gray-500 mt-0.5">{st.uploadStepNote}</p>
+          </div>
+          {periodFields}
+          <DocumentImporter variant="large" st={st} locale={locale} currency={currency} periodText={period} frequency={frequency} year={year} number={number}
+            files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs} onApply={applyDocument} />
+          <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {[st.tip1, st.tip2, st.tip3].map((tip, i) => (
+              <li key={i} className="flex items-start gap-2 rounded-2xl bg-gray-50 px-3 py-2.5 text-[12px] text-gray-600">
+                <span className="w-5 h-5 rounded-full bg-white ring-1 ring-gray-200 text-[10px] font-bold text-gray-500 flex items-center justify-center shrink-0">{i + 1}</span>{tip}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : step === 'edit' ? (
         <form onSubmit={e => { e.preventDefault(); if (check(false)) setStep('review'); }} noValidate className="space-y-5">
           {feedback && (
             <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-4 flex gap-3">
@@ -203,20 +282,16 @@ export default function FinanceSubmitModal({
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Select label={`${t.formFrequency} *`} value={frequency} onChange={e => repick(e.target.value as Frequency, year, 1)}
-              options={frequencies.map(f => ({ value: f, label: f }))} />
-            <Select label={`${t.formYear} *`} value={String(year)} onChange={e => repick(frequency, Number(e.target.value), number)}
-              options={years.map(y => ({ value: String(y), label: String(y) }))} />
-            {frequency !== 'Yearly' && (
-              <Select label={`${t.formPeriod} *`} value={String(number)} onChange={e => repick(frequency, year, Number(e.target.value))}
-                options={periodChoices.map(n => ({ value: String(n), label: periodLabel(frequency, year, n, locale) }))} />
-            )}
-            <Select label={`${t.formCurrency} *`} value={currency} onChange={e => { setCurrency(e.target.value); setDirty(true); }}
-              options={currencies.map(c => ({ value: c, label: c }))} />
-          </div>
-          {periodError && <p className="text-xs text-red-600">{t.errFuturePeriod}</p>}
-          {sent.length > 0 && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">{t.willBeVersion.replace('{n}', String(version))}</p>}
+          {importedFrom && method === 'upload' && (
+            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 flex gap-3">
+              <FileCheck2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-gray-900">{st.importedTitle.replace('{name}', importedFrom)}</p>
+                <p className="text-xs text-gray-600 mt-0.5">{st.importedNote}</p>
+              </div>
+            </div>
+          )}
+          {periodFields}
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-[11px] text-gray-400">{t.requiredNote}</p>
             {agreed && <span className="text-[11px] font-medium text-violet-700 bg-violet-50 rounded-full px-2 py-0.5">{t.agreedInForm.replace('{n}', String(agreed.length))}</span>}
@@ -253,10 +328,20 @@ export default function FinanceSubmitModal({
             </fieldset>
           ))}
 
-          <StatementsEditor st={st} currency={currency} locale={locale} periodText={period} frequency={frequency} year={year} number={number}
-            input={stInput} onChange={next => { setStInput(next); setDirty(true); if (Object.keys(stErrors).length) setStErrors(validateStatementInput(next)); }}
-            errors={stErrors} files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
-            onDocumentRead={name => setDocNames(d => (d.includes(name) ? d : [...d, name]))} onFillMetrics={fillFromStatements} />
+          <fieldset className="rounded-2xl border border-gray-100 p-4">
+            <legend className="px-1.5 -ml-1.5 flex items-center gap-2 text-xs font-semibold text-gray-700">
+              <span className="w-2 h-2 rounded-full bg-teal-300" />{st.sectionTitle}
+            </legend>
+            <p className="text-[11px] text-gray-400 mb-3">{method === 'upload' ? st.sectionNoteUpload : st.sectionNoteManual}</p>
+            <StatementsManualEntry st={st} locale={locale} currency={currency} input={stInput} onChange={setStatementInput}
+              errors={stErrors} onFillMetrics={() => fillFromStatements()} />
+            <div className="mt-4 pt-4 border-t border-gray-100">
+              <p className="text-xs font-semibold text-gray-700 mb-2">{method === 'upload' ? st.attachTitle : st.attachSupporting}</p>
+              <DocumentImporter variant="compact" st={st} locale={locale} currency={currency} periodText={period} frequency={frequency} year={year} number={number}
+                files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
+                onApply={(v, name) => { applyDocument(v, name); setMethod(m => m ?? 'upload'); }} />
+            </div>
+          </fieldset>
           {Object.keys(stErrors).length > 0 && <p role="alert" className="text-xs text-red-600">{st.errStatements}</p>}
           {sent.length > 0 && files.length === 0 && existingDocs.length === 0 && sent[0].documents?.length ? <p className="text-[11px] text-gray-400">{st.keptNote}</p> : null}
 
