@@ -335,7 +335,9 @@ export function detectUnit(text: string): Unit | null {
   if (/\bcrores?\b/.test(s) || near('crs?\\.?', true).test(s)) return 'crores';
   if (/\b(lakhs?|lacs?)\b/.test(s)) return 'lakhs';
   if (/\bbillions?\b/.test(s) || near('bn').test(s)) return 'billions';
-  if (/\bmillions?\b/.test(s) || near('mn').test(s) || /\$\s*m\b|000,000/.test(s)) return 'millions';
+  // "000,000" counts only as a header unit ("(000,000)", "'000,000", "in 000,000s"): a figure such as
+  // 8,000,000 or (1,000,000) contains it too, and must not turn the whole document into millions.
+  if (/\bmillions?\b/.test(s) || near('mn').test(s) || /\$\s*m\b|\(\s*['’]?000,?000\s*\)|(^|[^\d,])['’]000,?000\b|\bin\s+['’]?000,?000s?\b/.test(s)) return 'millions';
   if (/\b(in\s+)?thousands?\b|['’]000s?\b|\bin 000s?\b|\(000\)/.test(s)) return 'thousands';
   return null;
 }
