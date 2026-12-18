@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ChevronDown, Pencil, Plus, RefreshCw, TrendingUp } from 'lucide-react';
+import { AlertCircle, ChevronDown, Paperclip, Pencil, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
@@ -11,7 +11,7 @@ import {
 import { NoFounderContactError } from '../../services/founderLink';
 import { isPermissionError } from '../../services/crmInvestments';
 import {
-  FREQUENCY_MONTHS, METRICS, STATUS, groupByPeriod, isFrequency, latestPerPeriod, periodLabel,
+  FREQUENCY_MONTHS, METRICS, STATUS, groupByPeriod, isFrequency, latestPerPeriod, periodKey, periodLabel,
   reportingStatus, type FinanceReport, type Frequency, type MetricKey, type PeriodStatus,
 } from '../../lib/financeReports';
 import { formatDate } from '../../lib/portfolioFormat';
@@ -22,7 +22,7 @@ import AgreedMetricsCard from './AgreedMetricsCard';
 import FinanceSubmitModal, { type SubmitValues } from './FinanceSubmitModal';
 import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
 import FinancialStatementsTable from './FinancialStatementsTable';
-import FinanceDocumentLinks from './FinanceDocumentLinks';
+import FinanceAttachments from './FinanceAttachments';
 import { useLanguage } from '../../context/LanguageContext';
 import { MAX_FINANCE_DOCUMENTS, currencyOptions } from '../../lib/financeReports';
 import { TooManyDocumentsError } from '../../services/crmFinanceReports';
@@ -125,12 +125,14 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
     if (!founderCompanyId) return;
     setSaving(true); setFormError('');
     try {
-      await saveInvestorReport({
+      const { attachFailed } = await saveInvestorReport({
         founderCompanyId, frequency: values.frequency, year: values.year, number: values.number, currency: values.currency,
         metrics: values.metrics, notes: values.notes, author: user, agreed, statements: values.statements, files: values.files,
       });
       setForm(null); setFreq(values.frequency);
-      setNotice({ ok: true, message: t.invSaved });
+      setNotice(attachFailed.length ? { ok: false, message: st.attachFailedNotice.replace('{files}', attachFailed.join(', ')) } : { ok: true, message: t.invSaved });
+      // Open the period just saved so its attachments are in view.
+      setOpenKey(periodKey({ frequency: values.frequency, year: values.year, number: values.number }));
       await load(true);
     } catch (err) {
       setFormError(err instanceof NoFounderContactError ? t.invNoContact
@@ -250,7 +252,14 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
                     {metricCols.map(m => <td key={m.key} className="px-4 py-3 tabular-nums whitespace-nowrap">{formatMetric(t, m, cur[m.key], cur.currency, locale)}</td>)}
                     <td className="px-4 py-3">{pill(cur.status)}</td>
                     <td className="px-4 py-3 text-[11px] text-gray-500 whitespace-nowrap">{cur.submittedOn ? formatDate(cur.submittedOn, locale) : '—'}<span className="block text-gray-400">{cur.submittedBy}</span></td>
-                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{t.versionShort.replace('{n}', String(cur.version))}</td>
+                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                      {t.versionShort.replace('{n}', String(cur.version))}
+                      {(cur.documents?.length ?? 0) > 0 && (
+                        <span className="ml-2 inline-flex items-center gap-0.5 text-[11px] text-teal-700" title={st.attachmentsTitle}>
+                          <Paperclip size={11} />{st.attachmentCount.replace('{n}', String(cur.documents!.length))}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <button onClick={() => setOpenKey(open ? '' : key)} aria-expanded={open} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-500 hover:underline">
                         {open ? t.hideVersions : `${t.showVersions} (${versions.length})`}<ChevronDown size={12} className={open ? 'rotate-180' : ''} />
@@ -281,7 +290,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
                                   <div key={m.key}><dt className="text-[11px] text-gray-400">{metricLabel(t, m.key)}</dt><dd className="text-sm font-medium text-gray-800 tabular-nums">{formatMetric(t, m, v[m.key], v.currency, locale)}</dd></div>
                                 ))}
                               </dl>
-                              {(v.documents?.length ?? 0) > 0 && <div className="mt-3"><FinanceDocumentLinks report={v} st={st} /></div>}
+                              <div className="mt-3"><FinanceAttachments report={v} st={st} locale={locale} /></div>
                               {v.statements && <p className="mt-2 text-[11px] text-gray-400">{st.sectionTitle} · {v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>}
                               {v.founderNotes && <p className="mt-3 text-xs text-gray-600"><span className="font-medium">{t.founderNotes}:</span> {v.founderNotes}</p>}
                               {v.reviewNotes && <p className="mt-1 text-xs text-gray-600"><span className="font-medium">{t.reviewNotes}:</span> {v.reviewNotes}</p>}

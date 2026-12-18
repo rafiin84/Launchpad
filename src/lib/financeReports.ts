@@ -114,7 +114,22 @@ export interface FinanceReport extends Metrics {
   documents?: FinanceDocument[];
 }
 
-export interface FinanceDocument { attachmentId: string; fileId: string; fileName: string }
+export interface FinanceDocument { attachmentId: string; fileId: string; fileName: string; size?: number | null }
+
+/**
+ * One file shown under a version's Attachments. `field` = stored in the
+ * record's Finance_Documents File Upload field (readable by founder and
+ * investor); `crm` = in the record's Attachments related list in Zoho CRM
+ * (investor token only — the portal can't use the Attachments API).
+ */
+export interface FinanceAttachment {
+  source: 'field' | 'crm';
+  id: string;
+  fileName: string;
+  size: number | null;
+  addedOn: string;
+  addedBy: string;
+}
 /**
  * The `Report_Currency` picklist values on Finance_Updates (kept in step with
  * CRM). The live picklist is used when it can be read; this list covers the

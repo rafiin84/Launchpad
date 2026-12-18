@@ -926,10 +926,15 @@ export async function portalUpsert(
   return { id: result.details.id, action: (result as unknown as { action: string }).action === 'update' ? 'update' : 'insert' };
 }
 
+export interface ZohoAttachment {
+  id: string; File_Name: string; Size: string;
+  Created_Time?: string; Created_By?: { name?: string; id?: string } | null;
+}
+
 export async function zohoGetAttachments(
   module: string,
   recordId: string,
-): Promise<Array<{ id: string; File_Name: string; Size: string }>> {
+): Promise<ZohoAttachment[]> {
   const token = loadToken();
   if (!token) return [];
   const res = await fetch(buildCrmUrl(`/crm/v2/${module}/${recordId}/Attachments`), {
@@ -937,7 +942,7 @@ export async function zohoGetAttachments(
   });
   if (res.status === 204) return [];
   if (!res.ok) return [];
-  const json = await res.json() as { data?: Array<{ id: string; File_Name: string; Size: string }> };
+  const json = await res.json() as { data?: ZohoAttachment[] };
   return json.data || [];
 }
 

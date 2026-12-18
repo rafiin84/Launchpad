@@ -22,7 +22,7 @@
  */
 import {
   zohoCreate, zohoGetById, zohoList, zohoUpdate, portalCreate, portalGetById, portalList, portalUpdate, type ZohoRecord,
-  zohoUploadFile, portalUploadFile, downloadFieldFile,
+  zohoUploadFile, portalUploadFile, downloadFieldFile, zohoGetAttachments, zohoDownloadAttachment, zohoUploadAttachment,
 } from './zohoApi';
 import { parseStatements, stringifyStatements, type FinancialStatements } from '../lib/financeStatements';
 import { addNotification } from './notifications';
@@ -30,7 +30,7 @@ import { loadRole } from './oauth';
 import { fetchFounderLink } from './founderLink';
 import {
   METRICS, STATUS, AGREED_VALUE, nextVersion, normalizeStatus, parseAgreed, parseAgreedSnapshot, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
-  MAX_FINANCE_DOCUMENTS, type FinanceDocument, type FinanceReport, type Frequency, type MetricKey, type Metrics,
+  MAX_FINANCE_DOCUMENTS, type FinanceAttachment, type FinanceDocument, type FinanceReport, type Frequency, type MetricKey, type Metrics,
 } from '../lib/financeReports';
 
 export const FINANCE_MODULE = 'Finance_Updates';
@@ -89,6 +89,7 @@ function parseDocuments(v: unknown): FinanceDocument[] {
     attachmentId: str(f['id'] ?? f['attachment_Id'] ?? f['attachment_Id__s']),
     fileId: str(f['File_Id__s'] ?? f['file_Id']),
     fileName: str(f['File_Name__s'] ?? f['file_Name'] ?? f['file_name']),
+    size: num(f['Size__s'] ?? f['file_Size'] ?? f['size']),
   })).filter(f => f.attachmentId);
 }
 
@@ -105,10 +106,46 @@ async function documentsValue(existing: FinanceDocument[], files: File[], portal
 
 /** Fresh read of the field, confirm the document is still attached, then download it (object URL). */
 export async function openFinanceDocument(report: FinanceReport, attachmentId: string): Promise<string> {
+  return URL.createObjectURL(await fieldDocumentBlob(report.id, attachmentId));
+}
+
+async function fieldDocumentBlob(reportId: string, attachmentId: string): Promise<Blob> {
+  const portal = loadRole() === 'founder';
+  const r = portal ? await portalGetById(FINANCE_MODULE, reportId, DOCS_FIELD) : await zohoGetById(FINANCE_MODULE, reportId, DOCS_FIELD);
+  if (!parseDocuments(r?.[DOCS_FIELD]).some(d => d.attachmentId === attachmentId)) throw new Error('This document is no longer attached to the report.');
+  return downloadFieldFile(FINANCE_MODULE, reportId, attachmentId, portal);
+}
+
+/**
+ * Everything attached to one version, read fresh: the files in its
+ * Finance_Documents field plus — for an investor — the record's Attachments
+ * related list in Zoho CRM (where an investor's uploads also go, and where
+ * anyone may attach a file directly in CRM). A file present in both is shown
+ * once (the CRM attachment). Founders get the field only: the portal can't
+ * use the Attachments API.
+ */
+export async function fetchReportAttachments(report: FinanceReport): Promise<FinanceAttachment[]> {
   const portal = loadRole() === 'founder';
   const r = portal ? await portalGetById(FINANCE_MODULE, report.id, DOCS_FIELD) : await zohoGetById(FINANCE_MODULE, report.id, DOCS_FIELD);
-  if (!parseDocuments(r?.[DOCS_FIELD]).some(d => d.attachmentId === attachmentId)) throw new Error('This document is no longer attached to the report.');
-  return URL.createObjectURL(await downloadFieldFile(FINANCE_MODULE, report.id, attachmentId, portal));
+  const field: FinanceAttachment[] = parseDocuments(r?.[DOCS_FIELD]).map(d => ({
+    source: 'field', id: d.attachmentId, fileName: d.fileName, size: d.size ?? null,
+    addedOn: report.submittedOn, addedBy: report.submittedBy,
+  }));
+  if (portal) return field;
+  const crm: FinanceAttachment[] = (await zohoGetAttachments(FINANCE_MODULE, report.id)).map(a => ({
+    source: 'crm', id: a.id, fileName: str(a.File_Name), size: num(a.Size),
+    addedOn: str(a.Created_Time), addedBy: str(a.Created_By?.name),
+  }));
+  const inCrm = new Set(crm.map(a => a.fileName.toLowerCase()));
+  return [...crm, ...field.filter(f => !inCrm.has(f.fileName.toLowerCase()))];
+}
+
+/** The file behind one attachment, downloaded with the user's own token. */
+export async function attachmentBlob(reportId: string, a: FinanceAttachment): Promise<Blob> {
+  if (a.source === 'field') return fieldDocumentBlob(reportId, a.id);
+  const blob = await zohoDownloadAttachment(FINANCE_MODULE, reportId, a.id);
+  if (!blob) throw new Error('Couldn’t download this attachment from Zoho CRM.');
+  return blob;
 }
 
 /** Zoho wants a datetime as yyyy-MM-ddTHH:mm:ss±HH:mm. */
@@ -250,7 +287,7 @@ export interface InvestorSubmitInput {
  * Submitted_By / Submitted_By_Email are the investor's, so every version says
  * who entered it.
  */
-export async function saveInvestorReport(i: InvestorSubmitInput): Promise<string> {
+export async function saveInvestorReport(i: InvestorSubmitInput): Promise<{ id: string; attachFailed: string[] }> {
   const [link, all] = await Promise.all([fetchFounderLink(i.founderCompanyId), allVersionsForInvestor(i.founderCompanyId)]);
   const versions = groupByPeriod(all).get(periodKey({ frequency: i.frequency, year: i.year, number: i.number })) ?? [];
   const version = nextVersion(versions);
@@ -270,6 +307,13 @@ export async function saveInvestorReport(i: InvestorSubmitInput): Promise<string
   const docs = await documentsValue([], i.files, false);
   if (docs) payload[DOCS_FIELD] = docs;
   const id = await zohoCreate(FINANCE_MODULE, payload);
+  // Also attach each file to the record's Attachments related list, so it shows
+  // as an attachment on the Finance Update in Zoho CRM. The Finance_Documents
+  // copy stays: it is the one the founder's portal can read.
+  const attachFailed: string[] = [];
+  for (const f of i.files) {
+    try { await zohoUploadAttachment(FINANCE_MODULE, id, f, f.name); } catch { attachFailed.push(f.name); }
+  }
   if (link.founderEmail) {
     void notify({
       type: 'company_update', title: 'Finance update added by your investors',
@@ -277,7 +321,7 @@ export async function saveInvestorReport(i: InvestorSubmitInput): Promise<string
       actor: i.author.name, actorRole: 'investor', targetRole: 'founder', targetEmail: link.founderEmail, link: '/finance-updates',
     });
   }
-  return id;
+  return { id, attachFailed };
 }
 
 /** A notification never decides whether the save succeeded. */

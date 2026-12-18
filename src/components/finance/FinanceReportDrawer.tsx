@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn';
 import { ReportProgress } from './FinanceStatusFlow';
 import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
 import FinancialStatementsTable from './FinancialStatementsTable';
-import FinanceDocumentLinks from './FinanceDocumentLinks';
+import FinanceAttachments from './FinanceAttachments';
 import type { StText } from './statementsFormat';
 
 const GROUP_LABEL = { revenue: 'groupRevenue', profit: 'groupProfit', cash: 'groupCash', growth: 'groupGrowth', team: 'groupTeam' } as const;
@@ -139,12 +139,13 @@ export default function FinanceReportDrawer({ versions, t, st, locale, onClose, 
             {v.founderNotes && <p className="mt-3 text-xs text-gray-600 bg-gray-50 rounded-xl px-3 py-2 whitespace-pre-wrap"><span className="font-medium">{t.founderNotes}:</span> {v.founderNotes}</p>}
           </section>
 
-          {(v.statements || (v.documents?.length ?? 0) > 0) && (
+          <FinanceAttachments key={`att-${v.id}`} report={v} st={st} locale={locale} />
+
+          {v.statements && (
             <section>
               <h3 className="text-sm font-semibold text-gray-900">{st.sectionTitle}</h3>
-              {v.statements && <p className="text-[11px] text-gray-400 mt-0.5 mb-3">{v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>}
-              {(v.documents?.length ?? 0) > 0 && <div className="mb-3"><FinanceDocumentLinks report={v} st={st} /></div>}
-              {v.statements && <FinancialStatementsTable key={v.id} compact reports={[v]} st={st} locale={locale} emptyText="" />}
+              <p className="text-[11px] text-gray-400 mt-0.5 mb-3">{v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>
+              <FinancialStatementsTable key={v.id} compact reports={[v]} st={st} locale={locale} emptyText="" />
             </section>
           )}
 
