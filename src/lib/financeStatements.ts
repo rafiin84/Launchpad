@@ -258,6 +258,8 @@ export type Unit = keyof typeof UNITS;
 /** The unit a table reads best in: crores/lakhs for INR, millions/thousands otherwise. */
 export function bestUnit(values: number[], currency: string): Unit {
   const max = Math.max(0, ...values.map(Math.abs));
-  if (currency === 'INR') return max >= 1e7 ? 'crores' : max >= 1e5 ? 'lakhs' : 'units';
-  return max >= 1e9 ? 'billions' : max >= 1e6 ? 'millions' : max >= 1e4 ? 'thousands' : 'units';
+  // Pick the unit that keeps the biggest figure readable without decimals on the
+  // smaller lines (a $118K revenue shown "in millions" would read 0.12).
+  if (currency === 'INR') return max >= 1e8 ? 'crores' : max >= 1e5 ? 'lakhs' : 'units';
+  return max >= 1e10 ? 'billions' : max >= 1e7 ? 'millions' : max >= 1e4 ? 'thousands' : 'units';
 }
