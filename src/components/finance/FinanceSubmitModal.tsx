@@ -12,9 +12,20 @@ import {
 import { formatDate } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
 import { formatMetric, metricHint, metricLabel, type FinText } from './financeText';
+import {
+  emptyStatements, hasStatements, metricsFromStatements, statementInputFrom, toStatementValues, validateStatementInput,
+  type FinancialStatements, type StatementInput,
+} from '../../lib/financeStatements';
+import StatementsEditor from './StatementsEditor';
+import FinancialStatementsTable from './FinancialStatementsTable';
+import type { StText } from './statementsFormat';
 
 export interface SubmitValues {
   frequency: Frequency; year: number; number: number; currency: string; metrics: Metrics; notes: string;
+  /** The period's statements (null = none given). */
+  statements: FinancialStatements | null;
+  /** Documents to attach to the version. */
+  files: File[];
 }
 
 const GROUP_LABEL: Record<(typeof METRIC_GROUPS)[number]['id'], keyof FinText> = {
@@ -31,7 +42,7 @@ const GROUP_TINT: Record<(typeof METRIC_GROUPS)[number]['id'], string> = {
  * the check step is where a typo gets caught. Saving a draft skips the check.
  */
 export default function FinanceSubmitModal({
-  frequencies, currencies, existing, initial, agreed, today, locale, saving, error, t, onSave, onClose, allowDraft = true,
+  frequencies, currencies, existing, initial, agreed, today, locale, saving, error, t, st, onSave, onClose, allowDraft = true,
 }: {
   frequencies: Frequency[];
   currencies: string[];
@@ -45,6 +56,7 @@ export default function FinanceSubmitModal({
   saving: boolean;
   error: string;
   t: FinText;
+  st: StText;
   onSave: (values: SubmitValues, asDraft: boolean) => void;
   onClose: () => void;
   /** false for an investor: what they enter is always a submitted version. */
@@ -58,6 +70,10 @@ export default function FinanceSubmitModal({
   const [notes, setNotes] = useState(() => draftOf(existing, initial.frequency, initial.year, initial.number)?.founderNotes ?? '');
   const [errors, setErrors] = useState<MetricErrors>({});
   const [periodError, setPeriodError] = useState(false);
+  const [stInput, setStInput] = useState<StatementInput>(() => statementInputFrom(versionOf(existing, initial.frequency, initial.year, initial.number)?.statements));
+  const [docNames, setDocNames] = useState<string[]>(() => draftOf(existing, initial.frequency, initial.year, initial.number)?.statements?.documentNames ?? []);
+  const [files, setFiles] = useState<File[]>([]);
+  const [stErrors, setStErrors] = useState<Record<string, 'number' | 'negative'>>({});
   const [step, setStep] = useState<'edit' | 'review'>('edit');
   const [dirty, setDirty] = useState(false);
 
@@ -75,6 +91,8 @@ export default function FinanceSubmitModal({
   function repick(f: Frequency, y: number, n: number) {
     setFrequency(f); setYear(y); setNumber(n); setPeriodError(false);
     setMetrics(prefill(existing, f, y, n)); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setErrors({});
+    setStInput(statementInputFrom(versionOf(existing, f, y, n)?.statements)); setStErrors({}); setFiles([]);
+    setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []);
   }
   const setValue = (key: MetricKey, value: string) => {
     setMetrics(m => ({ ...m, [key]: value }));
@@ -99,6 +117,9 @@ export default function FinanceSubmitModal({
   const changeOf = (k: MetricKey) => (previousReport ? compareReports(previousReport, parsed).find(d => d.key === k)?.pct ?? null : null);
 
   function check(asDraft: boolean): boolean {
+    const se = validateStatementInput(stInput);
+    setStErrors(se);
+    if (Object.keys(se).length) return false;
     if (!asDraft) {
       const next = validateMetrics(metrics, agreed);
       setErrors(next);
@@ -110,7 +131,24 @@ export default function FinanceSubmitModal({
     setErrors(next);
     return Object.keys(next).length === 0;
   }
-  const save = (asDraft: boolean) => onSave({ frequency, year, number, currency, metrics: toMetrics(metrics, agreed), notes }, asDraft);
+  const statements: FinancialStatements = { ...emptyStatements(), source: docNames.length ? 'document' : 'manual', documentNames: docNames, values: toStatementValues(stInput) };
+  const save = (asDraft: boolean) => onSave({
+    frequency, year, number, currency, metrics: toMetrics(metrics, agreed), notes,
+    statements: hasStatements(statements) ? statements : null, files,
+  }, asDraft);
+  /** Key metrics still empty that the statements answer (revenue, expenses, net profit, cash). */
+  function fillFromStatements(): number {
+    const from = metricsFromStatements(statements.values);
+    let n = 0;
+    const next = { ...metrics };
+    for (const k of ['revenue', 'expenses', 'netProfit', 'cash'] as const) {
+      const v = from[k];
+      if (v !== null && next[k].trim() === '' && active.some(m => m.key === k)) { next[k] = String(v); n++; }
+    }
+    if (n) { setMetrics(next); setDirty(true); setErrors(er => ({ ...er, revenue: undefined, expenses: undefined, netProfit: undefined, cash: undefined })); }
+    return n;
+  }
+  const existingDocs = draftOf(existing, frequency, year, number)?.documents ?? [];
   const close = () => { if (saving) return; if (dirty && !window.confirm(t.discardConfirm)) return; onClose(); };
 
   const errText = (e?: string) => (e === 'required' ? t.errRequired : e === 'number' ? t.errNumber : e === 'negative' ? t.errNegative : undefined);
@@ -215,6 +253,13 @@ export default function FinanceSubmitModal({
             </fieldset>
           ))}
 
+          <StatementsEditor st={st} currency={currency} locale={locale} periodText={period} frequency={frequency} year={year} number={number}
+            input={stInput} onChange={next => { setStInput(next); setDirty(true); if (Object.keys(stErrors).length) setStErrors(validateStatementInput(next)); }}
+            errors={stErrors} files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
+            onDocumentRead={name => setDocNames(d => (d.includes(name) ? d : [...d, name]))} onFillMetrics={fillFromStatements} />
+          {Object.keys(stErrors).length > 0 && <p role="alert" className="text-xs text-red-600">{st.errStatements}</p>}
+          {sent.length > 0 && files.length === 0 && existingDocs.length === 0 && sent[0].documents?.length ? <p className="text-[11px] text-gray-400">{st.keptNote}</p> : null}
+
           <Textarea label={t.formNotes} value={notes} onChange={e => { setNotes(e.target.value); setDirty(true); }} rows={3} />
         </form>
       ) : (
@@ -252,6 +297,16 @@ export default function FinanceSubmitModal({
               </div>
             ))}
           </div>
+          {hasStatements(statements) && (
+            <div className="rounded-2xl border border-gray-100 p-4">
+              <p className="text-xs font-semibold text-gray-700 mb-3">{st.sectionTitle}</p>
+              <FinancialStatementsTable compact st={st} locale={locale} emptyText=""
+                reports={[{ id: 'preview', frequency, year, number, currency, statements } as unknown as FinanceReport]} />
+            </div>
+          )}
+          {(files.length > 0 || existingDocs.length > 0) && (
+            <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-3 py-2"><span className="font-medium">{st.attachTitle}:</span> {[...existingDocs.map(d => d.fileName), ...files.map(f => f.name)].join(', ')}</p>
+          )}
           {notes.trim() && <p className="text-xs text-gray-600 bg-gray-50 rounded-xl px-3 py-2 whitespace-pre-wrap"><span className="font-medium">{t.founderNotes}:</span> {notes.trim()}</p>}
           {feedback && <p className="text-[11px] text-gray-400">{t.feedbackTitle}: {feedback.reviewedBy || '—'} · {formatDate(feedback.reviewedOn, locale)}</p>}
         </div>
@@ -262,6 +317,10 @@ export default function FinanceSubmitModal({
 
 const draftOf = (existing: FinanceReport[], f: Frequency, year: number, number: number) =>
   groupByPeriod(existing).get(periodKey({ frequency: f, year, number }))?.find(v => v.status === STATUS.draft);
+
+/** The newest version of a period (draft or sent), if any. */
+const versionOf = (existing: FinanceReport[], f: Frequency, year: number, number: number) =>
+  groupByPeriod(existing).get(periodKey({ frequency: f, year, number }))?.[0];
 
 /** Start a correction from the newest version of that period (or a draft), else blank. */
 function prefill(existing: FinanceReport[], f: Frequency, year: number, number: number): MetricInput {

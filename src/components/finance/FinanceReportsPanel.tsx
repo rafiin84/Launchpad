@@ -21,6 +21,11 @@ import FinanceTrends from './FinanceTrends';
 import AgreedMetricsCard from './AgreedMetricsCard';
 import FinanceSubmitModal, { type SubmitValues } from './FinanceSubmitModal';
 import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
+import FinancialStatementsTable from './FinancialStatementsTable';
+import FinanceDocumentLinks from './FinanceDocumentLinks';
+import { useLanguage } from '../../context/LanguageContext';
+import { MAX_FINANCE_DOCUMENTS } from '../../lib/financeReports';
+import { TooManyDocumentsError } from '../../services/crmFinanceReports';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -41,6 +46,7 @@ interface Props {
  * Finance Updates page, pages/FinanceUpdates.tsx).
  */
 export default function FinanceReportsPanel({ founderCompanyId, t, locale, user }: Props) {
+  const st = useLanguage().t.statements;
   const [reports, setReports] = useState<FinanceReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -125,13 +131,15 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
     try {
       await saveInvestorReport({
         founderCompanyId, frequency: values.frequency, year: values.year, number: values.number, currency: values.currency,
-        metrics: values.metrics, notes: values.notes, author: user, agreed,
+        metrics: values.metrics, notes: values.notes, author: user, agreed, statements: values.statements, files: values.files,
       });
       setForm(null); setFreq(values.frequency);
       setNotice({ ok: true, message: t.invSaved });
       await load(true);
     } catch (err) {
-      setFormError(err instanceof NoFounderContactError ? t.invNoContact : failText(err, t.saveFailed, t.invNoPermission));
+      setFormError(err instanceof NoFounderContactError ? t.invNoContact
+        : err instanceof TooManyDocumentsError ? st.tooMany.replace('{n}', String(MAX_FINANCE_DOCUMENTS))
+        : failText(err, t.saveFailed, t.invNoPermission));
     } finally {
       setSaving(false);
     }
@@ -213,6 +221,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
       ) : null}
 
       {latest && <FinanceTrends series={series} t={t} locale={locale} />}
+      {reports.length > 0 && <FinancialStatementsTable reports={series} st={st} locale={locale} emptyText={st.noStatementsInvestor.replace('{freq}', activeFreq.toLowerCase())} />}
 
       {activeFreq && (
         <Card title={t.sectionStatus}>
@@ -276,6 +285,8 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
                                   <div key={m.key}><dt className="text-[11px] text-gray-400">{metricLabel(t, m.key)}</dt><dd className="text-sm font-medium text-gray-800 tabular-nums">{formatMetric(t, m, v[m.key], v.currency, locale)}</dd></div>
                                 ))}
                               </dl>
+                              {(v.documents?.length ?? 0) > 0 && <div className="mt-3"><FinanceDocumentLinks report={v} st={st} /></div>}
+                              {v.statements && <p className="mt-2 text-[11px] text-gray-400">{st.sectionTitle} · {v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>}
                               {v.founderNotes && <p className="mt-3 text-xs text-gray-600"><span className="font-medium">{t.founderNotes}:</span> {v.founderNotes}</p>}
                               {v.reviewNotes && <p className="mt-1 text-xs text-gray-600"><span className="font-medium">{t.reviewNotes}:</span> {v.reviewNotes}</p>}
                             </li>
@@ -293,7 +304,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
 
       {form && (
         <FinanceSubmitModal frequencies={frequencies} currencies={currencies} existing={reports} initial={form} agreed={agreed}
-          today={today()} locale={locale} saving={saving} error={formError} t={t} allowDraft={false}
+          today={today()} locale={locale} saving={saving} error={formError} t={t} st={st} allowDraft={false}
           onSave={v => void saveInvestorUpdate(v)} onClose={() => { if (!saving) setForm(null); }} />
       )}
       {review && (

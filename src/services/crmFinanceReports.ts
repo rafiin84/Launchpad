@@ -22,21 +22,26 @@
  */
 import {
   zohoCreate, zohoGetById, zohoList, zohoUpdate, portalCreate, portalGetById, portalList, portalUpdate, type ZohoRecord,
+  zohoUploadFile, portalUploadFile, downloadFieldFile,
 } from './zohoApi';
+import { parseStatements, stringifyStatements, type FinancialStatements } from '../lib/financeStatements';
 import { addNotification } from './notifications';
 import { loadRole } from './oauth';
 import { fetchFounderLink } from './founderLink';
 import {
   METRICS, STATUS, AGREED_VALUE, nextVersion, normalizeStatus, parseAgreed, parseAgreedSnapshot, periodBounds, periodKey, periodLabel, groupByPeriod, isFrequency,
-  type FinanceReport, type Frequency, type MetricKey, type Metrics,
+  MAX_FINANCE_DOCUMENTS, type FinanceDocument, type FinanceReport, type Frequency, type MetricKey, type Metrics,
 } from '../lib/financeReports';
 
 export const FINANCE_MODULE = 'Finance_Updates';
+/** File Upload field (up to 5 files) holding the documents a version's figures came from. */
+const DOCS_FIELD = 'Finance_Documents';
 
 const FIELDS = [
   'Name', 'Founder_Company', 'Frequency', 'Period_Year', 'Period_Number', 'Period_Start', 'Period_End',
   'Report_Currency', ...METRICS.map(m => m.field), 'Review_Status', 'Submitted_On', 'Submitted_By',
   'Submitted_By_Email', 'Reviewed_By', 'Reviewed_On', 'Review_Notes', 'Version', 'Founder_Notes', 'Agreed_Metrics', 'Modified_Time',
+  'Financial_Statements', DOCS_FIELD,
 ].join(',');
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
@@ -73,7 +78,37 @@ function fromRecord(r: ZohoRecord): FinanceReport {
     founderNotes: str(r['Founder_Notes']),
     modifiedTime: str(r['Modified_Time']),
     agreedMetrics: parseAgreedSnapshot(r['Agreed_Metrics']),
+    statements: parseStatements(r['Financial_Statements']),
+    documents: parseDocuments(r[DOCS_FIELD]),
   };
+}
+
+/** A File Upload field reads back with different key names on the admin and portal APIs (see crmDocuments.ts). */
+function parseDocuments(v: unknown): FinanceDocument[] {
+  return (Array.isArray(v) ? v as Record<string, unknown>[] : []).map(f => ({
+    attachmentId: str(f['id'] ?? f['attachment_Id'] ?? f['attachment_Id__s']),
+    fileId: str(f['File_Id__s'] ?? f['file_Id']),
+    fileName: str(f['File_Name__s'] ?? f['file_Name'] ?? f['file_name']),
+  })).filter(f => f.attachmentId);
+}
+
+export class TooManyDocumentsError extends Error { constructor() { super('TOO_MANY_DOCUMENTS'); this.name = 'TooManyDocumentsError'; } }
+
+/** Upload the new files and return the File Upload value: the files already on the record (re-sent — Zoho replaces the whole value) plus the new ones. */
+async function documentsValue(existing: FinanceDocument[], files: File[], portal: boolean): Promise<Array<{ file_id: string }> | undefined> {
+  if (!files.length) return undefined;
+  if (existing.length + files.length > MAX_FINANCE_DOCUMENTS) throw new TooManyDocumentsError();
+  const ids: string[] = [];
+  for (const f of files) ids.push(portal ? await portalUploadFile(f, f.name) : await zohoUploadFile(f, f.name));
+  return [...existing.map(d => ({ file_id: d.fileId })).filter(d => d.file_id), ...ids.map(file_id => ({ file_id }))];
+}
+
+/** Fresh read of the field, confirm the document is still attached, then download it (object URL). */
+export async function openFinanceDocument(report: FinanceReport, attachmentId: string): Promise<string> {
+  const portal = loadRole() === 'founder';
+  const r = portal ? await portalGetById(FINANCE_MODULE, report.id, DOCS_FIELD) : await zohoGetById(FINANCE_MODULE, report.id, DOCS_FIELD);
+  if (!parseDocuments(r?.[DOCS_FIELD]).some(d => d.attachmentId === attachmentId)) throw new Error('This document is no longer attached to the report.');
+  return URL.createObjectURL(await downloadFieldFile(FINANCE_MODULE, report.id, attachmentId, portal));
 }
 
 /** Zoho wants a datetime as yyyy-MM-ddTHH:mm:ss±HH:mm. */
@@ -140,6 +175,10 @@ export interface SubmitInput {
   existing: FinanceReport[];
   /** The company's agreed metrics at the time of saving (null = standard set) — kept on the version. */
   agreed: MetricKey[] | null;
+  /** The period's financial statements (null = none given). */
+  statements: FinancialStatements | null;
+  /** Documents to attach to this version. */
+  files: File[];
 }
 
 /**
@@ -162,8 +201,12 @@ export async function saveFounderReport(i: SubmitInput): Promise<string> {
     Review_Status: i.asDraft ? STATUS.draft : STATUS.submitted,
     Submitted_On: i.asDraft ? null : zohoNow(),
     Agreed_Metrics: i.agreed && i.agreed.length ? i.agreed.join(',') : null,
+    Financial_Statements: stringifyStatements(i.statements),
   };
   for (const def of METRICS) payload[def.field] = i.metrics[def.key];
+  // A draft keeps the documents already on it; a new version starts with only what was attached now.
+  const docs = await documentsValue(draft?.documents ?? [], i.files, true);
+  if (docs) payload[DOCS_FIELD] = docs;
 
   let id: string;
   if (draft) { await portalUpdate(FINANCE_MODULE, draft.id, payload); id = draft.id; }
@@ -193,6 +236,8 @@ export interface InvestorSubmitInput {
   notes: string;
   author: { name: string; email: string };
   agreed: MetricKey[] | null;
+  statements: FinancialStatements | null;
+  files: File[];
 }
 
 /**
@@ -218,9 +263,12 @@ export async function saveInvestorReport(i: InvestorSubmitInput): Promise<string
     Submitted_By: i.author.name, Submitted_By_Email: i.author.email,
     Review_Status: STATUS.submitted, Submitted_On: zohoNow(),
     Agreed_Metrics: i.agreed && i.agreed.length ? i.agreed.join(',') : null,
+    Financial_Statements: stringifyStatements(i.statements),
   };
   for (const def of METRICS) payload[def.field] = i.metrics[def.key];
   for (const k of Object.keys(payload)) if (payload[k] === null) delete payload[k];
+  const docs = await documentsValue([], i.files, false);
+  if (docs) payload[DOCS_FIELD] = docs;
   const id = await zohoCreate(FINANCE_MODULE, payload);
   if (link.founderEmail) {
     void notify({

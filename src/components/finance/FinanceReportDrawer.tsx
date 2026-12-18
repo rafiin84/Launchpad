@@ -9,6 +9,9 @@ import { formatDate } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
 import { ReportProgress } from './FinanceStatusFlow';
 import { formatMetric, metricLabel, statusText, statusTone, type FinText } from './financeText';
+import FinancialStatementsTable from './FinancialStatementsTable';
+import FinanceDocumentLinks from './FinanceDocumentLinks';
+import type { StText } from './statementsFormat';
 
 const GROUP_LABEL = { revenue: 'groupRevenue', profit: 'groupProfit', cash: 'groupCash', growth: 'groupGrowth', team: 'groupTeam' } as const;
 
@@ -18,10 +21,11 @@ const GROUP_LABEL = { revenue: 'groupRevenue', profit: 'groupProfit', cash: 'gro
  * before, and the period's activity. Submitted versions are read-only — the
  * only actions are editing a draft or starting a new version.
  */
-export default function FinanceReportDrawer({ versions, t, locale, onClose, onEdit }: {
+export default function FinanceReportDrawer({ versions, t, st, locale, onClose, onEdit }: {
   /** All versions of one period, newest first. */
   versions: FinanceReport[];
   t: FinText;
+  st: StText;
   locale: string;
   onClose: () => void;
   /** Open the editor for this period (edits the draft if there is one, else starts the next version). */
@@ -134,6 +138,15 @@ export default function FinanceReportDrawer({ versions, t, locale, onClose, onEd
             </div>
             {v.founderNotes && <p className="mt-3 text-xs text-gray-600 bg-gray-50 rounded-xl px-3 py-2 whitespace-pre-wrap"><span className="font-medium">{t.founderNotes}:</span> {v.founderNotes}</p>}
           </section>
+
+          {(v.statements || (v.documents?.length ?? 0) > 0) && (
+            <section>
+              <h3 className="text-sm font-semibold text-gray-900">{st.sectionTitle}</h3>
+              {v.statements && <p className="text-[11px] text-gray-400 mt-0.5 mb-3">{v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>}
+              {(v.documents?.length ?? 0) > 0 && <div className="mb-3"><FinanceDocumentLinks report={v} st={st} /></div>}
+              {v.statements && <FinancialStatementsTable key={v.id} compact reports={[v]} st={st} locale={locale} emptyText="" />}
+            </section>
+          )}
 
           <section>
             <h3 className="text-sm font-semibold text-gray-900 mb-3">{t.timelineTitle}</h3>

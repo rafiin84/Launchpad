@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
-  AlertCircle, AlertTriangle, BarChart3, Building2, CalendarClock, ChevronRight, Download, FilePen, LineChart, ListChecks,
+  AlertCircle, AlertTriangle, BarChart3, Building2, CalendarClock, ChevronRight, Download, FilePen, FileSpreadsheet, LineChart, ListChecks,
   MessageSquareWarning, PartyPopper, Plus, RefreshCw, RotateCcw, Wallet,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -10,7 +10,9 @@ import { usePageTitle } from '../context/PageTitleContext';
 import { Button } from '../components/ui/Button';
 import { Pill } from '../components/reports/reportUi';
 import { fetchFieldPicklists, type PicklistOption } from '../services/zohoApi';
-import { FINANCE_MODULE, fetchAgreedMetrics, fetchReportsForFounder, saveFounderReport } from '../services/crmFinanceReports';
+import { FINANCE_MODULE, TooManyDocumentsError, fetchAgreedMetrics, fetchReportsForFounder, saveFounderReport } from '../services/crmFinanceReports';
+import FinancialStatementsTable from '../components/finance/FinancialStatementsTable';
+import { MAX_FINANCE_DOCUMENTS } from '../lib/financeReports';
 import { isPermissionError } from '../services/crmInvestments';
 import { findCompanyRecordIdForEmail } from '../services/founderCompanyLookup';
 import {
@@ -29,7 +31,7 @@ import { CTA_PRIMARY } from '../components/ui/cta';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const CALENDAR_PERIODS = 8;
-type Tab = 'reports' | 'trends';
+type Tab = 'reports' | 'trends' | 'statements';
 
 /**
  * Finance Updates — the founder's own reporting workspace over the Finance
@@ -46,6 +48,7 @@ export default function FinanceUpdates() {
 function FinanceUpdatesPage() {
   const { t: all, language } = useLanguage();
   const t = all.finance;
+  const st = all.statements;
   const locale = language === 'ja' ? 'ja-JP' : 'en-US';
   const { currentUser, zohoEmail, portalSession, founderCompanyName } = useAuth();
   const { setPageTitle } = usePageTitle();
@@ -139,12 +142,15 @@ function FinanceUpdatesPage() {
         founderCompanyId: companyId, companyName: founderCompanyName || currentUser.name, frequency: values.frequency,
         year: values.year, number: values.number, currency: values.currency, metrics: values.metrics,
         founderNotes: values.notes, submitter: { name: currentUser.name, email: userEmail }, asDraft, existing: reports, agreed: agreed ?? null,
+        statements: values.statements, files: values.files,
       });
       setForm(null); setDrawerKey(''); setFreq(values.frequency);
       setNotice(asDraft ? t.savedDraft : t.submitted);
       await load();
     } catch (err) {
-      setFormError(isPermissionError(err) ? t.noPermission : err instanceof Error && err.message ? err.message : t.saveFailed);
+      setFormError(isPermissionError(err) ? t.noPermission
+        : err instanceof TooManyDocumentsError ? st.tooMany.replace('{n}', String(MAX_FINANCE_DOCUMENTS))
+        : err instanceof Error && err.message ? err.message : t.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -223,7 +229,7 @@ function FinanceUpdatesPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex p-1 bg-gray-100/80 rounded-full" role="tablist">
-          {([['reports', t.tabReports, BarChart3], ['trends', t.tabTrends, LineChart]] as const).map(([id, text, Icon]) => (
+          {([['reports', t.tabReports, BarChart3], ['trends', t.tabTrends, LineChart], ['statements', st.tabStatements, FileSpreadsheet]] as const).map(([id, text, Icon]) => (
             <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
               className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all', tab === id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
               <Icon size={14} />{text}
@@ -282,6 +288,8 @@ function FinanceUpdatesPage() {
             )}
           </section>
         </>
+      ) : tab === 'statements' ? (
+        <FinancialStatementsTable reports={series} st={st} locale={locale} emptyText={st.noStatementsFounder} />
       ) : series.length ? (
         <FinanceTrends series={series} t={t} locale={locale} />
       ) : (
@@ -289,12 +297,12 @@ function FinanceUpdatesPage() {
       )}
 
       {drawerVersions && (
-        <FinanceReportDrawer versions={drawerVersions} t={t} locale={locale} onClose={() => setDrawerKey('')}
+        <FinanceReportDrawer versions={drawerVersions} t={t} st={st} locale={locale} onClose={() => setDrawerKey('')}
           onEdit={() => { const v = drawerVersions[0]; openForm(v.frequency as Frequency, v.year, v.number); }} />
       )}
       {form && (
         <FinanceSubmitModal frequencies={frequencies} currencies={currencies} existing={reports} initial={form} agreed={agreed ?? null}
-          today={today()} locale={locale} saving={saving} error={formError} t={t}
+          today={today()} locale={locale} saving={saving} error={formError} t={t} st={st}
           onSave={(v, d) => void save(v, d)} onClose={() => { if (!saving) setForm(null); }} />
       )}
     </div>

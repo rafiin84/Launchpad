@@ -10,6 +10,8 @@
  * list of options come from the CRM picklists at runtime; see fetchFieldPicklists).
  */
 
+import type { FinancialStatements } from './financeStatements';
+
 /** Months in one reporting period, per frequency. Calendar maths needs this; the option list itself comes from CRM. */
 export const FREQUENCY_MONTHS = { Monthly: 1, Quarterly: 3, 'Half-yearly': 6, Yearly: 12 } as const;
 export type Frequency = keyof typeof FREQUENCY_MONTHS;
@@ -106,7 +108,15 @@ export interface FinanceReport extends Metrics {
   agreedMetrics: MetricKey[] | null;
   /** Display name of the linked Founder_Companies record, as the lookup returns it ('' when unknown). */
   founderCompanyName?: string;
+  /** The period's Income Statement / Balance Sheet / Cash Flow, when given (Financial_Statements JSON). */
+  statements?: FinancialStatements | null;
+  /** Documents attached to this version (Finance_Documents File Upload field). */
+  documents?: FinanceDocument[];
 }
+
+export interface FinanceDocument { attachmentId: string; fileId: string; fileName: string }
+/** Finance_Documents holds up to 5 files per version. */
+export const MAX_FINANCE_DOCUMENTS = 5;
 
 // ─── Calendar periods ────────────────────────────────────────────────────────
 
