@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
-import { ChevronDown, FileSpreadsheet } from 'lucide-react';
+import { ChevronDown, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { TABLE_HEAD } from '../ui/tones';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../lib/financeStatements';
 import { periodLabel, type FinanceReport, type Frequency } from '../../lib/financeReports';
 import { formatRatio, formatScaled, kindLabel, lineLabel, type StText } from './statementsFormat';
+import { downloadStatementCsv, downloadStatementsXlsx, type ExportInput } from './statementExport';
 
 const MAX_COLUMNS = 8;
 
@@ -44,6 +45,8 @@ export default function FinancialStatementsTable({ reports, st, locale, emptyTex
   const unit = unitPick || autoUnit;
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState('');
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const [exportError, setExportError] = useState('');
 
   if (!cols.length) {
     return compact ? null : (
@@ -69,6 +72,15 @@ export default function FinancialStatementsTable({ reports, st, locale, emptyTex
   const ratioRows = (r: ResolvedStatements) => ratios(r).filter(x => x.kind === kind);
   const ratioKeys = ratioRows(resolved[0] ?? resolveStatements({})).map(x => x.key).filter(k => resolved.some(r => ratioRows(r).find(x => x.key === k)?.value !== null));
   const allOpen = parents.size > 0 && [...parents].every(p => open.has(p));
+  const exportInput: ExportInput = {
+    st, kinds, periods: cols.map(label), resolved, unit, currency,
+    companyName: cols[0].founderCompanyName ?? '', frequency: cols[0].frequency,
+  };
+  const runExport = async (fn: () => void | Promise<void>) => {
+    menuRef.current?.removeAttribute('open');
+    setExportError('');
+    try { await fn(); } catch { setExportError(st.downloadFailed); }
+  };
 
   const table = (
     <div className="min-w-0">
@@ -82,6 +94,23 @@ export default function FinancialStatementsTable({ reports, st, locale, emptyTex
           ))}
         </div>
         <div className="flex items-center gap-2">
+          <details ref={menuRef} className="relative">
+            <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1.5 h-8 rounded-full border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 hover:border-gray-300">
+              <Download size={13} /> {st.download}
+            </summary>
+            <div className="absolute right-0 z-20 mt-1.5 w-64 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-gray-100">
+              <button type="button" onClick={() => void runExport(() => downloadStatementsXlsx(exportInput))}
+                className="w-full flex items-start gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-gray-50">
+                <FileSpreadsheet size={16} className="text-emerald-500 mt-0.5 shrink-0" />
+                <span><span className="block text-sm font-medium text-gray-900">{st.downloadExcel}</span><span className="block text-[11px] text-gray-400">{st.downloadExcelHint.replace('{n}', String(kinds.length))}</span></span>
+              </button>
+              <button type="button" onClick={() => void runExport(() => downloadStatementCsv(exportInput, kind))}
+                className="w-full flex items-start gap-2.5 rounded-xl px-3 py-2 text-left hover:bg-gray-50">
+                <FileText size={16} className="text-sky-500 mt-0.5 shrink-0" />
+                <span><span className="block text-sm font-medium text-gray-900">{st.downloadCsv}</span><span className="block text-[11px] text-gray-400">{kindLabel(st, kind)}</span></span>
+              </button>
+            </div>
+          </details>
           {parents.size > 0 && (
             <button type="button" onClick={() => setOpen(allOpen ? new Set() : new Set(parents))} className="text-[11px] font-medium text-gray-500 hover:text-gray-800 px-2 py-1">
               {allOpen ? st.collapseAll : st.expandAll}
@@ -151,6 +180,7 @@ export default function FinancialStatementsTable({ reports, st, locale, emptyTex
           </tbody>
         </table>
       </div>
+      {exportError && <p role="alert" className="mt-2 text-xs text-red-600">{exportError}</p>}
       <p className="mt-2 text-[11px] text-gray-400">
         {st.valuesIn.replace('{currency}', currency).replace('{unit}', st.unitShort[unit])} · {st.derivedNote}
         {otherCurrency > 0 && ` · ${st.otherCurrency.replace('{n}', String(otherCurrency))}`}
