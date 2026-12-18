@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, XAxis } from 'recharts';
+import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ChevronDown, FileSpreadsheet } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { TABLE_HEAD } from '../ui/tones';
@@ -8,7 +8,6 @@ import {
   type ResolvedStatements, type StatementKind, type Unit,
 } from '../../lib/financeStatements';
 import { periodLabel, type FinanceReport, type Frequency } from '../../lib/financeReports';
-import { AXIS } from '../reports/reportTheme';
 import { formatRatio, formatScaled, kindLabel, lineLabel, type StText } from './statementsFormat';
 
 const MAX_COLUMNS = 8;
@@ -161,28 +160,38 @@ export default function FinancialStatementsTable({ reports, st, locale, emptyTex
 
   if (compact) return table;
 
-  const chartData = cols.map((r, i) => ({ name: label(r), value: resolved[i].values[chartKey] ?? null }))
+  // Short year ("Q1 ’25") once the columns get crowded in the narrow chart.
+  const chartLabel = (r: FinanceReport) => (cols.length > 4 ? label(r).replace(/(?:19|20)(\d{2})\b/, '’$1') : label(r));
+  const chartData = cols.map((r, i) => ({ name: chartLabel(r), value: resolved[i].values[chartKey] ?? null }))
     .map(d => ({ ...d, scaled: typeof d.value === 'number' ? d.value / UNITS[unit] : null }));
+  // The scale always includes zero, so a series that is all losses still hangs from the zero line.
+  const vals = chartData.map(d => d.scaled).filter((v): v is number => typeof v === 'number');
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const pad = (hi - lo || 1) * 0.12;
+  const domain: [number, number] = [lo < 0 ? lo - pad : 0, hi > 0 ? hi + pad : 0];
   return (
     <section className="bg-white rounded-3xl p-5 ring-1 ring-gray-100 shadow-[0_10px_30px_-20px_rgba(16,24,40,0.25)]">
       <div className="mb-4">
         <h3 className="text-sm font-bold text-gray-900">{st.viewTitle}</h3>
         <p className="text-[11px] text-gray-400 mt-0.5">{st.viewSubtitle.replace('{freq}', cols[0].frequency.toLowerCase())} · {st.chartHint}</p>
       </div>
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5">
         {table}
-        {cols.length > 1 && chartKey && (
-          <aside className="rounded-2xl ring-1 ring-gray-100 overflow-hidden self-start xl:mt-11">
-            <p className="px-4 py-3 bg-gray-50 text-sm font-semibold text-gray-900">{lineLabel(st, chartKey)}</p>
-            <p className="px-4 pt-2 text-right text-[10px] text-gray-400">{st.valuesIn.replace('{currency}', currency).replace('{unit}', st.unitShort[unit])}</p>
-            <div className="h-56 px-2 pb-3">
+        {chartKey && (
+          // The chart of the selected row, beside the table (below it on narrow screens), and kept in view while the table scrolls.
+          <aside className="rounded-2xl ring-1 ring-gray-200 bg-white overflow-hidden self-start lg:mt-11 lg:sticky lg:top-4">
+            <p className="px-5 py-4 bg-gray-50 text-base font-semibold text-gray-900">{lineLabel(st, chartKey)}</p>
+            <p className="px-5 pt-3 text-right text-xs text-gray-500">({st.chartUnits.replace('{currency}', currency).replace('{unit}', st.unitShort[unit])})</p>
+            <div className="h-72 px-3 pb-4">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 22, right: 8, left: 8, bottom: 0 }}>
-                  <XAxis dataKey="name" tickLine={false} axisLine={{ stroke: '#e5e7eb' }} tick={{ fontSize: 10, fill: AXIS }} interval={0} />
-                  <Bar dataKey="scaled" radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false}>
-                    {chartData.map((d, i) => <Cell key={i} fill={(d.scaled ?? 0) < 0 ? '#fecdd3' : '#6ee7b7'} />)}
-                    <LabelList dataKey="scaled" position="top" style={{ fontSize: 10, fill: '#475569' }}
-                      formatter={(v: unknown) => (typeof v === 'number' ? v.toLocaleString(locale, { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 1 }) : '')} />
+                <BarChart data={chartData} margin={{ top: 26, right: 8, left: 8, bottom: 4 }}>
+                  <XAxis dataKey="name" tickLine={false} axisLine={{ stroke: '#e5e7eb' }} tick={{ fontSize: 11, fill: '#6b7280' }} interval={0} tickMargin={10} />
+                  <YAxis hide domain={domain} />
+                  <ReferenceLine y={0} stroke="#e5e7eb" />
+                  <Bar dataKey="scaled" maxBarSize={36} isAnimationActive={false}>
+                    {chartData.map((d, i) => <Cell key={i} fill={(d.scaled ?? 0) < 0 ? '#fb7185' : '#10b981'} />)}
+                    <LabelList dataKey="scaled" position="top" style={{ fontSize: cols.length > 5 ? 9 : 11, fill: '#374151' }}
+                      formatter={(v: unknown) => (typeof v === 'number' ? v.toLocaleString(locale, { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }) : '')} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

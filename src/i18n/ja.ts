@@ -3990,6 +3990,7 @@ const ja: TranslationKeys = {
     viewSubtitle: '各{freq}レポートの最新バージョンより',
     particulars: '項目',
     valuesIn: '金額単位：{currency}{unit}',
+    chartUnits: '*金額単位：{currency}{unit}',
     unitShort: { units: '', thousands: '（千）', lakhs: '（ラク）', millions: '（百万）', crores: '（クロール）', billions: '（十億）' } as Record<string, string>,
     unitNames: { units: '実数', thousands: '千', lakhs: 'ラク（10万）', millions: '百万', crores: 'クロール（1000万）', billions: '十億' } as Record<string, string>,
     displayUnit: '表示単位',

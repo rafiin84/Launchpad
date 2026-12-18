@@ -4014,6 +4014,7 @@ const en = {
     viewSubtitle: 'From the newest version of each {freq} report',
     particulars: 'Particulars',
     valuesIn: 'All values in {currency}{unit}',
+    chartUnits: '*All values are in {currency}{unit}',
     unitShort: { units: '', thousands: ' thousands', lakhs: ' lakhs', millions: ' millions', crores: ' crores', billions: ' billions' } as Record<string, string>,
     unitNames: { units: 'Actual figures', thousands: 'Thousands', lakhs: 'Lakhs', millions: 'Millions', crores: 'Crores', billions: 'Billions' } as Record<string, string>,
     displayUnit: 'Show values in',
