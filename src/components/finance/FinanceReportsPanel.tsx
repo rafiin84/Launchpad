@@ -1,9 +1,10 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ChevronDown, Paperclip, Pencil, Plus, RefreshCw, TrendingUp } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Pencil, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Input';
 import { ModalFrame } from '../portfolio/portfolioUi';
-import { Card, Pill, Table } from '../reports/reportUi';
+import { Card, Pill } from '../reports/reportUi';
+import { tileTone } from '../ui/tones';
 import { fetchFieldPicklists, type PicklistOption } from '../../services/zohoApi';
 import {
   FINANCE_MODULE, REVIEW_STATUSES, fetchAgreedMetrics, fetchReportsForInvestor, reviewReport, saveInvestorReport,
@@ -45,6 +46,11 @@ interface Props {
  * submitted version in the same module — the founder sees it on their own
  * Finance Updates page, pages/FinanceUpdates.tsx).
  */
+/** Tab dot colour per review-status tone. */
+const STATUS_DOT: Record<string, string> = {
+  emerald: 'bg-emerald-400', rose: 'bg-rose-400', amber: 'bg-amber-400', sky: 'bg-sky-400', indigo: 'bg-indigo-400', gray: 'bg-gray-300',
+};
+
 export default function FinanceReportsPanel({ founderCompanyId, t, locale, user }: Props) {
   const st = useLanguage().t.statements;
   const [reports, setReports] = useState<FinanceReport[]>([]);
@@ -184,6 +190,9 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
     return <Pill tone={s.state === 'overdue' ? 'rose' : 'gray'}>{s.state === 'overdue' ? t.stateOverdue : t.stateInProgress}</Pill>;
   };
   const metricCols = METRICS.filter(m => ['revenue', 'expenses', 'netProfit', 'cash'].includes(m.key));
+  /** Reported periods, newest first, and the one whose tab is open (the newest until another is picked). */
+  const periods = [...byPeriod.entries()].sort((x, y) => y[1][0].periodStart.localeCompare(x[1][0].periodStart));
+  const selected = periods.find(([k]) => k === openKey) ?? periods[0];
 
   return (
     <div className="space-y-5">
@@ -238,72 +247,78 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
         </Card>
       )}
 
-      {byPeriod.size > 0 && (
+      {periods.length > 0 && selected && (
         <div>
           <h3 className="text-sm font-semibold text-gray-900 mb-3">{t.sectionHistory}</h3>
-          <Table head={[t.colPeriod, ...metricCols.map(m => metricLabel(t, m.key)), t.colStatus, t.colSubmitted, t.colVersion, '']}>
-            {[...byPeriod.entries()].sort((x, y) => y[1][0].periodStart.localeCompare(x[1][0].periodStart)).map(([key, versions]) => {
+          {/* One tab per reported period, newest first; the chosen one is open below. */}
+          <div className="inline-flex p-1 bg-gray-100/80 rounded-full overflow-x-auto max-w-full" role="tablist" aria-label={t.sectionHistory}>
+            {periods.map(([key, versions]) => {
               const cur = versions[0];
-              const open = openKey === key;
+              const on = key === selected[0];
               return (
-                <Fragment key={key}>
-                  <tr className="border-b border-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">{label(cur)}</td>
-                    {metricCols.map(m => <td key={m.key} className="px-4 py-3 tabular-nums whitespace-nowrap">{formatMetric(t, m, cur[m.key], cur.currency, locale)}</td>)}
-                    <td className="px-4 py-3">{pill(cur.status)}</td>
-                    <td className="px-4 py-3 text-[11px] text-gray-500 whitespace-nowrap">{cur.submittedOn ? formatDate(cur.submittedOn, locale) : '—'}<span className="block text-gray-400">{cur.submittedBy}</span></td>
-                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
-                      {t.versionShort.replace('{n}', String(cur.version))}
-                      {(cur.documents?.length ?? 0) > 0 && (
-                        <span className="ml-2 inline-flex items-center gap-0.5 text-[11px] text-teal-700" title={st.attachmentsTitle}>
-                          <Paperclip size={11} />{st.attachmentCount.replace('{n}', String(cur.documents!.length))}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button onClick={() => setOpenKey(open ? '' : key)} aria-expanded={open} className="inline-flex items-center gap-1 text-xs font-medium text-indigo-500 hover:underline">
-                        {open ? t.hideVersions : `${t.showVersions} (${versions.length})`}<ChevronDown size={12} className={open ? 'rotate-180' : ''} />
-                      </button>
-                    </td>
-                  </tr>
-                  {open && (
-                    <tr className="bg-gray-50/60">
-                      <td colSpan={metricCols.length + 5} className="px-4 py-4">
-                        <p className="text-xs font-semibold text-gray-700 mb-3">{t.sectionVersions} · {label(cur)}</p>
-                        <ol className="space-y-3">
-                          {versions.map((v, i) => (
-                            <li key={v.id} className="bg-white border border-gray-100 rounded-2xl p-4">
-                              <div className="flex flex-wrap items-center gap-2 mb-3">
-                                <span className="text-sm font-semibold text-gray-900">{t.versionShort.replace('{n}', String(v.version))}</span>
-                                {pill(v.status)}
-                                <span className="text-[11px] text-gray-400">{v.submittedOn ? t.submittedOnBy.replace('{date}', formatDate(v.submittedOn, locale)).replace('{name}', v.submittedBy || '—') : t.stateDraft}</span>
-                                {v.reviewedOn && <span className="text-[11px] text-gray-400">· {t.reviewedOnBy.replace('{date}', formatDate(v.reviewedOn, locale)).replace('{name}', v.reviewedBy || '—')}</span>}
-                                {i === 0 && (
-                                  <span className="ml-auto flex gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => void openForm({ frequency: v.frequency as Frequency, year: v.year, number: v.number })}><Pencil size={12} className="mr-1.5" />{t.invEdit}</Button>
-                                    <Button variant="outline" size="sm" onClick={() => { setFormError(''); setReview(v); }}>{t.reviewTitle}</Button>
-                                  </span>
-                                )}
-                              </div>
-                              <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
-                                {METRICS.map(m => (
-                                  <div key={m.key}><dt className="text-[11px] text-gray-400">{metricLabel(t, m.key)}</dt><dd className="text-sm font-medium text-gray-800 tabular-nums">{formatMetric(t, m, v[m.key], v.currency, locale)}</dd></div>
-                                ))}
-                              </dl>
-                              <div className="mt-3"><FinanceAttachments report={v} st={st} locale={locale} /></div>
-                              {v.statements && <p className="mt-2 text-[11px] text-gray-400">{st.sectionTitle} · {v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>}
-                              {v.founderNotes && <p className="mt-3 text-xs text-gray-600"><span className="font-medium">{t.founderNotes}:</span> {v.founderNotes}</p>}
-                              {v.reviewNotes && <p className="mt-1 text-xs text-gray-600"><span className="font-medium">{t.reviewNotes}:</span> {v.reviewNotes}</p>}
-                            </li>
-                          ))}
-                        </ol>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+                <button key={key} type="button" role="tab" aria-selected={on} onClick={() => setOpenKey(key)}
+                  className={cn('inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all',
+                    on ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800')}>
+                  <span className={cn('w-1.5 h-1.5 rounded-full', STATUS_DOT[statusTone(cur.status)] ?? 'bg-gray-300')} aria-hidden />
+                  {label(cur)}
+                  {versions.length > 1 && <span className="text-[10px] font-semibold text-gray-400">v{cur.version}</span>}
+                </button>
               );
             })}
-          </Table>
+          </div>
+
+          {(() => {
+            const [, versions] = selected;
+            const cur = versions[0];
+            const older = versions.slice(1);
+            const versionCard = (v: FinanceReport, latest: boolean) => (
+              <div className={cn(latest ? '' : 'bg-white border border-gray-100 rounded-2xl p-4')}>
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                  <span className={cn('font-semibold text-gray-900', latest ? 'text-base' : 'text-sm')}>{latest ? label(v) : t.versionShort.replace('{n}', String(v.version))}</span>
+                  {latest && <span className="text-xs text-gray-400">{t.versionShort.replace('{n}', String(v.version))}</span>}
+                  {pill(v.status)}
+                  <span className="text-[11px] text-gray-400">{v.submittedOn ? t.submittedOnBy.replace('{date}', formatDate(v.submittedOn, locale)).replace('{name}', v.submittedBy || '—') : t.stateDraft}</span>
+                  {v.reviewedOn && <span className="text-[11px] text-gray-400">· {t.reviewedOnBy.replace('{date}', formatDate(v.reviewedOn, locale)).replace('{name}', v.reviewedBy || '—')}</span>}
+                  {latest && (
+                    <span className="ml-auto flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => void openForm({ frequency: v.frequency as Frequency, year: v.year, number: v.number })}><Pencil size={12} className="mr-1.5" />{t.invEdit}</Button>
+                      <Button variant="outline" size="sm" onClick={() => { setFormError(''); setReview(v); }}>{t.reviewTitle}</Button>
+                    </span>
+                  )}
+                </div>
+                {latest && (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                    {metricCols.map((m, i) => (
+                      <div key={m.key} className={cn('rounded-2xl px-4 py-3', tileTone(i))}>
+                        <p className="text-[11px] font-medium text-gray-500">{metricLabel(t, m.key)}</p>
+                        <p className={cn('text-lg font-bold tabular-nums', typeof v[m.key] === 'number' && (v[m.key] as number) < 0 ? 'text-rose-600' : 'text-gray-900')}>{formatMetric(t, m, v[m.key], v.currency, locale)}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
+                  {METRICS.filter(m => !latest || !metricCols.includes(m)).map(m => (
+                    <div key={m.key}><dt className="text-[11px] text-gray-400">{metricLabel(t, m.key)}</dt><dd className="text-sm font-medium text-gray-800 tabular-nums">{formatMetric(t, m, v[m.key], v.currency, locale)}</dd></div>
+                  ))}
+                </dl>
+                <div className="mt-4"><FinanceAttachments report={v} st={st} locale={locale} /></div>
+                {v.statements && <p className="mt-2 text-[11px] text-gray-400">{st.sectionTitle} · {v.statements.source === 'document' && v.statements.documentNames.length ? st.sourceDocument.replace('{names}', v.statements.documentNames.join(', ')) : st.sourceManual}</p>}
+                {v.founderNotes && <p className="mt-3 text-xs text-gray-600"><span className="font-medium">{t.founderNotes}:</span> {v.founderNotes}</p>}
+                {v.reviewNotes && <p className="mt-1 text-xs text-gray-600"><span className="font-medium">{t.reviewNotes}:</span> {v.reviewNotes}</p>}
+              </div>
+            );
+            return (
+              <div role="tabpanel" aria-label={label(cur)} className="mt-3 bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
+                {versionCard(cur, true)}
+                {older.length > 0 && (
+                  <div className="mt-5 pt-4 border-t border-gray-100">
+                    <p className="text-xs font-semibold text-gray-700 mb-3">{t.sectionVersions} · {label(cur)}</p>
+                    <ol className="space-y-3">{older.map(v => <li key={v.id}>{versionCard(v, false)}</li>)}</ol>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
