@@ -6,7 +6,7 @@ import { ModalFrame } from '../portfolio/portfolioUi';
 import {
   METRIC_GROUPS, activeMetrics, bigChanges, compareReports, emptyMetricInput, groupByPeriod, latestPerPeriod, metricInputFrom,
   nextVersion, periodBounds, periodKey, periodLabel, periodsPerYear, previousPeriod, suggestArr, suggestGrowth,
-  suggestNetProfit, suggestRunway, toMetrics, validateMetrics, STATUS,
+  suggestNetProfit, suggestRunway, toMetrics, validateMetrics, currencyLabel, STATUS,
   type FinanceReport, type Frequency, type Metrics, type MetricErrors, type MetricInput, type MetricKey,
 } from '../../lib/financeReports';
 import { formatDate } from '../../lib/portfolioFormat';
@@ -217,7 +217,7 @@ export default function FinanceSubmitModal({
             options={periodChoices.map(n => ({ value: String(n), label: periodLabel(frequency, year, n, locale) }))} />
         )}
         <Select label={`${t.formCurrency} *`} value={currency} onChange={e => { setCurrency(e.target.value); setDirty(true); }}
-          options={currencies.map(c => ({ value: c, label: c }))} />
+          options={currencies.map(c => ({ value: c, label: currencyLabel(c, locale) }))} />
       </div>
       {periodError && <p className="text-xs text-red-600">{t.errFuturePeriod}</p>}
       {sent.length > 0 && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-3 py-2">{t.willBeVersion.replace('{n}', String(version))}</p>}

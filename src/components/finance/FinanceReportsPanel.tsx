@@ -24,7 +24,7 @@ import { formatMetric, metricLabel, statusText, statusTone, type FinText } from 
 import FinancialStatementsTable from './FinancialStatementsTable';
 import FinanceDocumentLinks from './FinanceDocumentLinks';
 import { useLanguage } from '../../context/LanguageContext';
-import { MAX_FINANCE_DOCUMENTS } from '../../lib/financeReports';
+import { MAX_FINANCE_DOCUMENTS, currencyOptions } from '../../lib/financeReports';
 import { TooManyDocumentsError } from '../../services/crmFinanceReports';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -89,11 +89,7 @@ export default function FinanceReportsPanel({ founderCompanyId, t, locale, user 
     return fromCrm && fromCrm.length ? fromCrm : (Object.keys(FREQUENCY_MONTHS) as Frequency[]);
   }, [picklists]);
   const statusLabel = useCallback((actual: string) => statusText(t, actual), [t]);
-  const currencies = useMemo(() => {
-    const fromCrm = picklists?.['Report_Currency']?.map(o => o.actual);
-    const own = [...new Set(reports.map(r => r.currency).filter(Boolean))];
-    return fromCrm && fromCrm.length ? fromCrm : own.length ? own : ['USD'];
-  }, [picklists, reports]);
+  const currencies = useMemo(() => currencyOptions(picklists?.['Report_Currency']?.map(o => o.actual), reports.map(r => r.currency)), [picklists, reports]);
   const reviewChoices = useMemo(() => {
     const fromCrm = picklists?.['Review_Status']?.map(o => o.actual).filter(a => (REVIEW_STATUSES as readonly string[]).includes(a));
     return fromCrm && fromCrm.length ? fromCrm : [...REVIEW_STATUSES];

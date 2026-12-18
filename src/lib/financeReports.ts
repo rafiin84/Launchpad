@@ -115,6 +115,31 @@ export interface FinanceReport extends Metrics {
 }
 
 export interface FinanceDocument { attachmentId: string; fileId: string; fileName: string }
+/**
+ * The `Report_Currency` picklist values on Finance_Updates (kept in step with
+ * CRM). The live picklist is used when it can be read; this list covers the
+ * founder portal, which may not return field settings — without it a founder
+ * would only ever be offered USD.
+ */
+export const REPORT_CURRENCIES = [
+  'USD', 'INR', 'EUR', 'GBP', 'SGD', 'AED', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD', 'NZD',
+  'ZAR', 'BRL', 'MYR', 'IDR', 'THB', 'PHP', 'KRW', 'SAR', 'QAR', 'KWD', 'NGN', 'KES',
+];
+
+/** Currencies to offer: the CRM picklist (else the list above), plus any currency already used in a report. */
+export function currencyOptions(fromCrm: string[] | undefined, used: string[]): string[] {
+  const base = fromCrm && fromCrm.length ? fromCrm : REPORT_CURRENCIES;
+  return [...new Set([...base, ...used.filter(Boolean)])];
+}
+
+/** "INR — Indian Rupee" (just the code when the browser has no name for it). */
+export function currencyLabel(code: string, locale: string): string {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'currency' }).of(code);
+    return name && name !== code ? `${code} — ${name}` : code;
+  } catch { return code; }
+}
+
 /** Finance_Documents holds up to 5 files per version. */
 export const MAX_FINANCE_DOCUMENTS = 5;
 

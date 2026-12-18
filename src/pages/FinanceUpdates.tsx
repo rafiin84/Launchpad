@@ -12,7 +12,7 @@ import { Pill } from '../components/reports/reportUi';
 import { fetchFieldPicklists, type PicklistOption } from '../services/zohoApi';
 import { FINANCE_MODULE, TooManyDocumentsError, fetchAgreedMetrics, fetchReportsForFounder, saveFounderReport } from '../services/crmFinanceReports';
 import FinancialStatementsTable from '../components/finance/FinancialStatementsTable';
-import { MAX_FINANCE_DOCUMENTS } from '../lib/financeReports';
+import { MAX_FINANCE_DOCUMENTS, currencyOptions } from '../lib/financeReports';
 import { isPermissionError } from '../services/crmInvestments';
 import { findCompanyRecordIdForEmail } from '../services/founderCompanyLookup';
 import {
@@ -106,11 +106,7 @@ function FinanceUpdatesPage() {
     const fromCrm = picklists?.['Frequency']?.map(o => o.actual).filter(isFrequency);
     return fromCrm && fromCrm.length ? fromCrm : (Object.keys(FREQUENCY_MONTHS) as Frequency[]);
   }, [picklists]);
-  const currencies = useMemo(() => {
-    const fromCrm = picklists?.['Report_Currency']?.map(o => o.actual);
-    const own = [...new Set(reports.map(r => r.currency).filter(Boolean))];
-    return fromCrm && fromCrm.length ? fromCrm : own.length ? own : ['USD'];
-  }, [picklists, reports]);
+  const currencies = useMemo(() => currencyOptions(picklists?.['Report_Currency']?.map(o => o.actual), reports.map(r => r.currency)), [picklists, reports]);
 
   // The frequency the founder last worked in, unless they picked one.
   const recentFreq = useMemo(() => {
