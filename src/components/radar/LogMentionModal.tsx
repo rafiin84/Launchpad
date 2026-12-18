@@ -43,8 +43,15 @@ export default function LogMentionModal({ companies, defaultCompanyId, t, saving
         <p className="text-xs text-gray-500">{t.formNote}</p>
         {(error || invalid) && <div role="alert" className="bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl px-4 py-3">{error || t.formRequired}</div>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Select label={t.formCompany} value={companyId} onChange={e => setCompanyId(e.target.value)} placeholder="—"
-            options={companies.map(c => ({ value: c.id, label: c.name }))} />
+          {companies.length === 1 ? (
+            <div>
+              <p className="block text-sm font-medium text-gray-700 mb-1.5">{t.formCompany}</p>
+              <p className="h-10 flex items-center px-3 rounded-xl bg-gray-50 ring-1 ring-gray-200 text-sm text-gray-800 truncate">{companies[0].name}</p>
+            </div>
+          ) : (
+            <Select label={t.formCompany} value={companyId} onChange={e => setCompanyId(e.target.value)} placeholder="—"
+              options={companies.map(c => ({ value: c.id, label: c.name }))} />
+          )}
           <Select label={t.formPlatform} value={platform} onChange={e => setPlatform(e.target.value)}
             options={PLATFORMS.map(p => ({ value: p, label: platformLabel(p) }))} />
         </div>

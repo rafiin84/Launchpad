@@ -23,7 +23,6 @@ import {
   Flag,
   PanelLeftClose,
   PanelLeftOpen,
-  Radar,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { pathMatches } from '../../lib/pathMatches';
@@ -75,7 +74,6 @@ export function Sidebar({ expanded, onToggle: toggle }: { expanded: boolean; onT
       { label: t.nav.company, path: '/portfolio', icon: PieChart },
       { label: t.nav.investments, path: '/investments', icon: Landmark },
       { label: t.nav.portfolioManagement, path: '/portfolio-management', icon: Briefcase },
-      { label: t.nav.socialRadar, path: '/social-radar', icon: Radar },
     ] }]),
     { title: t.nav.secWorkspace, items: [
       ...(isReviewer ? [] : [{ label: t.nav.applicants, path: '/applicants', icon: Users }]),

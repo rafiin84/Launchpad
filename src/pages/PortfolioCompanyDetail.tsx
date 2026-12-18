@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, Edit2, Trash2, Globe, Wallet, Handshake, Layers, TrendingUp, BarChart3, Users, CalendarDays,
-  LayoutGrid, LineChart, Rocket, MessagesSquare, Activity, FileText, Flag, Inbox,
-} from 'lucide-react';
+  LayoutGrid, LineChart, Rocket, MessagesSquare, Activity, FileText, Flag, Inbox, Radar } from 'lucide-react';
 import { getCRMPortfolioRecord, deleteCRMPortfolioRecord, type CRMPortfolioRecord } from '../services/crmPortfolio';
 import { fetchCompanyProfileByName, fetchCompanyProfileFromCrm, type CompanyData } from '../services/companyProfile';
 import { amountsOf, fetchInvestments, type InvestmentRecord } from '../services/crmInvestments';
@@ -21,6 +20,7 @@ import FinanceReportsPanel from '../components/finance/FinanceReportsPanel';
 import LatestFinanceCard from '../components/finance/LatestFinanceCard';
 import InvestorFundraisingTab from '../components/fundraising/InvestorFundraisingTab';
 import InvestorRelationsTab from '../components/relations/InvestorRelationsTab';
+import CompanySocialRadar from '../components/radar/CompanySocialRadar';
 import { loadToken } from '../services/oauth';
 import { apiUrl } from '../config/api';
 import { useAuth } from '../context/AuthContext';
@@ -30,7 +30,7 @@ import { formatDate } from '../lib/portfolioFormat';
 import { cn } from '../lib/cn';
 import { CTA_DANGER, CTA_SECONDARY } from '../components/ui/cta';
 
-type Tab = 'overview' | 'finance' | 'fundraising' | 'relations' | 'activities' | 'documents' | 'milestones';
+type Tab = 'overview' | 'finance' | 'fundraising' | 'relations' | 'activities' | 'documents' | 'milestones' | 'social';
 
 /** CRM-defined picklist values get a soft colour by value; anything else is neutral. */
 const TONE: Record<string, string> = {
@@ -57,7 +57,7 @@ export default function PortfolioCompanyDetail() {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>(() => {
     const want = searchParams.get('tab');
-    return want && ['overview', 'finance', 'fundraising', 'relations', 'activities', 'documents', 'milestones'].includes(want) ? want as Tab : 'overview';
+    return want && ['overview', 'finance', 'fundraising', 'relations', 'activities', 'documents', 'milestones', 'social'].includes(want) ? want as Tab : 'overview';
   });
   const [founderPhotoUrl, setFounderPhotoUrl] = useState('');
   const [investments, setInvestments] = useState<InvestmentRecord[]>([]);
@@ -107,7 +107,7 @@ export default function PortfolioCompanyDetail() {
     { key: 'overview', label: t.tabOverview, icon: LayoutGrid }, { key: 'finance', label: t.tabFinance, icon: LineChart },
     { key: 'fundraising', label: t.tabFundraising, icon: Rocket }, { key: 'relations', label: t.tabRelations, icon: MessagesSquare },
     { key: 'activities', label: t.tabActivities, icon: Activity }, { key: 'documents', label: t.tabDocuments, icon: FileText },
-    { key: 'milestones', label: t.tabMilestones, icon: Flag },
+    { key: 'milestones', label: t.tabMilestones, icon: Flag }, { key: 'social', label: t.tabSocial, icon: Radar },
   ], [t]);
 
   const handleDelete = async () => {
@@ -315,6 +315,9 @@ export default function PortfolioCompanyDetail() {
       {activeTab === 'milestones' && (
         <InvestorMilestonesTab founderCompanyId={profile === undefined ? undefined : profile?.recordId ?? null} companyName={record.companyName}
           user={{ name: currentUser?.name ?? '', email: currentUser?.email ?? '' }} t={all.milestonesHub} relT={all.relations} locale={locale} />
+      )}
+      {activeTab === 'social' && (
+        <CompanySocialRadar key={record.id} companyId={record.id} companyName={record.companyName} userName={currentUser?.name ?? ''} t={all.radar} locale={locale} />
       )}
       </div>
     </div>

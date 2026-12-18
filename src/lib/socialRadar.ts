@@ -154,27 +154,6 @@ export function discussions(ms: Mention[], now: number): Discussion[] {
   }).sort((a, b) => (b.recent - b.earlier) - (a.recent - a.earlier) || b.engagement - a.engagement);
 }
 
-export interface CompanyActivity {
-  companyId: string; companyName: string; counts: Counts; score: number | null;
-  negativeNow: number; negativeBefore: number; lastMention: string; dummy: boolean;
-}
-
-/** One row per company (including companies with no mentions), most active first. */
-export function companyActivity(ms: Mention[], companies: Array<{ id: string; name: string }>, now: number, windowDays: number): CompanyActivity[] {
-  const from = now - windowDays * DAY;
-  const rows = companies.map(co => {
-    const all = ms.filter(m => m.companyId === co.id);
-    const cur = inWindow(all, from, now);
-    return {
-      companyId: co.id, companyName: co.name, counts: counts(cur), score: sentimentScore(cur),
-      negativeNow: inWindow(all, now - 7 * DAY, now).filter(m => m.sentiment === 'Negative').length,
-      negativeBefore: inWindow(all, now - 14 * DAY, now - 7 * DAY).filter(m => m.sentiment === 'Negative').length,
-      lastMention: all.map(m => m.postedAt).sort().at(-1) ?? '', dummy: all.some(isDummy),
-    };
-  });
-  return rows.sort((a, b) => b.counts.total - a.counts.total || a.companyName.localeCompare(b.companyName));
-}
-
 export interface Reputation {
   score: number | null; previous: number | null; trend: 'improving' | 'declining' | 'steady' | 'unknown';
   praised: Array<{ topic: string; count: number }>; criticised: Array<{ topic: string; count: number }>;

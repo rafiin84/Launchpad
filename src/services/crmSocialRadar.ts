@@ -52,6 +52,16 @@ export async function fetchMentions(): Promise<Mention[]> {
   return out.map(fromRecord).filter(m => m.postedAt).sort((a, b) => b.postedAt.localeCompare(a.postedAt));
 }
 
+/**
+ * One company's mentions (its Portfolios record id = the mention's `Company`
+ * lookup). A plain list + client-side filter: Zoho's search API can't match on
+ * a lookup field, and filtering only narrows what the investor's token already
+ * returned.
+ */
+export async function fetchCompanyMentions(companyId: string): Promise<Mention[]> {
+  return (await fetchMentions()).filter(m => m.companyId === companyId);
+}
+
 export const fetchRadarAccess = () => fetchModuleAccess(RADAR_MODULE);
 
 export interface MentionInput {
@@ -109,7 +119,7 @@ export async function notifyAlerts(list: RadarAlert[], actor: string): Promise<v
         ].filter(Boolean);
         await addNotification({
           type: 'company_update', title, message: `${g[0].companyName}: ${parts.join('; ')}.${g[0].dummy ? ' (Dummy Data – For Testing Only)' : ''}`,
-          actor, actorRole: 'investor', targetRole: 'investor', link: '/social-radar',
+          actor, actorRole: 'investor', targetRole: 'investor', link: `/portfolio/${g[0].companyId}?tab=social`,
         });
       }
       seen.push(title);
