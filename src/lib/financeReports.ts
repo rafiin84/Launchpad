@@ -129,6 +129,8 @@ export interface FinanceAttachment {
   size: number | null;
   addedOn: string;
   addedBy: string;
+  /** For a CRM attachment: the same file in Finance_Documents, which is what gets downloaded (see attachmentBlob). */
+  fieldId?: string;
 }
 /**
  * The `Report_Currency` picklist values on Finance_Updates (kept in step with

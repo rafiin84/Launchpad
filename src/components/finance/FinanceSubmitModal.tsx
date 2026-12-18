@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileCheck2, MessageSquareQuote, PencilLine, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, FileCheck2, MessageSquareQuote, PencilLine, Sparkles } from 'lucide-react';
 import { Input, Select, Textarea } from '../ui/Input';
 import { Button } from '../ui/Button';
 import { ModalFrame } from '../portfolio/portfolioUi';
 import {
-  METRIC_GROUPS, activeMetrics, bigChanges, compareReports, emptyMetricInput, groupByPeriod, latestPerPeriod, metricInputFrom,
+  FREQUENCY_MONTHS, METRIC_GROUPS, activeMetrics, bigChanges, compareReports, emptyMetricInput, groupByPeriod, latestPerPeriod, metricInputFrom,
   nextVersion, periodBounds, periodKey, periodLabel, periodsPerYear, previousPeriod, suggestArr, suggestGrowth,
   suggestNetProfit, suggestRunway, toMetrics, validateMetrics, currencyLabel, STATUS,
   type FinanceReport, type Frequency, type Metrics, type MetricErrors, type MetricInput, type MetricKey,
@@ -13,10 +13,13 @@ import { formatDate } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
 import { formatMetric, metricHint, metricLabel, type FinText } from './financeText';
 import {
-  emptyStatements, hasStatements, metricsFromStatements, statementInputFrom, toStatementValues, validateStatementInput,
-  LINES, type FinancialStatements, type StatementInput, type StatementValues,
+  emptyStatements, hasStatements, metricsFromStatements, resolveStatements, statementInputFrom, toStatementValues, validateStatementInput,
+  LINES, UNITS, type FinancialStatements, type StatementInput, type StatementValues, type Unit,
 } from '../../lib/financeStatements';
-import { DocumentImporter, StatementsManualEntry } from './StatementsEditor';
+import {
+  exactPeriodColumn, metricsForColumn, periodFromLabel, pickPeriodColumn, valuesForColumn, type ImportResult,
+} from '../../lib/statementImport';
+import { DocumentImporter, ImportPreview, StatementsManualEntry, type DocImport } from './StatementsEditor';
 import EntryMethodChooser, { type EntryMethod } from './EntryMethodChooser';
 import FinancialStatementsTable from './FinancialStatementsTable';
 import type { StText } from './statementsFormat';
@@ -82,6 +85,14 @@ export default function FinanceSubmitModal({
   const [method, setMethod] = useState<EntryMethod | null>(() => (startDraft ? (startDraft.statements?.source === 'document' ? 'upload' : 'manual') : null));
   const [step, setStep] = useState<Step>(() => (startDraft ? 'edit' : 'choose'));
   const [importedFrom, setImportedFrom] = useState('');
+  // The document the form was last filled from, the form as it was just before
+  // (so choosing another column / unit re-fills from scratch, not on top), and
+  // which fields came from it.
+  const [docImport, setDocImport] = useState<DocImport | null>(null);
+  const [preImport, setPreImport] = useState<{ key: string; st: StatementInput; metrics: MetricInput } | null>(null);
+  const [docFilled, setDocFilled] = useState<{ lines: Set<string>; metrics: Set<MetricKey>; computed: Set<MetricKey> }>(() => ({ lines: new Set(), metrics: new Set(), computed: new Set() }));
+  const [docNotes, setDocNotes] = useState<{ period: string; currency: string }>({ period: '', currency: '' });
+  const [showRead, setShowRead] = useState(false);
   // Each step starts at its top (the modal body keeps its scroll position otherwise).
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => { topRef.current?.closest('.overflow-y-auto')?.scrollTo({ top: 0 }); }, [step]);
@@ -100,12 +111,14 @@ export default function FinanceSubmitModal({
 
   function repick(f: Frequency, y: number, n: number) {
     setFrequency(f); setYear(y); setNumber(n); setPeriodError(false);
+    setDocFilled({ lines: new Set(), metrics: new Set(), computed: new Set() }); setPreImport(null); setDocNotes({ period: '', currency: '' });
     setMetrics(prefill(existing, f, y, n)); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setErrors({});
     setStInput(statementInputFrom(versionOf(existing, f, y, n)?.statements)); setStErrors({}); setImportedFrom('');
     setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []);
   }
   const setValue = (key: MetricKey, value: string) => {
     setMetrics(m => ({ ...m, [key]: value }));
+    if (docFilled.metrics.has(key)) setDocFilled(d => ({ ...d, metrics: new Set([...d.metrics].filter(k => k !== key)), computed: new Set([...d.computed].filter(k => k !== key)) }));
     setDirty(true);
     if (errors[key]) setErrors(er => ({ ...er, [key]: undefined }));
   };
@@ -124,6 +137,8 @@ export default function FinanceSubmitModal({
   add('yoy', growth.yoy === null ? null : Math.round(growth.yoy * 100) / 100, 'calcGrowth');
 
   const flagged = new Set(bigChanges(parsed, previousReport));
+  /** Required metrics a document-filled form still lacks (named in the import banner). */
+  const missing = docImport ? active.filter(m => m.required && metrics[m.key].trim() === '').map(m => m.key) : [];
   const changeOf = (k: MetricKey) => (previousReport ? compareReports(previousReport, parsed).find(d => d.key === k)?.pct ?? null : null);
 
   function check(asDraft: boolean): boolean {
@@ -159,15 +174,88 @@ export default function FinanceSubmitModal({
     return n;
   }
   const existingDocs = draftOf(existing, frequency, year, number)?.documents ?? [];
-  const setStatementInput = (next: StatementInput) => { setStInput(next); setDirty(true); if (Object.keys(stErrors).length) setStErrors(validateStatementInput(next)); };
-  /** A document's checked figures: into the statement lines, then into the key metrics that are still empty, then on to the check. */
-  function applyDocument(values: StatementValues, name: string) {
-    const next = { ...stInput };
-    for (const l of LINES) if (typeof values[l.key] === 'number') next[l.key] = String(values[l.key]);
-    setStatementInput(next);
+  const setStatementInput = (next: StatementInput) => {
+    const edited = [...docFilled.lines].filter(k => (next[k] ?? '') !== (stInput[k] ?? ''));
+    if (edited.length) setDocFilled(d => ({ ...d, lines: new Set([...d.lines].filter(k => !edited.includes(k))) }));
+    setStInput(next); setDirty(true); if (Object.keys(stErrors).length) setStErrors(validateStatementInput(next));
+  };
+  /**
+   * Fill the form from what was read from a document — no extra step: the
+   * statement lines, the key metrics the statements answer (revenue, expenses,
+   * net profit, cash), the key-metric rows the document has (customers,
+   * headcount, burn, runway, MRR, ARR), and burn / runway worked out from the
+   * statements when the document doesn't state them. The column is the one
+   * naming this report's period; when no column does, the report period is
+   * moved to the document's latest period (figures are never put under a
+   * period they don't belong to). The currency follows the document when it
+   * shows one. Everything stays editable, and fields from the document are
+   * marked until changed.
+   *
+   * `onlyEmpty` (a supporting document added on the form) never overwrites a
+   * value already there.
+   */
+  function applyImport(name: string, result: ImportResult, opts: { column?: number; unit?: Unit; onlyEmpty?: boolean } = {}) {
+    const exact = exactPeriodColumn(result.periods, frequency, year, number);
+    const column = opts.column ?? (exact >= 0 ? exact : pickPeriodColumn(result.periods, frequency, year, number));
+    let f = frequency, y = year, n = number;
+    if (column >= 0 && (opts.column !== undefined || exact < 0)) {
+      const p = periodFromLabel(result.periods[column] ?? '', frequency, result.annual);
+      if (p && frequencies.includes(p.frequency) && years.includes(p.year) && periodBounds(p.frequency, p.year, p.number).start <= today) {
+        f = p.frequency; y = p.year; n = p.number;
+      }
+    }
+    const moved = f !== frequency || y !== year || n !== number;
+    const key = periodKey({ frequency: f, year: y, number: n });
+    // The form before this document: kept across re-fills of the same document and period.
+    const before = preImport && preImport.key === key && docImport?.name === name ? preImport
+      : moved ? { key, st: statementInputFrom(versionOf(existing, f, y, n)?.statements), metrics: prefill(existing, f, y, n) }
+      : { key, st: stInput, metrics };
+    const unit = opts.unit ?? result.unit ?? 'units';
+    const values = valuesForColumn(result, column, UNITS[unit]);
+
+    const nextSt: StatementInput = { ...before.st };
+    const lines = new Set<string>();
+    for (const l of LINES) {
+      const v = values[l.key];
+      if (typeof v !== 'number' || (opts.onlyEmpty && (nextSt[l.key] ?? '').trim() !== '')) continue;
+      nextSt[l.key] = String(v); lines.add(l.key);
+    }
+    const nextM: MetricInput = { ...before.metrics };
+    const filled = new Set<MetricKey>();
+    const computed = new Set<MetricKey>();
+    const put = (k: MetricKey, v: number | null | undefined, how: 'read' | 'computed') => {
+      if (v === null || v === undefined || !Number.isFinite(v) || !active.some(m => m.key === k)) return;
+      if ((opts.onlyEmpty || how === 'computed') && nextM[k].trim() !== '' && !docFilled.metrics.has(k)) return;
+      nextM[k] = String(v); filled.add(k); if (how === 'computed') computed.add(k);
+    };
+    const fromSt = metricsFromStatements(toStatementValues(nextSt));
+    for (const k of ['revenue', 'expenses', 'netProfit', 'cash'] as const) put(k, fromSt[k], 'read');
+    const kpis = metricsForColumn(result, column, UNITS[unit]);
+    for (const [k, v] of Object.entries(kpis) as Array<[MetricKey, number]>) put(k, v, 'read');
+    // Monthly burn: the operating cash outflow (else the loss) spread over the period's months.
+    if (kpis.burn === undefined) {
+      const r = resolveStatements(toStatementValues(nextSt)).values;
+      const months = FREQUENCY_MONTHS[f];
+      const out = typeof r.operatingCashFlow === 'number' && r.operatingCashFlow < 0 ? -r.operatingCashFlow
+        : typeof r.netProfit === 'number' && r.netProfit < 0 ? -r.netProfit : null;
+      put('burn', out === null ? null : Math.round(out / months), 'computed');
+    }
+    const cash = Number(nextM.cash), burn = Number(nextM.burn);
+    if (kpis.runway === undefined && nextM.cash.trim() && nextM.burn.trim() && burn > 0) put('runway', Math.round((cash / burn) * 10) / 10, 'computed');
+
+    if (moved) { setFrequency(f); setYear(y); setNumber(n); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []); }
+    setPeriodError(false);
+    setStInput(nextSt); setStErrors({});
+    setMetrics(nextM); setErrors({});
     setDocNames(d => (d.includes(name) ? d : [...d, name]));
-    fillFromStatements(toStatementValues(next));
+    const cur = result.currency && currencies.includes(result.currency) && result.currency !== currency ? result.currency : '';
+    if (cur) setCurrency(cur);
+    setPreImport(before);
+    setDocImport({ name, result, column, unit });
+    setDocFilled({ lines, metrics: filled, computed });
+    setDocNotes({ period: moved ? periodLabel(f, y, n, locale) : (opts.column !== undefined ? docNotes.period : ''), currency: cur || (opts.column !== undefined || opts.unit !== undefined ? docNotes.currency : '') });
     setImportedFrom(name);
+    setDirty(true);
     setStep('edit');
   }
   const pick = (m: EntryMethod) => { setMethod(m); setStep(m === 'upload' ? 'upload' : 'edit'); };
@@ -260,8 +348,8 @@ export default function FinanceSubmitModal({
             <p className="text-sm text-gray-500 mt-0.5">{st.uploadStepNote}</p>
           </div>
           {periodFields}
-          <DocumentImporter variant="large" st={st} locale={locale} currency={currency} periodText={period} frequency={frequency} year={year} number={number}
-            files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs} onApply={applyDocument} />
+          <DocumentImporter variant="large" st={st}
+            files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs} onImported={(name, result) => applyImport(name, result)} />
           <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {[st.tip1, st.tip2, st.tip3].map((tip, i) => (
               <li key={i} className="flex items-start gap-2 rounded-2xl bg-gray-50 px-3 py-2.5 text-[12px] text-gray-600">
@@ -282,13 +370,37 @@ export default function FinanceSubmitModal({
             </div>
           )}
 
-          {importedFrom && method === 'upload' && (
-            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 flex gap-3">
-              <FileCheck2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-gray-900">{st.importedTitle.replace('{name}', importedFrom)}</p>
-                <p className="text-xs text-gray-600 mt-0.5">{st.importedNote}</p>
+          {importedFrom && docImport && (
+            <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-white p-4 space-y-3">
+              <div className="flex gap-3">
+                <FileCheck2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold text-gray-900">{st.importedTitle.replace('{n}', String(docFilled.lines.size + docFilled.metrics.size)).replace('{name}', importedFrom)}</p>
+                  <p className="text-xs text-gray-600">{st.importedNote.replace('{column}', docImport.result.periods[docImport.column] ?? '—').replace('{unit}', st.unitNames[docImport.unit])}</p>
+                  {docNotes.period && <p className="text-xs text-amber-700">{st.periodSwitched.replace('{period}', docNotes.period)}</p>}
+                  {docNotes.currency && <p className="text-xs text-gray-600">{st.currencySet.replace('{currency}', currencyLabel(docNotes.currency, locale))}</p>}
+                  {missing.length > 0 && <p className="text-xs text-amber-700">{st.stillMissing.replace('{list}', missing.map(k => metricLabel(t, k)).join(', '))}</p>}
+                </div>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="text-[11px] text-gray-500">{st.readFrom}
+                  <select value={docImport.column} onChange={e => applyImport(docImport.name, docImport.result, { column: Number(e.target.value), unit: docImport.unit })}
+                    className="mt-1 w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800">
+                    {docImport.result.periods.map((p, i) => <option key={`${p}-${i}`} value={i}>{p}</option>)}
+                  </select>
+                </label>
+                <label className="text-[11px] text-gray-500">{st.docUnit}
+                  <select value={docImport.unit} onChange={e => applyImport(docImport.name, docImport.result, { column: docImport.column, unit: e.target.value as Unit })}
+                    className="mt-1 w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800">
+                    {(Object.keys(UNITS) as Unit[]).map(u => <option key={u} value={u}>{st.unitNames[u]}</option>)}
+                  </select>
+                </label>
+              </div>
+              <button type="button" onClick={() => setShowRead(v => !v)} aria-expanded={showRead}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline">
+                {st.showRead}<ChevronDown size={12} className={showRead ? 'rotate-180' : ''} />
+              </button>
+              {showRead && <ImportPreview imp={docImport} st={st} locale={locale} />}
             </div>
           )}
           {periodFields}
@@ -310,7 +422,11 @@ export default function FinanceSubmitModal({
                   return (
                     <div key={k}>
                       <Input label={`${metricLabel(t, k)}${def.required ? ' *' : ''}`} type="number" step="any" inputMode="decimal"
-                        value={metrics[k]} onChange={e => setValue(k, e.target.value)} error={errText(errors[k])} />
+                        value={metrics[k]} onChange={e => setValue(k, e.target.value)} error={errText(errors[k])}
+                        className={docFilled.metrics.has(k) ? 'border-emerald-200 bg-emerald-50/60' : undefined} />
+                      {docFilled.metrics.has(k) && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"><FileCheck2 size={11} />{docFilled.computed.has(k) ? st.calculatedFromDocument : st.fromDocument}</p>
+                      )}
                       <p className="mt-1 text-[11px] text-gray-400">{metricHint(t, k)}</p>
                       {sug && (
                         <button type="button" onClick={() => setValue(k, String(sug.value))}
@@ -334,12 +450,12 @@ export default function FinanceSubmitModal({
             </legend>
             <p className="text-[11px] text-gray-400 mb-3">{method === 'upload' ? st.sectionNoteUpload : st.sectionNoteManual}</p>
             <StatementsManualEntry st={st} locale={locale} currency={currency} input={stInput} onChange={setStatementInput}
-              errors={stErrors} onFillMetrics={() => fillFromStatements()} />
+              errors={stErrors} onFillMetrics={() => fillFromStatements()} fromDocument={docFilled.lines} />
             <div className="mt-4 pt-4 border-t border-gray-100">
               <p className="text-xs font-semibold text-gray-700 mb-2">{method === 'upload' ? st.attachTitle : st.attachSupporting}</p>
-              <DocumentImporter variant="compact" st={st} locale={locale} currency={currency} periodText={period} frequency={frequency} year={year} number={number}
+              <DocumentImporter variant="compact" st={st}
                 files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
-                onApply={(v, name) => { applyDocument(v, name); setMethod(m => m ?? 'upload'); }} />
+                onImported={(name, result) => { applyImport(name, result, { onlyEmpty: method !== 'upload' }); setMethod(m => m ?? 'upload'); }} />
             </div>
           </fieldset>
           {Object.keys(stErrors).length > 0 && <p role="alert" className="text-xs text-red-600">{st.errStatements}</p>}

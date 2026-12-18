@@ -3,38 +3,40 @@ import { AlertTriangle, CheckCircle2, FileSpreadsheet, FileText, Info, Loader2, 
 import { Button } from '../ui/Button';
 import { cn } from '../../lib/cn';
 import {
-  STATEMENT_KINDS, UNITS, balanceGap, cashGap, linesOf, resolveStatements, toStatementValues,
-  type StatementInput, type StatementKind, type StatementValues, type Unit,
+  STATEMENT_KINDS, balanceGap, cashGap, linesOf, resolveStatements, toStatementValues,
+  type StatementInput, type StatementKind, type Unit,
 } from '../../lib/financeStatements';
-import { importStatements, pickPeriodColumn, valuesForColumn, type ImportResult } from '../../lib/statementImport';
-import { MAX_FINANCE_DOCUMENTS, type FinanceDocument, type Frequency } from '../../lib/financeReports';
+import { importStatements, type ImportResult } from '../../lib/statementImport';
+import { MAX_FINANCE_DOCUMENTS, type FinanceDocument } from '../../lib/financeReports';
 import { ACCEPT_ATTR, MAX_FILE_BYTES, isAcceptedFile, readStatementFile } from '../../services/statementFileReader';
+
+/** What was read from one document, and which column / unit its figures are taken from. */
+export interface DocImport { name: string; result: ImportResult; column: number; unit: Unit }
 import { formatRaw, formatScaled, kindLabel, lineLabel, type StText } from './statementsFormat';
 
-interface Preview { name: string; result: ImportResult; column: number; unit: Unit }
 type Message = { tone: 'ok' | 'warn'; text: string } | null;
 
 /**
- * Picks financial documents, reads their figures in the browser and shows them
- * (lines × periods) to check before anything is applied. Every accepted file
- * is attached to the report on save — whether or not figures could be read
- * from it. `variant="large"` is the upload step; `"compact"` is the "attach
- * supporting documents" strip on the manual step.
+ * Picks financial documents and reads their figures in the browser — straight
+ * away, with no extra step: whatever is found is handed to `onImported`, which
+ * fills the form for the user to check and edit. Every accepted file is
+ * attached to the report on save, whether or not figures could be read from
+ * it. `variant="large"` is the upload step; `"compact"` is the "attach
+ * supporting documents" strip on the form.
  */
 export function DocumentImporter({
-  st, locale, currency, periodText, frequency, year, number, files, onFilesChange, existingDocs, onApply, variant,
+  st, files, onFilesChange, existingDocs, onImported, variant,
 }: {
-  st: StText; locale: string; currency: string; periodText: string;
-  frequency: Frequency; year: number; number: number;
+  st: StText;
   files: File[]; onFilesChange: (next: File[]) => void;
   /** Documents already on the draft being edited (kept on save). */
   existingDocs: FinanceDocument[];
-  /** The user checked a document's figures and applied them. */
-  onApply: (values: StatementValues, fileName: string) => void;
+  /** Figures were read from a document. */
+  onImported: (name: string, result: ImportResult) => void;
   variant: 'large' | 'compact';
 }) {
-  const [preview, setPreview] = useState<Preview | null>(null);
   const [reading, setReading] = useState('');
+  const [progress, setProgress] = useState<number | null>(null);
   const [message, setMessage] = useState<Message>(null);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -53,27 +55,27 @@ export function DocumentImporter({
     }
     if (!ok.length) return;
     onFilesChange([...files, ...ok]);
-    const f = ok[ok.length - 1];
-    setReading(f.name);
+    // Read every new file; each one's figures go into the form as soon as it is read.
+    for (const f of ok) await read(f);
+  }
+
+  async function read(f: File) {
+    setReading(f.name); setProgress(null);
     try {
-      const result = importStatements(await readStatementFile(f));
-      if (!Object.keys(result.matched).length) { setPreview(null); setMessage({ tone: 'warn', text: st.nothingFound.replace('{name}', f.name) }); return; }
-      setPreview({ name: f.name, result, column: pickPeriodColumn(result.periods, frequency, year, number), unit: result.unit ?? 'units' });
+      const result = importStatements(await readStatementFile(f, p => setProgress(p.stage === 'ocr' ? p.progress : null)));
+      if (!Object.keys(result.matched).length && !Object.keys(result.metrics).length) {
+        setMessage({ tone: 'warn', text: st.nothingFound.replace('{name}', f.name) });
+        return;
+      }
+      onImported(f.name, result);
     } catch (err) {
-      setPreview(null);
       // The reader library is loaded on demand; if that load failed (an app
       // update since this page opened, a dropped connection) a reload fixes it.
       const loadFailed = err instanceof TypeError && /dynamically imported module|importing a module script|module script failed|error loading dynamically/i.test(err.message);
       setMessage({ tone: 'warn', text: (loadFailed ? st.readerNotLoaded : st.readFailed).replace('{name}', f.name) });
-    } finally { setReading(''); }
+    } finally { setReading(''); setProgress(null); }
   }
-
-  function apply() {
-    if (!preview) return;
-    onApply(valuesForColumn(preview.result, preview.column, UNITS[preview.unit]), preview.name);
-    setMessage({ tone: 'ok', text: st.applied.replace('{name}', preview.name) });
-    setPreview(null);
-  }
+  const readingText = reading ? (progress !== null ? st.readingOcr.replace('{name}', reading).replace('{pct}', String(Math.round(progress * 100))) : st.reading.replace('{name}', reading)) : '';
 
   const picker = (
     <input ref={inputRef} type="file" multiple accept={ACCEPT_ATTR} className="hidden"
@@ -91,7 +93,8 @@ export function DocumentImporter({
           {reading ? (
             <div className="py-6">
               <Loader2 size={28} className="mx-auto text-emerald-500 animate-spin mb-3" />
-              <p className="text-sm font-medium text-gray-700">{st.reading.replace('{name}', reading)}</p>
+              <p className="text-sm font-medium text-gray-700">{readingText}</p>
+              <p className="text-[11px] text-gray-400 mt-1">{st.readingNote}</p>
             </div>
           ) : (
             <>
@@ -111,7 +114,7 @@ export function DocumentImporter({
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" disabled={room <= 0 || !!reading} onClick={() => inputRef.current?.click()}>
-            {reading ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <Paperclip size={13} className="mr-1.5" />}{reading ? st.reading.replace('{name}', reading) : st.attachFiles}
+            {reading ? <Loader2 size={13} className="mr-1.5 animate-spin" /> : <Paperclip size={13} className="mr-1.5" />}{reading ? readingText : st.attachFiles}
           </Button>
           <span className="text-[11px] text-gray-400">{st.attachHint}</span>
           {picker}
@@ -124,9 +127,6 @@ export function DocumentImporter({
           {message.tone === 'ok' ? <CheckCircle2 size={13} className="mt-0.5 shrink-0" /> : <AlertTriangle size={13} className="mt-0.5 shrink-0" />}{message.text}
         </p>
       )}
-
-      {preview && <ImportPreview preview={preview} st={st} locale={locale} currency={currency} periodText={periodText}
-        onChange={setPreview} onApply={apply} onDiscard={() => setPreview(null)} />}
 
       <AttachedFiles st={st} files={files} existingDocs={existingDocs} onFilesChange={onFilesChange} />
     </div>
@@ -163,13 +163,15 @@ function AttachedFiles({ st, files, existingDocs, onFilesChange }: {
  * Line-by-line entry of the three statements. Blank totals show the value
  * they will take (worked out from the lines under them) as a placeholder.
  */
-export function StatementsManualEntry({ st, locale, currency, input, onChange, errors, onFillMetrics, initialKind = 'income' }: {
+export function StatementsManualEntry({ st, locale, currency, input, onChange, errors, onFillMetrics, initialKind = 'income', fromDocument }: {
   st: StText; locale: string; currency: string;
   input: StatementInput; onChange: (next: StatementInput) => void;
   errors: Record<string, 'number' | 'negative'>;
   /** Fill empty key metrics from the statements; returns how many were filled. */
   onFillMetrics: () => number;
   initialKind?: StatementKind;
+  /** Lines whose value was read from a document (shown tinted until edited). */
+  fromDocument?: ReadonlySet<string>;
 }) {
   const [kind, setKind] = useState<StatementKind>(initialKind);
   const [message, setMessage] = useState<Message>(null);
@@ -229,7 +231,7 @@ export function StatementsManualEntry({ st, locale, currency, input, onChange, e
                   placeholder={derived !== null ? formatScaled(derived, 'units', locale) : l.formula ? st.calculatedPlaceholder : ''}
                   aria-invalid={!!err}
                   className={cn('w-full h-8 rounded-lg border px-2.5 text-sm text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-gray-900/10',
-                    err ? 'border-red-300 bg-red-50/50' : 'border-gray-200 bg-white', derived !== null && 'placeholder:text-gray-500 placeholder:italic')} />
+                    err ? 'border-red-300 bg-red-50/50' : fromDocument?.has(l.key) ? 'border-emerald-200 bg-emerald-50/60' : 'border-gray-200 bg-white', derived !== null && 'placeholder:text-gray-500 placeholder:italic')} />
                 {err && <p className="text-[10px] text-red-600 text-right mt-0.5">{err === 'number' ? st.errNumber : st.errNegative}</p>}
               </div>
             </div>
@@ -246,39 +248,22 @@ export function StatementsManualEntry({ st, locale, currency, input, onChange, e
   );
 }
 
-/** What was read from a document, Groww-style (lines × periods), before anything is applied. */
-function ImportPreview({ preview, st, locale, currency, periodText, onChange, onApply, onDiscard }: {
-  preview: Preview; st: StText; locale: string; currency: string; periodText: string;
-  onChange: (p: Preview) => void; onApply: () => void; onDiscard: () => void;
-}) {
-  const { result, column } = preview;
-  const recognised = result.rows.filter(r => r.key);
-  const skipped = result.rows.length - recognised.length;
+/** Everything read from a document, Groww-style (lines × periods) — the column the form took its figures from is highlighted. */
+export function ImportPreview({ imp, st, locale }: { imp: DocImport; st: StText; locale: string }) {
+  const { result, column } = imp;
   const seen = new Set<string>();
-  const rows = recognised.filter(r => (seen.has(r.key!) ? false : (seen.add(r.key!), true)));
+  const rows = result.rows.filter(r => {
+    const id = r.key ?? (r.metric ? `m:${r.metric}` : null);
+    if (!id || seen.has(id)) return false;
+    seen.add(id); return true;
+  });
+  const skipped = result.rows.filter(r => !r.key && !r.metric).length;
   return (
     <div className="rounded-2xl ring-1 ring-emerald-100 bg-white overflow-hidden" data-import-preview>
-      <div className="px-4 py-3 bg-gradient-to-br from-emerald-50 to-white border-b border-emerald-100">
-        <p className="text-sm font-semibold text-gray-900 truncate">{st.previewTitle.replace('{name}', preview.name)}</p>
-        <p className="text-[11px] text-gray-500 mt-0.5">
-          {st.previewNote.replace('{matched}', String(rows.length)).replace('{periods}', String(result.periods.length))
-            .replace('{skipped}', skipped ? st.previewSkipped.replace('{n}', String(skipped)) : '')}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
-          <label className="text-[11px] text-gray-500">{st.columnLabel.replace('{period}', periodText)}
-            <select value={column} onChange={e => onChange({ ...preview, column: Number(e.target.value) })}
-              className="mt-1 w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800">
-              {result.periods.map((p, i) => <option key={`${p}-${i}`} value={i}>{p}</option>)}
-            </select>
-          </label>
-          <label className="text-[11px] text-gray-500">{st.unitLabel}
-            <select value={preview.unit} onChange={e => onChange({ ...preview, unit: e.target.value as Unit })}
-              className="mt-1 w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800">
-              {(Object.keys(UNITS) as Unit[]).map(u => <option key={u} value={u}>{st.unitNames[u]}</option>)}
-            </select>
-          </label>
-        </div>
-      </div>
+      <p className="px-3 py-2 text-[11px] text-gray-500 bg-emerald-50/40 border-b border-emerald-50">
+        {st.previewNote.replace('{matched}', String(rows.length)).replace('{periods}', String(result.periods.length))
+          .replace('{skipped}', skipped ? st.previewSkipped.replace('{n}', String(skipped)) : '')}
+      </p>
       <div className="max-h-72 overflow-auto">
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-gray-50 text-[10px] uppercase tracking-wide text-gray-500">
@@ -290,28 +275,24 @@ function ImportPreview({ preview, st, locale, currency, periodText, onChange, on
             </tr>
           </thead>
           <tbody>
-            {rows.map(r => (
-              <tr key={r.key} className="border-t border-gray-50">
-                <td className="px-3 py-1.5">
-                  <span className="font-medium text-gray-800">{lineLabel(st, r.key!)}</span>
-                  {r.label.trim().toLowerCase() !== lineLabel(st, r.key!).toLowerCase() && <span className="block text-[10px] text-gray-400 truncate max-w-[14rem]">{r.label}</span>}
-                </td>
-                {r.values.map((v, i) => (
-                  <td key={i} className={cn('px-3 py-1.5 text-right tabular-nums whitespace-nowrap', i === column ? 'bg-emerald-50/60 font-semibold text-gray-900' : 'text-gray-500', typeof v === 'number' && v < 0 && 'text-rose-500')}>
-                    {formatRaw(v, locale)}
+            {rows.map(r => {
+              const name = r.key ? lineLabel(st, r.key) : st.metricNames[r.metric!];
+              return (
+                <tr key={r.key ?? r.metric!} className="border-t border-gray-50">
+                  <td className="px-3 py-1.5">
+                    <span className="font-medium text-gray-800">{name}</span>
+                    {r.label.trim().toLowerCase() !== name.toLowerCase() && <span className="block text-[10px] text-gray-400 truncate max-w-[14rem]">{r.label}</span>}
                   </td>
-                ))}
-              </tr>
-            ))}
+                  {r.values.map((v, i) => (
+                    <td key={i} className={cn('px-3 py-1.5 text-right tabular-nums whitespace-nowrap', i === column ? 'bg-emerald-50/60 font-semibold text-gray-900' : 'text-gray-500', typeof v === 'number' && v < 0 && 'text-rose-500')}>
+                      {formatRaw(v, locale)}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-      </div>
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-t border-gray-100">
-        <p className="text-[11px] text-gray-400">{currency}{st.unitShort[preview.unit]}</p>
-        <div className="flex gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onDiscard}>{st.discardPreview}</Button>
-          <Button type="button" variant="primary" size="sm" onClick={onApply} disabled={column < 0}>{st.apply}</Button>
-        </div>
       </div>
     </div>
   );

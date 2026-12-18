@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Eye, FileSpreadsheet, FileText, File as FileIcon, Loader2, Paperclip, RefreshCw } from 'lucide-react';
-import { attachmentBlob, fetchReportAttachments } from '../../services/crmFinanceReports';
+import { CrmOnlyAttachmentError, attachmentBlob, fetchReportAttachments } from '../../services/crmFinanceReports';
 import type { FinanceAttachment, FinanceReport } from '../../lib/financeReports';
 import { formatDate } from '../../lib/portfolioFormat';
 import type { StText } from './statementsFormat';
@@ -57,7 +57,9 @@ export default function FinanceAttachments({ report, st, locale, compact = false
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
       tab?.close();
-      setError(err instanceof Error && err.message ? err.message : st.openFailed);
+      setError(err instanceof CrmOnlyAttachmentError ? st.attachmentCrmOnly
+        : err instanceof TypeError ? st.openFailed // "Failed to fetch": network / browser block, not a message for people
+        : err instanceof Error && err.message ? err.message : st.openFailed);
     } finally { setBusy(''); }
   }
 

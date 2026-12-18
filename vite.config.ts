@@ -12,7 +12,7 @@ export default defineConfig({
   // first upload, re-optimizes, and that first import fails with a 504
   // ("Outdated Optimize Dep") — shown as "Couldn't read figures from …".
   optimizeDeps: {
-    include: ['xlsx', 'pdfjs-dist'],
+    include: ['xlsx', 'pdfjs-dist', 'jszip', 'tesseract.js'],
   },
   server: {
     proxy: {

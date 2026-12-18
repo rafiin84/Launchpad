@@ -18,7 +18,10 @@ import type { Frequency } from './financeReports';
 
 export interface Sheet { name: string; rows: string[][] }
 
-export interface ImportRow { label: string; key: string | null; values: Array<number | null> }
+/** Key metrics a document can carry as rows of their own (not statement lines). */
+export type ImportMetricKey = 'customers' | 'employees' | 'burn' | 'runway' | 'mrr' | 'arr';
+
+export interface ImportRow { label: string; key: string | null; metric?: ImportMetricKey | null; values: Array<number | null> }
 
 export interface ImportResult {
   /** Value columns, as labelled in the document. */
@@ -27,8 +30,14 @@ export interface ImportResult {
   rows: ImportRow[];
   /** Recognised lines → one value per period (first occurrence wins). */
   matched: Record<string, Array<number | null>>;
+  /** Recognised key-metric rows (customers, headcount, burn …) → one value per period. */
+  metrics: Partial<Record<ImportMetricKey, Array<number | null>>>;
   /** The unit the document says its figures are in, if it says. */
   unit: Unit | null;
+  /** The currency the document is in, if it shows one (₹ / Rs. / INR → INR …). */
+  currency: string | null;
+  /** The document says it covers years ("for the year ended", "annual", "FY"): a "31 March 2025" column is a year, not a quarter. */
+  annual: boolean;
 }
 
 // ─── Cells ───────────────────────────────────────────────────────────────────
@@ -133,6 +142,99 @@ export function matchLine(label: string, kind: StatementKind | null): string | n
   return null;
 }
 
+/** Money metrics are in the document's unit (lakhs, millions …); counts and months are not. */
+export const SCALED_METRICS: ReadonlySet<ImportMetricKey> = new Set(['burn', 'mrr', 'arr']);
+
+const METRIC_ALIASES: Array<{ key: ImportMetricKey; aliases: string[] }> = [
+  { key: 'mrr', aliases: ['mrr', 'monthly recurring revenue'] },
+  { key: 'arr', aliases: ['arr', 'annual recurring revenue', 'annualised recurring revenue', 'annualized recurring revenue', 'annual run rate', 'arr run rate', 'revenue run rate'] },
+  { key: 'burn', aliases: ['burn', 'burn rate', 'monthly burn', 'monthly burn rate', 'net burn', 'net burn rate', 'cash burn', 'monthly cash burn', 'average monthly burn'] },
+  { key: 'runway', aliases: ['runway', 'cash runway', 'runway months', 'months of runway'] },
+  { key: 'customers', aliases: ['customers', 'customer count', 'number of customers', 'no of customers', 'total customers', 'active customers', 'paying customers', 'clients', 'number of clients', 'active users', 'paying users'] },
+  { key: 'employees', aliases: ['employees', 'employee count', 'number of employees', 'no of employees', 'headcount', 'head count', 'total headcount', 'team size', 'staff', 'fte', 'ftes', 'full time employees'] },
+];
+
+/** A label that names a key metric ("Monthly burn (₹ lakh)", "Headcount") — units and filler words removed first. */
+export function matchMetric(label: string): ImportMetricKey | null {
+  const n = normaliseLabel(label)
+    .replace(/\b(in|rs|inr|usd|eur|gbp|lakhs?|lacs?|crores?|cr|mn|bn|millions?|thousands?|k|months?|mo|nos?|count|total|as of|as at|end of period|eop|average|avg)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  if (!n) return null;
+  for (const m of METRIC_ALIASES) if (m.aliases.includes(n)) return m.key;
+  const padded = ` ${n} `;
+  let best: { key: ImportMetricKey; len: number } | null = null;
+  for (const m of METRIC_ALIASES) for (const a of m.aliases) {
+    if (padded.includes(` ${a} `) && a.length >= n.length * 0.5 && (!best || a.length > best.len)) best = { key: m.key, len: a.length };
+  }
+  return best?.key ?? null;
+}
+
+/** The currency a document is written in, from its symbols / codes. Null when it shows none (or several). */
+export function detectCurrency(text: string): string | null {
+  const s = text.toLowerCase();
+  const found = new Set<string>();
+  if (/₹|\brs\.?\s*\d|\brs\.?\s*(in\s+)?(lakhs?|crores?|cr)\b|\binr\b|\brupees?\b|\(rs\.?\b/.test(s)) found.add('INR');
+  if (/\$|\busd\b|us dollars?/.test(s)) found.add('USD');
+  if (/€|\beur\b|\beuros?\b/.test(s)) found.add('EUR');
+  if (/£|\bgbp\b/.test(s)) found.add('GBP');
+  if (/\baed\b|\bdirhams?\b/.test(s)) found.add('AED');
+  if (/\bsgd\b|s\$/.test(s)) found.add('SGD');
+  // "S$" also matches "$": Singapore wins when both are only that.
+  if (found.has('SGD') && found.has('USD') && !/\busd\b|(^|[^s])\$/.test(s)) found.delete('USD');
+  return found.size === 1 ? [...found][0] : null;
+}
+
+const MON = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
+/** Period phrases as they appear in statement headers: "31 March 2025", "March 31, 2025", "Mar '25", "Q3 FY26", "H1 2025", "FY2024-25", "2024-25", "2025". */
+const PERIOD_PHRASE = new RegExp([
+  `(?:\\d{1,2}(?:st|nd|rd|th)?\\s+)?${MON},?\\s+(?:\\d{1,2}(?:st|nd|rd|th)?,?\\s+)?(?:19|20)\\d{2}`,
+  `${MON}\\s*[-'’]\\s*\\d{2}(?!\\d)`,
+  `\\bq[1-4]\\s*(?:fy\\s*)?['’]?\\s*(?:19|20)?\\d{2}(?:\\s*[-–/]\\s*\\d{2})?(?!\\d)`,
+  `\\bh[12]\\s*(?:fy\\s*)?['’]?\\s*(?:19|20)?\\d{2}(?:\\s*[-–/]\\s*\\d{2})?(?!\\d)`,
+  `\\b(?:fy|cy)\\s*['’]?\\s*(?:19|20)?\\d{2}(?:\\s*[-–/]\\s*\\d{2,4})?(?!\\d)`,
+  `\\b(?:19|20)\\d{2}\\s*[-–/]\\s*\\d{2}(?!\\d)`,
+  `\\b(?:19|20)\\d{2}\\b`,
+].join('|'), 'gi');
+
+const isFigure = (tok: string) => parseNumber(tok) !== null || /^[-–—]+$/.test(tok);
+
+/**
+ * One line of text (a PDF line, an OCR'd line, a Word paragraph) → cells:
+ * the label, then the figures at its end. A line with no figures but period
+ * phrases ("Particulars  As at 31 March 2025  As at 31 March 2024") becomes a
+ * header row: [label, …periods].
+ */
+export function lineToCells(text: string): string[] {
+  const clean = text.replace(/\u00a0/g, ' ').replace(/\s*([₹$€£¥])\s*/g, ' $1').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const toks = clean.split(' ');
+  const figs: string[] = [];
+  let i = toks.length - 1;
+  while (i >= 0) {
+    const tok = toks[i];
+    const two = i > 0 ? `${toks[i - 1]}${tok}` : '';
+    if (isFigure(tok)) { figs.unshift(tok); i--; continue; }
+    // "₹ 1,234" / "( 1,234 )" split by OCR.
+    if (two && isFigure(two)) { figs.unshift(two); i -= 2; continue; }
+    if (/^(cr|crores?|lakhs?|mn|bn)$/i.test(tok) && figs.length === 0) { i--; continue; }
+    break;
+  }
+  let label = toks.slice(0, i + 1).join(' ');
+  // A year at the end of a label ("… for 2025") is a header, not a figure: put it back.
+  if (figs.length && figs.every(f => /^(19|20)\d{2}$/.test(f))) { label = clean; figs.length = 0; }
+  if (figs.length) return [label, ...figs];
+  const phrases = [...clean.matchAll(PERIOD_PHRASE)];
+  if (!phrases.length) return [clean];
+  const head = clean.slice(0, phrases[0].index).replace(/\b(as at|as of|as on|for the (year|period|quarter|month)s? ended|year ended|period ended|quarter ended)\s*$/i, '').trim();
+  return [head, ...phrases.map(m => m[0].trim())];
+}
+
+/** Lines of cells → rows right-aligned to the widest line (a period with no figure leaves a blank, not a shift). */
+export function alignRows(lines: string[][]): string[][] {
+  const width = Math.max(0, ...lines.map(l => l.length - 1));
+  return lines.filter(l => l.length).map(([label, ...rest]) => [label, ...Array(width - rest.length).fill(''), ...rest]);
+}
+
 export function detectUnit(text: string): Unit | null {
   const s = text.toLowerCase();
   if (/\b(in\s+)?(crores?|crs?\.?)\b|rs\.?\s*cr\b|₹\s*cr\b/.test(s)) return 'crores';
@@ -182,7 +284,8 @@ function parseSheet(sheet: Sheet): Parsed {
       kind = kindOfHeading(label) ?? kind;
       continue;
     }
-    out.push({ label, key: matchLine(label, kind), values });
+    const metric = matchMetric(label);
+    out.push({ label, key: metric ? null : matchLine(label, kind), metric, values });
   }
   return { periods, rows: out };
 }
@@ -197,16 +300,20 @@ export function importStatements(sheets: Sheet[]): ImportResult {
     return i;
   };
   const parsed = sheets.map(parseSheet);
-  const allRows: Array<{ label: string; key: string | null; byCol: Map<number, number | null> }> = [];
+  const allRows: Array<{ label: string; key: string | null; metric: ImportMetricKey | null; byCol: Map<number, number | null> }> = [];
   for (const p of parsed) {
     const cols = p.periods.map(colOf);
-    for (const r of p.rows) allRows.push({ label: r.label, key: r.key, byCol: new Map(cols.map((c, k) => [c, r.values[k]])) });
+    for (const r of p.rows) allRows.push({ label: r.label, key: r.key, metric: r.metric ?? null, byCol: new Map(cols.map((c, k) => [c, r.values[k]])) });
   }
-  const rows: ImportRow[] = allRows.map(r => ({ label: r.label, key: r.key, values: periods.map((_, c) => r.byCol.get(c) ?? null) }));
+  const rows: ImportRow[] = allRows.map(r => ({ label: r.label, key: r.key, metric: r.metric, values: periods.map((_, c) => r.byCol.get(c) ?? null) }));
   const matched: Record<string, Array<number | null>> = {};
   for (const r of rows) if (r.key && !matched[r.key]) matched[r.key] = r.values;
+  const metrics: ImportResult['metrics'] = {};
+  for (const r of rows) if (r.metric && !metrics[r.metric]) metrics[r.metric] = r.values;
   const text = sheets.flatMap(s => [s.name, ...s.rows.slice(0, 15).flat()]).join(' ');
-  return { periods, rows, matched, unit: detectUnit(text) };
+  const allText = sheets.flatMap(s => [s.name, ...s.rows.flat()]).join(' ');
+  const annual = /\b(years? ended|for the year|financial year|annual|fiscal year|\bfy\s*['’]?\d)/i.test(allText);
+  return { periods, rows, matched, metrics, unit: detectUnit(text) ?? detectUnit(allText), currency: detectCurrency(allText), annual };
 }
 
 /**
@@ -215,20 +322,59 @@ export function importStatements(sheets: Sheet[]): ImportResult {
  */
 export function pickPeriodColumn(periods: string[], f: Frequency, year: number, number: number): number {
   if (!periods.length) return -1;
+  const hit = exactPeriodColumn(periods, f, year, number);
+  if (hit >= 0) return hit;
+  const guesses = periods.map(parsePeriodLabel);
+  const keyed = guesses.map((g, i) => ({ i, k: g ? g.year * 12 + (g.endMonth ?? (g.quarter ? g.quarter * 3 : g.half ? g.half * 6 : 12)) : -1 }));
+  const dated = keyed.filter(x => x.k >= 0);
+  if (dated.length) return dated.sort((a, b) => b.k - a.k)[0].i;
+  return periods.length - 1;
+}
+
+/** The column whose label names exactly this report period, or -1. */
+export function exactPeriodColumn(periods: string[], f: Frequency, year: number, number: number): number {
   const endMonth = f === 'Monthly' ? number : f === 'Quarterly' ? number * 3 : f === 'Half-yearly' ? number * 6 : 12;
   const guesses = periods.map(parsePeriodLabel);
-  const hit = guesses.findIndex(g => {
+  return guesses.findIndex(g => {
     if (!g || g.year !== year) return false;
     if (f === 'Yearly') return g.quarter === null && g.half === null && (g.endMonth === null || g.endMonth === 12 || g.endMonth === 3);
     if (f === 'Quarterly') return g.quarter === number || (g.quarter === null && g.endMonth === endMonth);
     if (f === 'Half-yearly') return g.half === number || (g.half === null && g.endMonth === endMonth);
     return g.endMonth === endMonth;
   });
-  if (hit >= 0) return hit;
-  const keyed = guesses.map((g, i) => ({ i, k: g ? g.year * 12 + (g.endMonth ?? (g.quarter ? g.quarter * 3 : g.half ? g.half * 6 : 12)) : -1 }));
-  const dated = keyed.filter(x => x.k >= 0);
-  if (dated.length) return dated.sort((a, b) => b.k - a.k)[0].i;
-  return periods.length - 1;
+}
+
+/**
+ * The report period a column label names, read in the frequency being
+ * reported where it fits ("Mar 2025" is Q1 2025 for a quarterly report, the
+ * year 2025 for a yearly one). A quarter / half / FY / bare year decides the
+ * frequency itself. Null when the label names no year.
+ */
+export function periodFromLabel(label: string, current: Frequency, annual = false): { frequency: Frequency; year: number; number: number } | null {
+  const g = parsePeriodLabel(label);
+  if (!g) return null;
+  if (g.quarter) return { frequency: 'Quarterly', year: g.year, number: g.quarter };
+  if (g.half) return { frequency: 'Half-yearly', year: g.year, number: g.half };
+  if (g.endMonth === null || annual || /\b(fy|cy)|year/i.test(label)) return { frequency: 'Yearly', year: g.year, number: 1 };
+  const m = g.endMonth;
+  if (current === 'Monthly') return { frequency: 'Monthly', year: g.year, number: m };
+  if (current === 'Quarterly' && m % 3 === 0) return { frequency: 'Quarterly', year: g.year, number: m / 3 };
+  if (current === 'Half-yearly' && m % 6 === 0) return { frequency: 'Half-yearly', year: g.year, number: m / 6 };
+  if (current === 'Yearly') return { frequency: 'Yearly', year: g.year, number: 1 };
+  return { frequency: 'Monthly', year: g.year, number: m };
+}
+
+/** The key metrics of one column; money metrics multiplied out to whole units, counts and months as they are. */
+export function metricsForColumn(result: ImportResult, column: number, multiplier: number): Partial<Record<ImportMetricKey, number>> {
+  const out: Partial<Record<ImportMetricKey, number>> = {};
+  if (column < 0) return out;
+  for (const [key, vals] of Object.entries(result.metrics) as Array<[ImportMetricKey, Array<number | null>]>) {
+    // A metric stated once ("Employees 5,500" in a paragraph) belongs to the document's period, whichever column that is.
+    const given = vals.filter((x): x is number => typeof x === 'number');
+    const v = typeof vals[column] === 'number' ? vals[column] : given.length === 1 ? given[0] : null;
+    if (typeof v === 'number') out[key] = SCALED_METRICS.has(key) ? Math.round(v * multiplier * 100) / 100 : v;
+  }
+  return out;
 }
 
 /** The figures of one column, multiplied out to whole units. */

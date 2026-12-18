@@ -136,15 +136,33 @@ export async function fetchReportAttachments(report: FinanceReport): Promise<Fin
     source: 'crm', id: a.id, fileName: str(a.File_Name), size: num(a.Size),
     addedOn: str(a.Created_Time), addedBy: str(a.Created_By?.name),
   }));
+  const fieldByName = new Map(field.map(f => [f.fileName.toLowerCase(), f.id]));
   const inCrm = new Set(crm.map(a => a.fileName.toLowerCase()));
-  return [...crm, ...field.filter(f => !inCrm.has(f.fileName.toLowerCase()))];
+  return [
+    ...crm.map(a => ({ ...a, fieldId: fieldByName.get(a.fileName.toLowerCase()) })),
+    ...field.filter(f => !inCrm.has(f.fileName.toLowerCase())),
+  ];
 }
 
-/** The file behind one attachment, downloaded with the user's own token. */
+/** A file attached directly in Zoho CRM (no copy on the report) that the browser isn't allowed to download. */
+export class CrmOnlyAttachmentError extends Error { constructor() { super('CRM_ONLY_ATTACHMENT'); this.name = 'CrmOnlyAttachmentError'; } }
+
+/**
+ * The file behind one attachment, downloaded with the user's own token.
+ *
+ * Zoho's Attachments download (`/{module}/{id}/Attachments/{id}`) sends no
+ * CORS header, so a browser call fails with "Failed to fetch". Every file
+ * uploaded through the app also sits in Finance_Documents, whose download
+ * action does allow the browser, so that copy is what is downloaded. Only a
+ * file attached directly in CRM has no such copy; it is tried, and if the
+ * browser blocks it the caller says to open it in Zoho CRM.
+ */
 export async function attachmentBlob(reportId: string, a: FinanceAttachment): Promise<Blob> {
   if (a.source === 'field') return fieldDocumentBlob(reportId, a.id);
-  const blob = await zohoDownloadAttachment(FINANCE_MODULE, reportId, a.id);
-  if (!blob) throw new Error('Couldn’t download this attachment from Zoho CRM.');
+  if (a.fieldId) return fieldDocumentBlob(reportId, a.fieldId);
+  let blob: Blob | null = null;
+  try { blob = await zohoDownloadAttachment(FINANCE_MODULE, reportId, a.id); } catch { throw new CrmOnlyAttachmentError(); }
+  if (!blob) throw new CrmOnlyAttachmentError();
   return blob;
 }
 
