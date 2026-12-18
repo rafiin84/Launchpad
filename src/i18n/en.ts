@@ -3981,6 +3981,7 @@ const en = {
     browse: 'Browse files',
     reading: 'Reading {name}…',
     readFailed: 'Couldn’t read figures from {name}. It will still be attached; enter the figures manually.',
+    readerNotLoaded: 'The document reader didn’t load, so {name} couldn’t be read. Reload the page and add the file again. It will still be attached if you continue.',
     nothingFound: 'No statement figures were recognised in {name} (a scanned PDF has no readable text). It will still be attached; enter the figures manually.',
     unsupported: '{name} isn’t a supported file type.',
     tooBig: '{name} is larger than 20 MB.',

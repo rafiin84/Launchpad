@@ -7,6 +7,13 @@ export default defineConfig({
     tailwindcss(),
     react(),
   ],
+  // The finance document reader loads these lazily (only when a file is picked).
+  // Pre-bundle them at dev-server start: otherwise Vite discovers them on the
+  // first upload, re-optimizes, and that first import fails with a 504
+  // ("Outdated Optimize Dep") — shown as "Couldn't read figures from …".
+  optimizeDeps: {
+    include: ['xlsx', 'pdfjs-dist'],
+  },
   server: {
     proxy: {
       // App backend (profile-photo endpoint) — not a Zoho API call.

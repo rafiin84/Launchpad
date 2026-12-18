@@ -38,7 +38,10 @@ export function parseNumber(cell: string): number | null {
   let s = cell.trim();
   if (!s || /%$/.test(s)) return null;
   if (/^[-–—]+$/.test(s) || /^(n\/?a|nil|none)$/i.test(s)) return null;
-  s = s.replace(/^(rs\.?|inr|usd|eur|gbp|aed|sgd|jpy)\s*/i, '').replace(/[₹$€£¥\s]/g, '');
+  s = s.replace(/^(rs\.?|inr|usd|eur|gbp|aed|sgd|jpy)\s*/i, '')
+    // A unit printed after the figure ("12,800 Cr", "4.2 Mn") — the unit itself is picked up from the text by detectUnit.
+    .replace(/\s*(crores?|cr\.?|lakhs?|lacs?|mn|bn|million|billion|thousand)$/i, '')
+    .replace(/[₹$€£¥\s]/g, '');
   let negative = false;
   if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
   if (/^[-–—]/.test(s)) { negative = !negative; s = s.slice(1); }

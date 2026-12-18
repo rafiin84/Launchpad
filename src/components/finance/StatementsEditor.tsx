@@ -59,9 +59,12 @@ export function DocumentImporter({
       const result = importStatements(await readStatementFile(f));
       if (!Object.keys(result.matched).length) { setPreview(null); setMessage({ tone: 'warn', text: st.nothingFound.replace('{name}', f.name) }); return; }
       setPreview({ name: f.name, result, column: pickPeriodColumn(result.periods, frequency, year, number), unit: result.unit ?? 'units' });
-    } catch {
+    } catch (err) {
       setPreview(null);
-      setMessage({ tone: 'warn', text: st.readFailed.replace('{name}', f.name) });
+      // The reader library is loaded on demand; if that load failed (an app
+      // update since this page opened, a dropped connection) a reload fixes it.
+      const loadFailed = err instanceof TypeError && /dynamically imported module|importing a module script|module script failed|error loading dynamically/i.test(err.message);
+      setMessage({ tone: 'warn', text: (loadFailed ? st.readerNotLoaded : st.readFailed).replace('{name}', f.name) });
     } finally { setReading(''); }
   }
 
