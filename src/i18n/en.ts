@@ -3968,10 +3968,10 @@ const en = {
     tip2: 'Several files are fine, e.g. a P&L and a balance sheet (up to 5).',
     tip3: 'Scanned PDFs and images are read with text recognition. It can take a little longer, so check those figures closely.',
     importedTitle: 'Filled {n} fields from {name}',
-    importedNote: 'Taken from the “{column}” column · unit: {unit} (the column and unit apply to the latest document). Check every value and change anything that looks wrong before you submit. Fields read from the documents are tinted green.',
+    importedNote: 'Check every value and change anything that looks wrong before you submit. Fields read from the documents are tinted green.',
     attachSupporting: 'Supporting documents (optional)',
     attachFiles: 'Attach files',
-    attachHint: 'Excel, CSV, PDF or ODS · up to 20 MB each',
+    attachHint: 'Excel, CSV, PDF, Word, images · up to 20 MB each',
     dropOr: 'or choose files from your computer',
     income: 'Income Statement',
     balance: 'Balance Sheet',
@@ -4095,6 +4095,8 @@ const en = {
     missingNotInStatements: 'Customers and employees aren’t part of financial statements (a KPI sheet or MIS report has them).',
     missingAddDoc: 'Add that document below and they fill in automatically, or type them in.',
     addAnotherTitle: 'Add another document (e.g. the Profit & Loss or a KPI sheet)',
+    docLine: '{name}: “{column}” column · {unit}',
+    docSkipped: '{names}: no column for {period}, so nothing was taken from it. Change the period above if the documents are for another year.',
   },
 
   radar: {

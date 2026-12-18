@@ -93,7 +93,7 @@ export function parsePeriodLabel(label: string): PeriodGuess | null {
 
 const looksLikePeriod = (cell: string) => {
   const s = cell.trim();
-  if (!s || s.length > 30) return false;
+  if (!s || s.length > 80) return false;
   if (/^(19|20)\d{2}$/.test(s)) return true;
   return /(fy|cy|q[1-4]|h[12]|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|(19|20)\d{2})/i.test(s) && parsePeriodLabel(s) !== null;
 };
@@ -130,12 +130,16 @@ const ALIASES = LINES.flatMap(l => l.aliases.map(a => ({ key: l.key, kind: l.kin
 export function matchLine(label: string, kind: StatementKind | null): string | null {
   const n = normaliseLabel(label);
   if (!n || RATIO_WORDS.test(n)) return null;
+  // Word stems that survive typos in the source ("Depreciaton and amorisation expenses").
+  if ((kind === 'income' || kind === null) && /\bdeprec|\bamorti[sz]|\bamoris/.test(n) && !/accumulated/.test(n)) return 'depreciation';
   const pools = kind ? [ALIASES.filter(a => a.kind === kind), ALIASES] : [ALIASES];
   for (const pool of pools) {
     const exact = pool.find(a => a.alias === n);
     if (exact) return exact.key;
     const padded = ` ${n} `;
-    const contained = pool.filter(a => a.alias.length >= 3 && padded.includes(` ${a.alias} `)).sort((x, y) => y.alias.length - x.alias.length);
+    // A one-word name ("expenses", "cash") must be most of the label: "Revenue (net)" is revenue, "Pre-operative expenses" is not total expenses.
+    const contained = pool.filter(a => a.alias.length >= 3 && padded.includes(` ${a.alias} `) && (a.alias.includes(' ') || a.alias.length >= n.length * 0.6))
+      .sort((x, y) => y.alias.length - x.alias.length);
     // A loose match must cover most of the label, so "cash paid to suppliers" is not read as "cash".
     if (contained[0] && contained[0].alias.length >= n.length * 0.35) return contained[0].key;
   }
@@ -229,6 +233,93 @@ export function lineToCells(text: string): string[] {
   return [head, ...phrases.map(m => m[0].trim())];
 }
 
+/** A piece of text on a page, with its position (y grows downward; h = text height). */
+export interface Box { str: string; x0: number; x1: number; y: number; h: number }
+
+/**
+ * Text pieces with positions (a PDF's text items, OCR words) → table rows, the
+ * way a person reads a statement: pieces on one line are joined into phrases,
+ * figures are put in the column whose right edge they line up with (statement
+ * figures are right-aligned), so a period with no figure stays blank instead
+ * of shifting the next figure into it. Header text above the first figure row
+ * (even when it wraps: "For the year ended / 31st March 2025") is joined per
+ * column into one header cell.
+ */
+export function layoutRows(boxes: Box[]): string[][] {
+  const items = boxes.filter(b => b.str.trim());
+  if (!items.length) return [];
+  const hs = items.map(b => b.h).filter(h => h > 0).sort((a, b) => a - b);
+  const H = hs[Math.floor(hs.length / 2)] || 10;
+
+  // 1. Lines: pieces whose vertical centres are close.
+  const lines: Box[][] = [];
+  for (const b of [...items].sort((a, b) => a.y - b.y || a.x0 - b.x0)) {
+    const line = lines[lines.length - 1];
+    const y = line ? line.reduce((n, x) => n + x.y, 0) / line.length : 0;
+    if (line && Math.abs(y - b.y) <= H * 0.6) line.push(b); else lines.push([b]);
+  }
+  // 2. Phrases: pieces of a line closer than about a character gap.
+  type Phrase = { str: string; x0: number; x1: number; fig: boolean };
+  const phrased = lines.map(l => {
+    const out: Phrase[] = [];
+    for (const b of l.sort((a, b) => a.x0 - b.x0)) {
+      const prev = out[out.length - 1];
+      if (prev && b.x0 - prev.x1 < H * 0.9) { prev.str += (b.x0 - prev.x1 > H * 0.15 ? ' ' : '') + b.str.trim(); prev.x1 = Math.max(prev.x1, b.x1); }
+      else out.push({ str: b.str.trim(), x0: b.x0, x1: b.x1, fig: false });
+    }
+    for (const ph of out) ph.fig = isFigure(ph.str.replace(/\s+/g, ''));
+    return out;
+  });
+  // A figure only counts when something that isn't a figure (its label) comes before it on the line.
+  const figuresOf = (l: Phrase[]) => { const first = l.findIndex(p => !p.fig); return first < 0 ? [] : l.slice(first + 1).filter(p => p.fig); };
+
+  // 3. Columns: clusters of figure right edges (≥ 2 figures, so a stray number makes no column).
+  const rights = phrased.flatMap(figuresOf).map(p => p.x1).sort((a, b) => a - b);
+  const clusters: number[][] = [];
+  for (const r of rights) {
+    const c = clusters[clusters.length - 1];
+    if (c && r - c[c.length - 1] <= H * 2.5) c.push(r); else clusters.push([r]);
+  }
+  const cols = clusters.filter(c => c.length >= 2).map(c => c[Math.floor(c.length / 2)]);
+  if (!cols.length) return phrased.map(l => [l.map(p => p.str).join(' ')]);
+  const nearest = (x: number) => cols.reduce((best, c, i) => (Math.abs(c - x) < Math.abs(cols[best] - x) ? i : best), 0);
+  const labelEdge = Math.min(...phrased.flatMap(figuresOf).map(p => p.x0)) - H;
+
+  // 4. Header: text right of the labels, above the first row with figures, joined per column by its centre.
+  const firstData = phrased.findIndex(l => figuresOf(l).length > 0);
+  const head: string[][] = cols.map(() => []);
+  phrased.slice(0, Math.max(firstData, 0)).forEach(l => l.forEach(p => {
+    if (p.x1 < labelEdge) return;
+    const centre = (p.x0 + p.x1) / 2;
+    // Compare the centre with each column's span: figures end at the column edge, headers sit over them.
+    const i = cols.reduce((best, c, k) => (Math.abs(c - H * 2 - centre) < Math.abs(cols[best] - H * 2 - centre) ? k : best), 0);
+    head[i].push(p.str);
+  }));
+  const rows: string[][] = [];
+  // "Amount (Rs in Lakhs)" above a column is the unit, not part of its period (the unit is still read from the text).
+  const cleanHead = (t: string) => t.replace(/\bamount\s*\([^)]*\)\.?/gi, ' ').replace(/[_|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (head.some(h => h.length)) rows.push(['', ...head.map(h => cleanHead(h.join(' ')))]);
+  // Headings above the first figure ("ASSETS", "Non-current assets", "INCOME") are kept as rows: they set the section.
+  for (const l of phrased.slice(0, Math.max(firstData, 0))) {
+    const label = l.filter(p => p.x1 < labelEdge).map(p => p.str).join(' ');
+    if (label) rows.push([label, ...cols.map(() => '')]);
+  }
+  const unitNote = phrased.slice(0, Math.max(firstData, 0)).flat().map(p => p.str).join(' ');
+  if (/\b(lakhs?|lacs?|crores?|millions?|thousands?|billions?)\b/i.test(unitNote)) rows.unshift([unitNote.slice(0, 120)]);
+  for (const l of phrased.slice(Math.max(firstData, 0))) {
+    const figs = figuresOf(l);
+    const labelParts = figs.length ? l.slice(0, l.indexOf(figs[0])).filter(p => !p.fig || p.x1 < labelEdge) : l;
+    const row: string[] = [labelParts.map(p => p.str).join(' '), ...cols.map(() => '')];
+    for (const f of figs) {
+      if (f.x1 < labelEdge) continue;
+      const i = nearest(f.x1);
+      row[i + 1] = row[i + 1] ? row[i + 1] : f.str.replace(/\s+/g, '');
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
 /** Lines of cells → rows right-aligned to the widest line (a period with no figure leaves a blank, not a shift). */
 export function alignRows(lines: string[][]): string[][] {
   const width = Math.max(0, ...lines.map(l => l.length - 1));
@@ -316,6 +407,7 @@ function parseSheet(sheet: Sheet): Parsed {
 
   let kind = kindOfHeading(sheet.name);
   let section: Section | null = null;
+  let heading = '';
   const out: ImportRow[] = [];
   for (let i = headerAt + 1; i < rows.length; i++) {
     const r = rows[i];
@@ -328,7 +420,13 @@ function parseSheet(sheet: Sheet): Parsed {
       const k = kindOfHeading(label);
       if (k) { kind = k; if (k !== 'balance') section = null; }
       section = sectionOfHeading(label) ?? section;
+      heading = label;
       continue;
+    }
+    // A bare "Total" adds up the block under the last heading: "EXPENSES … Total" is total expenses.
+    if (/^\s*(sub\s*)?total\s*$/i.test(label) && heading) {
+      const k = matchLine(`total ${heading}`, kind);
+      if (k) { out.push({ label: `${label} (${heading})`, key: k, metric: null, values }); continue; }
     }
     const metric = matchMetric(label);
     const inBalance = kind === 'balance' || (kind === null && section !== null);

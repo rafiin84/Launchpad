@@ -3944,10 +3944,10 @@ const ja: TranslationKeys = {
     tip2: '損益計算書と貸借対照表など、複数ファイルも可能です（最大5件）。',
     tip3: 'スキャンしたPDFや画像は文字認識で読み取ります。少し時間がかかるため、数値をよく確認してください。',
     importedTitle: '{name} から{n}項目を入力しました',
-    importedNote: '「{column}」列から取得 · 単位: {unit}（列と単位は最後に追加した書類に適用されます）。提出前にすべての値を確認し、誤りがあれば修正してください。書類から読み取った項目は緑色で表示されます。',
+    importedNote: '提出前にすべての値を確認し、誤りがあれば修正してください。書類から読み取った項目は緑色で表示されます。',
     attachSupporting: '補足書類（任意）',
     attachFiles: 'ファイルを添付',
-    attachHint: 'Excel、CSV、PDF、ODS · 1ファイル20MBまで',
+    attachHint: 'Excel、CSV、PDF、Word、画像 · 1ファイル20MBまで',
     dropOr: 'またはパソコンからファイルを選択',
     income: '損益計算書',
     balance: '貸借対照表',
@@ -4071,6 +4071,8 @@ const ja: TranslationKeys = {
     missingNotInStatements: '顧客数と従業員数は財務諸表には含まれません（KPIシートや月次報告書に記載されています）。',
     missingAddDoc: 'その書類を下で追加すると自動で入力されます。または直接入力してください。',
     addAnotherTitle: '別の書類を追加（例: 損益計算書やKPIシート）',
+    docLine: '{name}: 「{column}」列 · {unit}',
+    docSkipped: '{names}: {period} の列がないため、何も取得していません。書類が別の年のものであれば、上で期間を変更してください。',
   },
 
   radar: {

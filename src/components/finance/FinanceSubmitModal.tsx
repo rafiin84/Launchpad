@@ -18,7 +18,7 @@ import {
   LINES, STATEMENT_KINDS, UNITS, linesOf, type FinancialStatements, type StatementInput, type StatementValues, type Unit,
 } from '../../lib/financeStatements';
 import {
-  exactPeriodColumn, metricsForColumn, periodFromLabel, pickPeriodColumn, previousColumn, valuesForColumn, type ImportResult,
+  exactPeriodColumn, metricsForColumn, parsePeriodLabel, periodFromLabel, pickPeriodColumn, previousColumn, valuesForColumn, type ImportResult,
 } from '../../lib/statementImport';
 import { DocumentImporter, ImportPreview, StatementsManualEntry, type DocImport } from './StatementsEditor';
 import EntryMethodChooser, { type EntryMethod } from './EntryMethodChooser';
@@ -86,13 +86,16 @@ export default function FinanceSubmitModal({
   const [method, setMethod] = useState<EntryMethod | null>(() => (startDraft ? (startDraft.statements?.source === 'document' ? 'upload' : 'manual') : null));
   const [step, setStep] = useState<Step>(() => (startDraft ? 'edit' : 'choose'));
   const [importedFrom, setImportedFrom] = useState('');
-  // The document the form was last filled from, the form as it was just before
-  // (so choosing another column / unit re-fills from scratch, not on top), and
-  // which fields came from it.
-  const [docImport, setDocImport] = useState<DocImport | null>(null);
+  // Every document read so far (they fill the form together), how each was used
+  // (column + unit), the unit the user picked, the form as it was before any
+  // document (so a re-fill starts from scratch, not on top), and which fields came from them.
+  const [docs, setDocs] = useState<Array<{ name: string; result: ImportResult }>>([]);
+  const [docUses, setDocUses] = useState<DocImport[]>([]);
+  const [docUnitPick, setDocUnitPick] = useState<Unit | null>(null);
+  const docImport: DocImport | null = docUses[0] ?? null;
   const [preImport, setPreImport] = useState<{ key: string; st: StatementInput; metrics: MetricInput } | null>(null);
   const [docFilled, setDocFilled] = useState<{ lines: Set<string>; metrics: Set<MetricKey>; computed: Set<MetricKey>; estimated: Set<MetricKey> }>(() => ({ lines: new Set(), metrics: new Set(), computed: new Set(), estimated: new Set() }));
-  const [docNotes, setDocNotes] = useState<{ period: string; currency: string }>({ period: '', currency: '' });
+  const [docNotes, setDocNotes] = useState<{ period: string; currency: string; skipped: string[] }>({ period: '', currency: '', skipped: [] });
   const [showRead, setShowRead] = useState(false);
   // Each step starts at its top (the modal body keeps its scroll position otherwise).
   const topRef = useRef<HTMLDivElement>(null);
@@ -111,8 +114,10 @@ export default function FinanceSubmitModal({
   const previousReport = latest.find(r => r.frequency === frequency && r.year === prior.year && r.number === prior.number);
 
   function repick(f: Frequency, y: number, n: number) {
+    // With documents read, a new period re-fills from them (their column for that period).
+    if (docs.length) { fillFromDocs(docs, { target: { f, y, n }, unit: docUnitPick }); return; }
     setFrequency(f); setYear(y); setNumber(n); setPeriodError(false);
-    setDocFilled({ lines: new Set(), metrics: new Set(), computed: new Set(), estimated: new Set() }); setPreImport(null); setDocNotes({ period: '', currency: '' });
+    setDocFilled({ lines: new Set(), metrics: new Set(), computed: new Set(), estimated: new Set() }); setPreImport(null); setDocNotes({ period: '', currency: '', skipped: [] });
     setMetrics(prefill(existing, f, y, n)); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setErrors({});
     setStInput(statementInputFrom(versionOf(existing, f, y, n)?.statements)); setStErrors({}); setImportedFrom('');
     setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []);
@@ -189,105 +194,122 @@ export default function FinanceSubmitModal({
     setStInput(next); setDirty(true); if (Object.keys(stErrors).length) setStErrors(validateStatementInput(next));
   };
   /**
-   * Fill the form from what was read from a document — no extra step: the
-   * statement lines, the key metrics the statements answer (revenue, expenses,
-   * net profit, cash), the key-metric rows the document has (customers,
-   * headcount, burn, runway, MRR, ARR), and burn / runway worked out from the
-   * statements when the document doesn't state them. The column is the one
-   * naming this report's period; when no column does, the report period is
-   * moved to the document's latest period (figures are never put under a
-   * period they don't belong to). The currency follows the document when it
-   * shows one. Everything stays editable, and fields from the document are
-   * marked until changed.
-   *
-   * `onlyEmpty` (a supporting document added on the form) never overwrites a
-   * value already there.
+   * Fill the form from every document read so far, as one set — no extra step:
+   *  - one report period for all of them: the one chosen (or `target`), when a
+   *    document has a column for it; otherwise the first document's latest
+   *    period (figures are never filed under a period they don't belong to).
+   *    A document with no column for that period gives nothing (and says so);
+   *  - one unit: the user's pick, else each document's own, else the first unit
+   *    any of them states ("Rs in Lakhs" on the P&L applies to a balance sheet
+   *    that doesn't say);
+   *  - statement lines (the first document with a line wins), then revenue /
+   *    expenses / net profit / cash from the statements, key-metric rows
+   *    (customers, headcount, burn, runway, MRR, ARR), net profit estimated from
+   *    retained earnings when there is no P&L, and burn / runway worked out when
+   *    not stated; the currency when the documents show one.
+   * It always starts from the form as it was before any document, so adding a
+   * document or changing the period / unit re-fills cleanly. Fields from the
+   * documents are marked until edited. `onlyEmpty` (supporting documents on the
+   * manual form) never overwrites a value already there.
    */
-  function applyImport(name: string, result: ImportResult, opts: { column?: number; unit?: Unit; onlyEmpty?: boolean } = {}) {
-    const exact = exactPeriodColumn(result.periods, frequency, year, number);
-    const column = opts.column ?? (exact >= 0 ? exact : pickPeriodColumn(result.periods, frequency, year, number));
-    let f = frequency, y = year, n = number;
-    if (column >= 0 && (opts.column !== undefined || exact < 0)) {
-      const p = periodFromLabel(result.periods[column] ?? '', frequency, result.annual);
-      if (p && frequencies.includes(p.frequency) && years.includes(p.year) && periodBounds(p.frequency, p.year, p.number).start <= today) {
-        f = p.frequency; y = p.year; n = p.number;
-      }
+  function fillFromDocs(list: Array<{ name: string; result: ImportResult }>, opts: { target?: { f: Frequency; y: number; n: number }; periodLabel?: string; unit?: Unit | null; onlyEmpty?: boolean } = {}) {
+    if (!list.length) return;
+    const dated = (r: ImportResult) => r.periods.some(p => parsePeriodLabel(p) !== null);
+    const annual = list.some(d => d.result.annual);
+    let f = opts.target?.f ?? frequency, y = opts.target?.y ?? year, n = opts.target?.n ?? number;
+    const allowed = (p: { frequency: Frequency; year: number; number: number } | null) =>
+      !!p && frequencies.includes(p.frequency) && years.includes(p.year) && periodBounds(p.frequency, p.year, p.number).start <= today;
+    let label = opts.periodLabel;
+    if (!label && !opts.target && !list.some(d => exactPeriodColumn(d.result.periods, f, y, n) >= 0)) {
+      const first = list.find(d => dated(d.result));
+      if (first) label = first.result.periods[pickPeriodColumn(first.result.periods, f, y, n)];
+    }
+    if (label) {
+      const p = periodFromLabel(label, f, annual);
+      if (p && allowed(p)) { f = p.frequency; y = p.year; n = p.number; }
     }
     const moved = f !== frequency || y !== year || n !== number;
     const key = periodKey({ frequency: f, year: y, number: n });
-    // The form before this document: kept across re-fills of the same document and period.
-    const before = preImport && preImport.key === key && docImport?.name === name ? preImport
+    const before = preImport && preImport.key === key ? preImport
       : moved ? { key, st: statementInputFrom(versionOf(existing, f, y, n)?.statements), metrics: prefill(existing, f, y, n) }
       : { key, st: stInput, metrics };
-    const another = !!docImport && docImport.name !== name;
-    // A document that doesn't state its unit is read in the unit of the one before it (a P&L added to a balance sheet in lakhs is in lakhs too).
-    const unit = opts.unit ?? result.unit ?? (another ? docImport!.unit : 'units');
-    const values = valuesForColumn(result, column, UNITS[unit]);
+    const statedUnit = list.map(d => d.result.unit).find((u): u is Unit => !!u) ?? null;
+    const unitPick = opts.unit === undefined ? docUnitPick : opts.unit;
 
     const nextSt: StatementInput = { ...before.st };
-    const lines = new Set<string>();
-    for (const l of LINES) {
-      const v = values[l.key];
-      if (typeof v !== 'number' || (opts.onlyEmpty && (nextSt[l.key] ?? '').trim() !== '')) continue;
-      nextSt[l.key] = String(v); lines.add(l.key);
-    }
     const nextM: MetricInput = { ...before.metrics };
+    const lines = new Set<string>();
     const filled = new Set<MetricKey>();
     const computed = new Set<MetricKey>();
     const estimated = new Set<MetricKey>();
     const put = (k: MetricKey, v: number | null | undefined, how: 'read' | 'computed' | 'estimated') => {
-      if (v === null || v === undefined || !Number.isFinite(v) || !active.some(m => m.key === k)) return;
-      if ((opts.onlyEmpty || how !== 'read') && nextM[k].trim() !== '' && !docFilled.metrics.has(k)) return;
+      if (v === null || v === undefined || !Number.isFinite(v) || !active.some(m => m.key === k) || filled.has(k)) return;
+      if ((opts.onlyEmpty || how !== 'read') && nextM[k].trim() !== '') return;
       nextM[k] = String(v); filled.add(k);
       if (how === 'computed') computed.add(k);
       if (how === 'estimated') estimated.add(k);
     };
+    const uses: DocImport[] = [];
+    const skipped: string[] = [];
+    let reservesChange: number | null = null;
+    for (const d of list) {
+      const column = dated(d.result) ? exactPeriodColumn(d.result.periods, f, y, n) : d.result.periods.length - 1;
+      if (column < 0) { skipped.push(d.name); continue; }
+      const unit = unitPick ?? d.result.unit ?? statedUnit ?? 'units';
+      uses.push({ name: d.name, result: d.result, column, unit });
+      const values = valuesForColumn(d.result, column, UNITS[unit]);
+      for (const l of LINES) {
+        const v = values[l.key];
+        if (typeof v !== 'number' || lines.has(l.key) || (opts.onlyEmpty && (nextSt[l.key] ?? '').trim() !== '')) continue;
+        nextSt[l.key] = String(v); lines.add(l.key);
+      }
+      for (const [k, v] of Object.entries(metricsForColumn(d.result, column, UNITS[unit])) as Array<[MetricKey, number]>) put(k, v, 'read');
+      const prev = previousColumn(d.result.periods, column);
+      const now = d.result.matched.reserves?.[column], was = prev >= 0 ? d.result.matched.reserves?.[prev] : null;
+      if (reservesChange === null && typeof now === 'number' && typeof was === 'number') reservesChange = Math.round((now - was) * UNITS[unit] * 100) / 100;
+    }
+    // What the user typed or changed since the documents filled the form is kept on a re-fill.
+    if (preImport && preImport.key === key) {
+      for (const k of Object.keys(stInput)) if (!docFilled.lines.has(k) && (stInput[k] ?? '') !== (preImport.st[k] ?? '')) { nextSt[k] = stInput[k]; lines.delete(k); }
+      for (const k of Object.keys(metrics) as MetricKey[]) if (!docFilled.metrics.has(k) && metrics[k] !== preImport.metrics[k]) { nextM[k] = metrics[k]; filled.add(k); }
+    }
+    const typed = new Set([...filled].filter(k => !docFilled.metrics.has(k) && preImport?.key === key && metrics[k] !== preImport.metrics[k]));
     const fromSt = metricsFromStatements(toStatementValues(nextSt));
     for (const k of ['revenue', 'expenses', 'netProfit', 'cash'] as const) put(k, fromSt[k], 'read');
-    const kpis = metricsForColumn(result, column, UNITS[unit]);
-    for (const [k, v] of Object.entries(kpis) as Array<[MetricKey, number]>) put(k, v, 'read');
     const r = resolveStatements(toStatementValues(nextSt)).values;
-    // A balance sheet with no P&L: the year's profit / loss is estimated from the change in retained
-    // earnings (Other equity) since the previous column. Marked as an estimate — share issue costs,
-    // ESOP or OCI movements also change that reserve.
+    // No P&L: the year's profit / loss estimated from the change in retained earnings (Other equity) —
+    // marked as an estimate (share issue costs, ESOP or OCI movements also change that reserve).
     let netProfit = typeof r.netProfit === 'number' ? r.netProfit : null;
-    if (netProfit === null) {
-      const prev = previousColumn(result.periods, column);
-      const now = result.matched.reserves?.[column], before = prev >= 0 ? result.matched.reserves?.[prev] : null;
-      if (typeof now === 'number' && typeof before === 'number') {
-        netProfit = Math.round((now - before) * UNITS[unit] * 100) / 100;
-        put('netProfit', netProfit, 'estimated');
-      }
-    }
+    if (netProfit === null && reservesChange !== null) { netProfit = reservesChange; put('netProfit', netProfit, 'estimated'); }
     // Monthly burn: the operating cash outflow (else the loss) spread over the period's months.
-    if (kpis.burn === undefined) {
-      const months = FREQUENCY_MONTHS[f];
+    if (!filled.has('burn')) {
       const out = typeof r.operatingCashFlow === 'number' && r.operatingCashFlow < 0 ? -r.operatingCashFlow
         : netProfit !== null && netProfit < 0 ? -netProfit : null;
-      put('burn', out === null ? null : Math.round((out / months) * 100) / 100, typeof r.operatingCashFlow === 'number' || typeof r.netProfit === 'number' ? 'computed' : 'estimated');
+      put('burn', out === null ? null : Math.round((out / FREQUENCY_MONTHS[f]) * 100) / 100, typeof r.operatingCashFlow === 'number' || typeof r.netProfit === 'number' ? 'computed' : 'estimated');
     }
     const cash = Number(nextM.cash), burn = Number(nextM.burn);
-    if (kpis.runway === undefined && nextM.cash.trim() && nextM.burn.trim() && burn > 0) put('runway', Math.round((cash / burn) * 10) / 10, estimated.has('burn') ? 'estimated' : 'computed');
+    if (!filled.has('runway') && nextM.cash.trim() && nextM.burn.trim() && burn > 0) put('runway', Math.round((cash / burn) * 10) / 10, estimated.has('burn') ? 'estimated' : 'computed');
 
-    if (moved) { setFrequency(f); setYear(y); setNumber(n); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []); }
-    setPeriodError(false);
+    setFrequency(f); setYear(y); setNumber(n); setPeriodError(false);
+    if (moved) setNotes(draftOf(existing, f, y, n)?.founderNotes ?? '');
     setStInput(nextSt); setStErrors({});
     setMetrics(nextM); setErrors({});
-    setDocNames(d => (d.includes(name) ? d : [...d, name]));
-    const cur = result.currency && currencies.includes(result.currency) && result.currency !== currency ? result.currency : '';
-    if (cur) setCurrency(cur);
+    setDocNames(uses.map(u => u.name));
+    const docCurrency = list.map(d => d.result.currency).find(c => c && currencies.includes(c)) ?? '';
+    if (docCurrency && docCurrency !== currency) setCurrency(docCurrency);
     setPreImport(before);
-    setDocImport({ name, result, column, unit });
-    // Another document adds to what earlier ones filled; re-reading the same one replaces its own marks.
-    if (another && !moved) {
-      const keep = <T,>(old: Set<T>, now: Set<T>) => new Set([...old, ...now]);
-      setDocFilled(d => ({ lines: keep(d.lines, lines), metrics: keep(d.metrics, filled), computed: keep(new Set([...d.computed].filter(k => !filled.has(k))), computed), estimated: keep(new Set([...d.estimated].filter(k => !filled.has(k))), estimated) }));
-    } else setDocFilled({ lines, metrics: filled, computed, estimated });
-    setDocNotes({ period: moved ? periodLabel(f, y, n, locale) : (opts.column !== undefined ? docNotes.period : ''), currency: cur || (opts.column !== undefined || opts.unit !== undefined ? docNotes.currency : '') });
-    setImportedFrom(name);
+    setDocs(list); setDocUses(uses);
+    if (opts.unit !== undefined) setDocUnitPick(opts.unit);
+    for (const k of typed) filled.delete(k);
+    setDocFilled({ lines, metrics: filled, computed, estimated });
+    setDocNotes({ period: moved ? periodLabel(f, y, n, locale) : docNotes.period, currency: docCurrency && docCurrency !== currency ? docCurrency : docNotes.currency, skipped });
+    setImportedFrom(uses[0]?.name ?? list[0].name);
     setDirty(true);
     setStep('edit');
   }
+  /** New documents join the ones already read; the form is re-filled from all of them. */
+  const addDocs = (added: Array<{ name: string; result: ImportResult }>, onlyEmpty = false) =>
+    fillFromDocs([...docs.filter(d => !added.some(a => a.name === d.name)), ...added], { onlyEmpty });
   const pick = (m: EntryMethod) => { setMethod(m); setStep(m === 'upload' ? 'upload' : 'edit'); };
   const close = () => { if (saving) return; if (dirty && !window.confirm(t.discardConfirm)) return; onClose(); };
 
@@ -379,7 +401,7 @@ export default function FinanceSubmitModal({
           </div>
           {periodFields}
           <DocumentImporter variant="large" st={st}
-            files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs} onImported={(name, result) => applyImport(name, result)} />
+            files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs} onImported={added => addDocs(added)} />
           <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {[st.tip1, st.tip2, st.tip3].map((tip, i) => (
               <li key={i} className="flex items-start gap-2 rounded-2xl bg-gray-50 px-3 py-2.5 text-[12px] text-gray-600">
@@ -406,24 +428,28 @@ export default function FinanceSubmitModal({
                 <FileCheck2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-semibold text-gray-900">{st.importedTitle.replace('{n}', String(docFilled.lines.size + docFilled.metrics.size)).replace('{name}', docNames.length ? docNames.join(', ') : importedFrom)}</p>
-                  <p className="text-xs text-gray-600">{st.importedNote.replace('{column}', docImport.result.periods[docImport.column] ?? '—').replace('{unit}', st.unitNames[docImport.unit])}</p>
+                  <p className="text-xs text-gray-600">{st.importedNote}</p>
+                  <ul className="text-xs text-gray-600 list-disc pl-4">
+                    {docUses.map(u => <li key={u.name}>{st.docLine.replace('{name}', u.name).replace('{column}', u.result.periods[u.column] ?? '—').replace('{unit}', st.unitNames[u.unit])}</li>)}
+                  </ul>
+                  {docNotes.skipped.length > 0 && <p className="text-xs text-amber-700">{st.docSkipped.replace('{names}', docNotes.skipped.join(', ')).replace('{period}', period)}</p>}
                   {docNotes.period && <p className="text-xs text-amber-700">{st.periodSwitched.replace('{period}', docNotes.period)}</p>}
                   {docNotes.currency && <p className="text-xs text-gray-600">{st.currencySet.replace('{currency}', currencyLabel(docNotes.currency, locale))}</p>}
                   {foundKinds.length > 0 && <p className="text-xs text-gray-600">{st.docHas.replace('{kinds}', foundKinds.map(k => kindLabel(st, k)).join(', '))}</p>}
                   {docFilled.estimated.size > 0 && <p className="text-xs text-amber-700">{st.estimatedNote.replace('{list}', [...docFilled.estimated].map(k => metricLabel(t, k)).join(', '))}</p>}
-                  {!docImport.result.unit && docImport.unit === 'units' && <p className="text-xs text-amber-700">{st.unitNotStated}</p>}
+                  {!docs.some(d => d.result.unit) && !docUnitPick && <p className="text-xs text-amber-700">{st.unitNotStated}</p>}
                   {missing.length > 0 && <p className="text-xs text-amber-700">{st.stillMissing.replace('{list}', missing.map(k => metricLabel(t, k)).join(', '))} {missingHint}</p>}
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="text-[11px] text-gray-500">{st.readFrom}
-                  <select value={docImport.column} onChange={e => applyImport(docImport.name, docImport.result, { column: Number(e.target.value), unit: docImport.unit })}
+                  <select value={docImport.result.periods[docImport.column] ?? ''} onChange={e => fillFromDocs(docs, { periodLabel: e.target.value })}
                     className="mt-1 w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800">
-                    {docImport.result.periods.map((p, i) => <option key={`${p}-${i}`} value={i}>{p}</option>)}
+                    {[...new Set(docImport.result.periods)].map(p => <option key={p} value={p}>{p}</option>)}
                   </select>
                 </label>
                 <label className="text-[11px] text-gray-500">{st.docUnit}
-                  <select value={docImport.unit} onChange={e => applyImport(docImport.name, docImport.result, { column: docImport.column, unit: e.target.value as Unit })}
+                  <select value={docUnitPick ?? docImport.unit} onChange={e => fillFromDocs(docs, { unit: e.target.value as Unit })}
                     className="mt-1 w-full h-8 rounded-lg border border-gray-200 bg-white px-2 text-sm text-gray-800">
                     {(Object.keys(UNITS) as Unit[]).map(u => <option key={u} value={u}>{st.unitNames[u]}</option>)}
                   </select>
@@ -433,13 +459,13 @@ export default function FinanceSubmitModal({
                 className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline">
                 {st.showRead}<ChevronDown size={12} className={showRead ? 'rotate-180' : ''} />
               </button>
-              {showRead && <ImportPreview imp={docImport} st={st} locale={locale} />}
+              {showRead && docUses.map(u => <div key={u.name} className="space-y-1"><p className="text-[11px] font-medium text-gray-600">{u.name}</p><ImportPreview imp={u} st={st} locale={locale} /></div>)}
               {method === 'upload' && (
                 <div className="pt-3 border-t border-emerald-100">
                   <p className="text-xs font-semibold text-gray-700 mb-2">{st.addAnotherTitle}</p>
                   <DocumentImporter variant="compact" st={st}
                     files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
-                    onImported={(name, result) => applyImport(name, result)} />
+                    onImported={added => addDocs(added)} />
                 </div>
               )}
             </div>
@@ -492,13 +518,13 @@ export default function FinanceSubmitModal({
               <span className="w-2 h-2 rounded-full bg-teal-300" />{st.sectionTitle}
             </legend>
             <p className="text-[11px] text-gray-400 mb-3">{method === 'upload' ? st.sectionNoteUpload : st.sectionNoteManual}</p>
-            <StatementsManualEntry key={docImport?.name ?? 'manual'} initialKind={foundKinds[0] ?? 'income'} st={st} locale={locale} currency={currency} input={stInput} onChange={setStatementInput}
+            <StatementsManualEntry key={docUses.map(u => u.name).join('|') || 'manual'} initialKind={foundKinds[0] ?? 'income'} st={st} locale={locale} currency={currency} input={stInput} onChange={setStatementInput}
               errors={stErrors} onFillMetrics={() => fillFromStatements()} fromDocument={docFilled.lines} />
             {!(method === 'upload' && docImport) && <div className="mt-4 pt-4 border-t border-gray-100">
               <p className="text-xs font-semibold text-gray-700 mb-2">{method === 'upload' ? st.attachTitle : st.attachSupporting}</p>
               <DocumentImporter variant="compact" st={st}
                 files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
-                onImported={(name, result) => { applyImport(name, result, { onlyEmpty: method !== 'upload' }); setMethod(m => m ?? 'upload'); }} />
+                onImported={added => { addDocs(added, method !== 'upload'); setMethod(m => m ?? 'upload'); }} />
             </div>}
           </fieldset>
           {Object.keys(stErrors).length > 0 && <p role="alert" className="text-xs text-red-600">{st.errStatements}</p>}

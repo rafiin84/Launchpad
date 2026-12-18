@@ -31,8 +31,8 @@ export function DocumentImporter({
   files: File[]; onFilesChange: (next: File[]) => void;
   /** Documents already on the draft being edited (kept on save). */
   existingDocs: FinanceDocument[];
-  /** Figures were read from a document. */
-  onImported: (name: string, result: ImportResult) => void;
+  /** Figures were read from one or more documents (all the files of one pick / drop, together). */
+  onImported: (docs: Array<{ name: string; result: ImportResult }>) => void;
   variant: 'large' | 'compact';
 }) {
   const [reading, setReading] = useState('');
@@ -55,24 +55,27 @@ export function DocumentImporter({
     }
     if (!ok.length) return;
     onFilesChange([...files, ...ok]);
-    // Read every new file; each one's figures go into the form as soon as it is read.
-    for (const f of ok) await read(f);
+    // Read every new file, then hand them over together so they fill the form as one set.
+    const read_: Array<{ name: string; result: ImportResult }> = [];
+    for (const f of ok) { const r = await read(f); if (r) read_.push({ name: f.name, result: r }); }
+    if (read_.length) onImported(read_);
   }
 
-  async function read(f: File) {
+  async function read(f: File): Promise<ImportResult | null> {
     setReading(f.name); setProgress(null);
     try {
       const result = importStatements(await readStatementFile(f, p => setProgress(p.stage === 'ocr' ? p.progress : null)));
       if (!Object.keys(result.matched).length && !Object.keys(result.metrics).length) {
         setMessage({ tone: 'warn', text: st.nothingFound.replace('{name}', f.name) });
-        return;
+        return null;
       }
-      onImported(f.name, result);
+      return result;
     } catch (err) {
       // The reader library is loaded on demand; if that load failed (an app
       // update since this page opened, a dropped connection) a reload fixes it.
       const loadFailed = err instanceof TypeError && /dynamically imported module|importing a module script|module script failed|error loading dynamically/i.test(err.message);
       setMessage({ tone: 'warn', text: (loadFailed ? st.readerNotLoaded : st.readFailed).replace('{name}', f.name) });
+      return null;
     } finally { setReading(''); setProgress(null); }
   }
   const readingText = reading ? (progress !== null ? st.readingOcr.replace('{name}', reading).replace('{pct}', String(Math.round(progress * 100))) : st.reading.replace('{name}', reading)) : '';

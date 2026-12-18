@@ -22,7 +22,7 @@
  *    language data are downloaded from its CDN, never the document).
  * Every library is loaded only when a file of that kind is picked.
  */
-import { alignRows, lineToCells, parseDelimited, parseNumber, type Sheet } from '../lib/statementImport';
+import { alignRows, layoutRows, lineToCells, parseDelimited, parseNumber, type Box, type Sheet } from '../lib/statementImport';
 
 const SHEET_EXT = ['.xlsx', '.xlsm', '.xls', '.ods', '.numbers', '.html', '.htm', '.xml'];
 const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'];
@@ -50,7 +50,7 @@ export async function readStatementFile(file: File, onProgress?: ReadProgress): 
   if (e === '.txt') return readText(file);
   if (e === '.docx') return readDocx(file);
   if (SHEET_EXT.includes(e)) return readWorkbook(file);
-  if (IMAGE_EXT.includes(e)) return [{ name: file.name, rows: alignRows((await ocr([file], onProgress)).map(lineToCells)) }];
+  if (IMAGE_EXT.includes(e)) return [{ name: file.name, rows: layoutRows(await ocr([file], onProgress)) }];
   throw new UnsupportedFileError();
 }
 
@@ -112,8 +112,6 @@ async function readWorkbook(file: File): Promise<Sheet[]> {
   });
 }
 
-interface TextItem { str: string; x: number; y: number; w: number }
-
 async function readPdf(file: File, onProgress?: ReadProgress): Promise<Sheet[]> {
   const pdfjs = await import('pdfjs-dist');
   // Bundled by Vite as a plain .js worker (a static host may not serve .mjs with a JavaScript type).
@@ -126,12 +124,14 @@ async function readPdf(file: File, onProgress?: ReadProgress): Promise<Sheet[]> 
   for (let p = 1; p <= Math.min(doc.numPages, 40); p++) {
     const page = await doc.getPage(p);
     const content = await page.getTextContent();
-    const items: TextItem[] = [];
+    const boxes: Box[] = [];
     for (const it of content.items) {
       if (!('str' in it) || !it.str.trim()) continue;
-      items.push({ str: it.str.trim(), x: it.transform[4], y: it.transform[5], w: it.width });
+      const h = it.height || Math.abs(it.transform[3]) || 10;
+      // PDF y grows upward from the baseline: flip it and use the text's middle.
+      boxes.push({ str: it.str, x0: it.transform[4], x1: it.transform[4] + it.width, y: -(it.transform[5] + h / 2), h });
     }
-    sheets.push({ name: `Page ${p}`, rows: pdfLines(items) });
+    sheets.push({ name: `Page ${p}`, rows: layoutRows(boxes) });
   }
   // A scanned PDF has (almost) no text layer: render the pages and read them with OCR.
   const textCount = sheets.reduce((n, sh) => n + sh.rows.flat().join('').length, 0);
@@ -147,8 +147,9 @@ async function readPdf(file: File, onProgress?: ReadProgress): Promise<Sheet[]> 
     await page.render({ canvas, canvasContext: canvas.getContext('2d')!, viewport }).promise;
     canvases.push(canvas);
   }
-  const text = await ocr(canvases, onProgress);
-  return [{ name: file.name, rows: alignRows(text.map(lineToCells)) }];
+  // Each page laid out on its own (positions restart per page).
+  const pageBoxes = await ocrPages(canvases, onProgress);
+  return pageBoxes.map((b, i) => ({ name: `${file.name} · page ${i + 1}`, rows: layoutRows(b) }));
 }
 
 /**
@@ -156,47 +157,30 @@ async function readPdf(file: File, onProgress?: ReadProgress): Promise<Sheet[]> 
  * order. The engine and English language data are fetched from the
  * tesseract.js CDN the first time; the images never leave the browser.
  */
-async function ocr(images: Array<File | HTMLCanvasElement>, onProgress?: ReadProgress): Promise<string[]> {
+async function ocr(images: Array<File | HTMLCanvasElement>, onProgress?: ReadProgress): Promise<Box[]> {
+  return (await ocrPages(images, onProgress)).flat();
+}
+
+/** OCR every image; each image's words with their positions. */
+async function ocrPages(images: Array<File | HTMLCanvasElement>, onProgress?: ReadProgress): Promise<Box[][]> {
   const { createWorker } = await import('tesseract.js');
   let index = 0;
   const worker = await createWorker('eng', 1, {
     logger: m => { if (m.status === 'recognizing text') onProgress?.({ stage: 'ocr', progress: (index + m.progress) / images.length, page: index + 1, pages: images.length }); },
   });
   try {
-    const lines: string[] = [];
+    const pages: Box[][] = [];
     for (; index < images.length; index++) {
-      const { data } = await worker.recognize(images[index]);
-      lines.push(...data.text.split(/\r?\n/));
+      const { data } = await worker.recognize(images[index], {}, { blocks: true });
+      const boxes: Box[] = [];
+      for (const block of data.blocks ?? []) for (const para of block.paragraphs) for (const line of para.lines) for (const w of line.words) {
+        if (!w.text.trim()) continue;
+        boxes.push({ str: w.text, x0: w.bbox.x0, x1: w.bbox.x1, y: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 });
+      }
+      pages.push(boxes);
     }
-    return lines.map(l => l.trim()).filter(Boolean);
+    return pages;
   } finally {
     await worker.terminate();
   }
-}
-
-/** Text items → rows of [label, …figures], figures right-aligned to the widest row. */
-function pdfLines(items: TextItem[]): string[][] {
-  const lines: TextItem[][] = [];
-  for (const it of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
-    const line = lines.find(l => Math.abs(l[0].y - it.y) <= 3);
-    if (line) line.push(it); else lines.push([it]);
-  }
-  const split = lines.map(l => {
-    const sorted = l.sort((a, b) => a.x - b.x);
-    // A figure may be split into pieces ("1,234" "." "5"); join items that touch.
-    const merged: TextItem[] = [];
-    for (const it of sorted) {
-      const prev = merged[merged.length - 1];
-      if (prev && it.x - (prev.x + prev.w) < 1.5) { prev.str += it.str; prev.w = it.x + it.w - prev.x; } else merged.push({ ...it });
-    }
-    const tokens = merged.flatMap(m => m.str.split(/\s{2,}/));
-    const firstFigure = tokens.findIndex(tok => parseNumber(tok) !== null || /^(19|20)\d{2}$/.test(tok) || /^[-–—]$/.test(tok));
-    const label = (firstFigure < 0 ? tokens : tokens.slice(0, firstFigure)).join(' ');
-    const figures = firstFigure < 0 ? [] : tokens.slice(firstFigure);
-    // No figures: it may be the header ("Particulars  As at 31 March 2025  As at 31 March 2024").
-    if (!figures.length) { const [l, ...periods] = lineToCells(label); return { label: l ?? label, figures: periods }; }
-    return { label, figures };
-  });
-  const width = Math.max(0, ...split.map(s => s.figures.length));
-  return split.map(s => [s.label, ...Array(width - s.figures.length).fill(''), ...s.figures]);
 }
