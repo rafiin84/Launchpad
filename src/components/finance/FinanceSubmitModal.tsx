@@ -12,12 +12,13 @@ import {
 import { formatDate } from '../../lib/portfolioFormat';
 import { cn } from '../../lib/cn';
 import { formatMetric, metricHint, metricLabel, type FinText } from './financeText';
+import { kindLabel } from './statementsFormat';
 import {
   emptyStatements, hasStatements, metricsFromStatements, resolveStatements, statementInputFrom, toStatementValues, validateStatementInput,
-  LINES, UNITS, type FinancialStatements, type StatementInput, type StatementValues, type Unit,
+  LINES, STATEMENT_KINDS, UNITS, linesOf, type FinancialStatements, type StatementInput, type StatementValues, type Unit,
 } from '../../lib/financeStatements';
 import {
-  exactPeriodColumn, metricsForColumn, periodFromLabel, pickPeriodColumn, valuesForColumn, type ImportResult,
+  exactPeriodColumn, metricsForColumn, periodFromLabel, pickPeriodColumn, previousColumn, valuesForColumn, type ImportResult,
 } from '../../lib/statementImport';
 import { DocumentImporter, ImportPreview, StatementsManualEntry, type DocImport } from './StatementsEditor';
 import EntryMethodChooser, { type EntryMethod } from './EntryMethodChooser';
@@ -90,7 +91,7 @@ export default function FinanceSubmitModal({
   // which fields came from it.
   const [docImport, setDocImport] = useState<DocImport | null>(null);
   const [preImport, setPreImport] = useState<{ key: string; st: StatementInput; metrics: MetricInput } | null>(null);
-  const [docFilled, setDocFilled] = useState<{ lines: Set<string>; metrics: Set<MetricKey>; computed: Set<MetricKey> }>(() => ({ lines: new Set(), metrics: new Set(), computed: new Set() }));
+  const [docFilled, setDocFilled] = useState<{ lines: Set<string>; metrics: Set<MetricKey>; computed: Set<MetricKey>; estimated: Set<MetricKey> }>(() => ({ lines: new Set(), metrics: new Set(), computed: new Set(), estimated: new Set() }));
   const [docNotes, setDocNotes] = useState<{ period: string; currency: string }>({ period: '', currency: '' });
   const [showRead, setShowRead] = useState(false);
   // Each step starts at its top (the modal body keeps its scroll position otherwise).
@@ -111,14 +112,14 @@ export default function FinanceSubmitModal({
 
   function repick(f: Frequency, y: number, n: number) {
     setFrequency(f); setYear(y); setNumber(n); setPeriodError(false);
-    setDocFilled({ lines: new Set(), metrics: new Set(), computed: new Set() }); setPreImport(null); setDocNotes({ period: '', currency: '' });
+    setDocFilled({ lines: new Set(), metrics: new Set(), computed: new Set(), estimated: new Set() }); setPreImport(null); setDocNotes({ period: '', currency: '' });
     setMetrics(prefill(existing, f, y, n)); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setErrors({});
     setStInput(statementInputFrom(versionOf(existing, f, y, n)?.statements)); setStErrors({}); setImportedFrom('');
     setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []);
   }
   const setValue = (key: MetricKey, value: string) => {
     setMetrics(m => ({ ...m, [key]: value }));
-    if (docFilled.metrics.has(key)) setDocFilled(d => ({ ...d, metrics: new Set([...d.metrics].filter(k => k !== key)), computed: new Set([...d.computed].filter(k => k !== key)) }));
+    if (docFilled.metrics.has(key)) setDocFilled(d => ({ ...d, metrics: new Set([...d.metrics].filter(k => k !== key)), computed: new Set([...d.computed].filter(k => k !== key)), estimated: new Set([...d.estimated].filter(k => k !== key)) }));
     setDirty(true);
     if (errors[key]) setErrors(er => ({ ...er, [key]: undefined }));
   };
@@ -139,6 +140,14 @@ export default function FinanceSubmitModal({
   const flagged = new Set(bigChanges(parsed, previousReport));
   /** Required metrics a document-filled form still lacks (named in the import banner). */
   const missing = docImport ? active.filter(m => m.required && metrics[m.key].trim() === '').map(m => m.key) : [];
+  /** Which statements the form holds lines for (what the uploaded documents contained). */
+  const foundKinds = docImport ? STATEMENT_KINDS.filter(k => linesOf(k).some(l => (stInput[l.key] ?? '').trim() !== '')) : [];
+  /** Why the missing ones aren't there: P&L figures need a P&L; customers / headcount aren't in financial statements. */
+  const missingHint = [
+    missing.some(k => k === 'revenue' || k === 'expenses' || k === 'netProfit') && !foundKinds.includes('income') ? st.missingNeedsPl : '',
+    missing.some(k => k === 'customers' || k === 'employees') ? st.missingNotInStatements : '',
+    st.missingAddDoc,
+  ].filter(Boolean).join(' ');
   const changeOf = (k: MetricKey) => (previousReport ? compareReports(previousReport, parsed).find(d => d.key === k)?.pct ?? null : null);
 
   function check(asDraft: boolean): boolean {
@@ -210,7 +219,9 @@ export default function FinanceSubmitModal({
     const before = preImport && preImport.key === key && docImport?.name === name ? preImport
       : moved ? { key, st: statementInputFrom(versionOf(existing, f, y, n)?.statements), metrics: prefill(existing, f, y, n) }
       : { key, st: stInput, metrics };
-    const unit = opts.unit ?? result.unit ?? 'units';
+    const another = !!docImport && docImport.name !== name;
+    // A document that doesn't state its unit is read in the unit of the one before it (a P&L added to a balance sheet in lakhs is in lakhs too).
+    const unit = opts.unit ?? result.unit ?? (another ? docImport!.unit : 'units');
     const values = valuesForColumn(result, column, UNITS[unit]);
 
     const nextSt: StatementInput = { ...before.st };
@@ -223,25 +234,40 @@ export default function FinanceSubmitModal({
     const nextM: MetricInput = { ...before.metrics };
     const filled = new Set<MetricKey>();
     const computed = new Set<MetricKey>();
-    const put = (k: MetricKey, v: number | null | undefined, how: 'read' | 'computed') => {
+    const estimated = new Set<MetricKey>();
+    const put = (k: MetricKey, v: number | null | undefined, how: 'read' | 'computed' | 'estimated') => {
       if (v === null || v === undefined || !Number.isFinite(v) || !active.some(m => m.key === k)) return;
-      if ((opts.onlyEmpty || how === 'computed') && nextM[k].trim() !== '' && !docFilled.metrics.has(k)) return;
-      nextM[k] = String(v); filled.add(k); if (how === 'computed') computed.add(k);
+      if ((opts.onlyEmpty || how !== 'read') && nextM[k].trim() !== '' && !docFilled.metrics.has(k)) return;
+      nextM[k] = String(v); filled.add(k);
+      if (how === 'computed') computed.add(k);
+      if (how === 'estimated') estimated.add(k);
     };
     const fromSt = metricsFromStatements(toStatementValues(nextSt));
     for (const k of ['revenue', 'expenses', 'netProfit', 'cash'] as const) put(k, fromSt[k], 'read');
     const kpis = metricsForColumn(result, column, UNITS[unit]);
     for (const [k, v] of Object.entries(kpis) as Array<[MetricKey, number]>) put(k, v, 'read');
+    const r = resolveStatements(toStatementValues(nextSt)).values;
+    // A balance sheet with no P&L: the year's profit / loss is estimated from the change in retained
+    // earnings (Other equity) since the previous column. Marked as an estimate — share issue costs,
+    // ESOP or OCI movements also change that reserve.
+    let netProfit = typeof r.netProfit === 'number' ? r.netProfit : null;
+    if (netProfit === null) {
+      const prev = previousColumn(result.periods, column);
+      const now = result.matched.reserves?.[column], before = prev >= 0 ? result.matched.reserves?.[prev] : null;
+      if (typeof now === 'number' && typeof before === 'number') {
+        netProfit = Math.round((now - before) * UNITS[unit] * 100) / 100;
+        put('netProfit', netProfit, 'estimated');
+      }
+    }
     // Monthly burn: the operating cash outflow (else the loss) spread over the period's months.
     if (kpis.burn === undefined) {
-      const r = resolveStatements(toStatementValues(nextSt)).values;
       const months = FREQUENCY_MONTHS[f];
       const out = typeof r.operatingCashFlow === 'number' && r.operatingCashFlow < 0 ? -r.operatingCashFlow
-        : typeof r.netProfit === 'number' && r.netProfit < 0 ? -r.netProfit : null;
-      put('burn', out === null ? null : Math.round(out / months), 'computed');
+        : netProfit !== null && netProfit < 0 ? -netProfit : null;
+      put('burn', out === null ? null : Math.round((out / months) * 100) / 100, typeof r.operatingCashFlow === 'number' || typeof r.netProfit === 'number' ? 'computed' : 'estimated');
     }
     const cash = Number(nextM.cash), burn = Number(nextM.burn);
-    if (kpis.runway === undefined && nextM.cash.trim() && nextM.burn.trim() && burn > 0) put('runway', Math.round((cash / burn) * 10) / 10, 'computed');
+    if (kpis.runway === undefined && nextM.cash.trim() && nextM.burn.trim() && burn > 0) put('runway', Math.round((cash / burn) * 10) / 10, estimated.has('burn') ? 'estimated' : 'computed');
 
     if (moved) { setFrequency(f); setYear(y); setNumber(n); setNotes(draftOf(existing, f, y, n)?.founderNotes ?? ''); setDocNames(draftOf(existing, f, y, n)?.statements?.documentNames ?? []); }
     setPeriodError(false);
@@ -252,7 +278,11 @@ export default function FinanceSubmitModal({
     if (cur) setCurrency(cur);
     setPreImport(before);
     setDocImport({ name, result, column, unit });
-    setDocFilled({ lines, metrics: filled, computed });
+    // Another document adds to what earlier ones filled; re-reading the same one replaces its own marks.
+    if (another && !moved) {
+      const keep = <T,>(old: Set<T>, now: Set<T>) => new Set([...old, ...now]);
+      setDocFilled(d => ({ lines: keep(d.lines, lines), metrics: keep(d.metrics, filled), computed: keep(new Set([...d.computed].filter(k => !filled.has(k))), computed), estimated: keep(new Set([...d.estimated].filter(k => !filled.has(k))), estimated) }));
+    } else setDocFilled({ lines, metrics: filled, computed, estimated });
     setDocNotes({ period: moved ? periodLabel(f, y, n, locale) : (opts.column !== undefined ? docNotes.period : ''), currency: cur || (opts.column !== undefined || opts.unit !== undefined ? docNotes.currency : '') });
     setImportedFrom(name);
     setDirty(true);
@@ -375,11 +405,14 @@ export default function FinanceSubmitModal({
               <div className="flex gap-3">
                 <FileCheck2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
                 <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-semibold text-gray-900">{st.importedTitle.replace('{n}', String(docFilled.lines.size + docFilled.metrics.size)).replace('{name}', importedFrom)}</p>
+                  <p className="text-sm font-semibold text-gray-900">{st.importedTitle.replace('{n}', String(docFilled.lines.size + docFilled.metrics.size)).replace('{name}', docNames.length ? docNames.join(', ') : importedFrom)}</p>
                   <p className="text-xs text-gray-600">{st.importedNote.replace('{column}', docImport.result.periods[docImport.column] ?? '—').replace('{unit}', st.unitNames[docImport.unit])}</p>
                   {docNotes.period && <p className="text-xs text-amber-700">{st.periodSwitched.replace('{period}', docNotes.period)}</p>}
                   {docNotes.currency && <p className="text-xs text-gray-600">{st.currencySet.replace('{currency}', currencyLabel(docNotes.currency, locale))}</p>}
-                  {missing.length > 0 && <p className="text-xs text-amber-700">{st.stillMissing.replace('{list}', missing.map(k => metricLabel(t, k)).join(', '))}</p>}
+                  {foundKinds.length > 0 && <p className="text-xs text-gray-600">{st.docHas.replace('{kinds}', foundKinds.map(k => kindLabel(st, k)).join(', '))}</p>}
+                  {docFilled.estimated.size > 0 && <p className="text-xs text-amber-700">{st.estimatedNote.replace('{list}', [...docFilled.estimated].map(k => metricLabel(t, k)).join(', '))}</p>}
+                  {!docImport.result.unit && docImport.unit === 'units' && <p className="text-xs text-amber-700">{st.unitNotStated}</p>}
+                  {missing.length > 0 && <p className="text-xs text-amber-700">{st.stillMissing.replace('{list}', missing.map(k => metricLabel(t, k)).join(', '))} {missingHint}</p>}
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -401,6 +434,14 @@ export default function FinanceSubmitModal({
                 {st.showRead}<ChevronDown size={12} className={showRead ? 'rotate-180' : ''} />
               </button>
               {showRead && <ImportPreview imp={docImport} st={st} locale={locale} />}
+              {method === 'upload' && (
+                <div className="pt-3 border-t border-emerald-100">
+                  <p className="text-xs font-semibold text-gray-700 mb-2">{st.addAnotherTitle}</p>
+                  <DocumentImporter variant="compact" st={st}
+                    files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
+                    onImported={(name, result) => applyImport(name, result)} />
+                </div>
+              )}
             </div>
           )}
           {periodFields}
@@ -423,9 +464,11 @@ export default function FinanceSubmitModal({
                     <div key={k}>
                       <Input label={`${metricLabel(t, k)}${def.required ? ' *' : ''}`} type="number" step="any" inputMode="decimal"
                         value={metrics[k]} onChange={e => setValue(k, e.target.value)} error={errText(errors[k])}
-                        className={docFilled.metrics.has(k) ? 'border-emerald-200 bg-emerald-50/60' : undefined} />
+                        className={docFilled.estimated.has(k) ? 'border-amber-200 bg-amber-50/60' : docFilled.metrics.has(k) ? 'border-emerald-200 bg-emerald-50/60' : undefined} />
                       {docFilled.metrics.has(k) && (
-                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"><FileCheck2 size={11} />{docFilled.computed.has(k) ? st.calculatedFromDocument : st.fromDocument}</p>
+                        <p className={cn('mt-1 inline-flex items-center gap-1 text-[11px] font-medium', docFilled.estimated.has(k) ? 'text-amber-700' : 'text-emerald-700')}>
+                          <FileCheck2 size={11} />{docFilled.estimated.has(k) ? st.estimatedFromDocument : docFilled.computed.has(k) ? st.calculatedFromDocument : st.fromDocument}
+                        </p>
                       )}
                       <p className="mt-1 text-[11px] text-gray-400">{metricHint(t, k)}</p>
                       {sug && (
@@ -449,14 +492,14 @@ export default function FinanceSubmitModal({
               <span className="w-2 h-2 rounded-full bg-teal-300" />{st.sectionTitle}
             </legend>
             <p className="text-[11px] text-gray-400 mb-3">{method === 'upload' ? st.sectionNoteUpload : st.sectionNoteManual}</p>
-            <StatementsManualEntry st={st} locale={locale} currency={currency} input={stInput} onChange={setStatementInput}
+            <StatementsManualEntry key={docImport?.name ?? 'manual'} initialKind={foundKinds[0] ?? 'income'} st={st} locale={locale} currency={currency} input={stInput} onChange={setStatementInput}
               errors={stErrors} onFillMetrics={() => fillFromStatements()} fromDocument={docFilled.lines} />
-            <div className="mt-4 pt-4 border-t border-gray-100">
+            {!(method === 'upload' && docImport) && <div className="mt-4 pt-4 border-t border-gray-100">
               <p className="text-xs font-semibold text-gray-700 mb-2">{method === 'upload' ? st.attachTitle : st.attachSupporting}</p>
               <DocumentImporter variant="compact" st={st}
                 files={files} onFilesChange={next => { setFiles(next); setDirty(true); }} existingDocs={existingDocs}
                 onImported={(name, result) => { applyImport(name, result, { onlyEmpty: method !== 'upload' }); setMethod(m => m ?? 'upload'); }} />
-            </div>
+            </div>}
           </fieldset>
           {Object.keys(stErrors).length > 0 && <p role="alert" className="text-xs text-red-600">{st.errStatements}</p>}
           {sent.length > 0 && files.length === 0 && existingDocs.length === 0 && sent[0].documents?.length ? <p className="text-[11px] text-gray-400">{st.keptNote}</p> : null}

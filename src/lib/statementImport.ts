@@ -237,13 +237,56 @@ export function alignRows(lines: string[][]): string[][] {
 
 export function detectUnit(text: string): Unit | null {
   const s = text.toLowerCase();
-  if (/\b(in\s+)?(crores?|crs?\.?)\b|rs\.?\s*cr\b|₹\s*cr\b/.test(s)) return 'crores';
+  // Short forms ("cr", "mn", "bn") count only next to a currency, "in", a bracket or a figure — on their
+  // own they turn up in OCR noise (a signature read as "mn"), and a wrong unit scales every figure.
+  const near = (w: string, afterFigure = false) => new RegExp(`(\\bin\\s+|\\(\\s*|rs\\.?\\s*|inr\\s*|usd\\s*|[₹$€£]\\s*${afterFigure ? '|\\d[\\d,.]*\\s*' : ''})${w}\\b`);
+  // "9,408 Cr" is how Indian figures are often written, so "Cr" after a figure counts too.
+  if (/\bcrores?\b/.test(s) || near('crs?\\.?', true).test(s)) return 'crores';
   if (/\b(lakhs?|lacs?)\b/.test(s)) return 'lakhs';
-  if (/\b(in\s+)?billions?\b|\bbn\b/.test(s)) return 'billions';
-  if (/\b(in\s+)?millions?\b|\bmn\b|\$\s*m\b|000,000/.test(s)) return 'millions';
+  if (/\bbillions?\b/.test(s) || near('bn').test(s)) return 'billions';
+  if (/\bmillions?\b/.test(s) || near('mn').test(s) || /\$\s*m\b|000,000/.test(s)) return 'millions';
   if (/\b(in\s+)?thousands?\b|['’]000s?\b|\bin 000s?\b|\(000\)/.test(s)) return 'thousands';
   return null;
 }
+
+// ─── Balance-sheet sections ──────────────────────────────────────────────────
+
+/** Where a balance-sheet row sits: non-current / current assets, non-current / current liabilities, equity. */
+export type Section = 'nca' | 'ca' | 'ncl' | 'cl' | 'eq';
+
+/** A heading row that opens a balance-sheet section ("Non-current assets", "Current liabilities", "Equity"). */
+export function sectionOfHeading(text: string): Section | null {
+  const s = normaliseLabel(text);
+  if (/^total\b/.test(s)) return null;
+  if (/\bnon current assets\b|\blong term assets\b|\bfixed assets\b$/.test(s)) return 'nca';
+  if (/\bnon current liabilities\b|\blong term liabilities\b/.test(s)) return 'ncl';
+  if (/\bcurrent assets\b/.test(s)) return 'ca';
+  if (/\bcurrent liabilities\b/.test(s)) return 'cl';
+  if (/^(shareholders |stockholders )?equity$|^equity share capital and reserves$|^shareholders funds$/.test(s)) return 'eq';
+  return null;
+}
+
+/**
+ * A row whose meaning depends on the section it sits in ("Provisions", "Other
+ * financial assets", "Borrowings", "Deferred tax"): the line it belongs to there.
+ * Checked before the usual names, so "Bank balances other than cash" is not cash.
+ */
+function sectionLine(label: string, section: Section | null): string | null {
+  const n = normaliseLabel(label);
+  if (/outstanding dues|trade payables?|sundry creditors|accounts payable/.test(n)) return 'accountsPayable';
+  if (!section || section === 'eq') return null;
+  const asset = section === 'nca' || section === 'ca';
+  const current = section === 'ca' || section === 'cl';
+  if (/\bborrowings?\b|\bloans? from\b|\bdebt\b/.test(n) && !asset) return current ? 'shortTermDebt' : 'longTermDebt';
+  if (/bank balances? other than|other bank balances|\bother financial (assets|liabilities)\b|\bprovisions?\b|\bdeferred tax\b|capital work in progress|\bsecurity deposits?\b|\bloans?\b|\badvances?\b|\bother (current |non current )?(assets|liabilities)\b|\blease liabilit|\bincome tax (assets|liabilities)\b|\bcurrent tax\b/.test(n)) {
+    return asset ? (current ? 'otherCurrentAssets' : 'otherNonCurrentAssets') : (current ? 'otherCurrentLiabilities' : 'otherNonCurrentLiabilities');
+  }
+  if (/\binvestments?\b/.test(n)) return section === 'nca' ? 'longTermInvestments' : section === 'ca' ? 'otherCurrentAssets' : null;
+  return null;
+}
+
+/** Lines several rows add up to (every "other …" row of a section, both kinds of trade payables): their rows are summed. */
+const SUMMED_LINES: ReadonlySet<string> = new Set(['otherNonCurrentAssets', 'otherCurrentAssets', 'otherCurrentLiabilities', 'otherNonCurrentLiabilities', 'accountsPayable']);
 
 // ─── Sheets → statements ─────────────────────────────────────────────────────
 
@@ -272,6 +315,7 @@ function parseSheet(sheet: Sheet): Parsed {
   const periods = periodCols.map((j, k) => (headerAt >= 0 ? rows[headerAt][j] : `#${k + 1}`));
 
   let kind = kindOfHeading(sheet.name);
+  let section: Section | null = null;
   const out: ImportRow[] = [];
   for (let i = headerAt + 1; i < rows.length; i++) {
     const r = rows[i];
@@ -280,12 +324,18 @@ function parseSheet(sheet: Sheet): Parsed {
     const label = r.slice(labelAt, periodCols.find(j => j > labelAt) ?? r.length).filter(c => /[a-z]/i.test(c) && parseNumber(c) === null).join(' ');
     const values = periodCols.map(j => (j > labelAt ? parseNumber(r[j] ?? '') : null));
     if (values.every(v => v === null)) {
-      // A heading row: it may say which statement follows.
-      kind = kindOfHeading(label) ?? kind;
+      // A heading row: it may say which statement follows, or which part of the balance sheet.
+      const k = kindOfHeading(label);
+      if (k) { kind = k; if (k !== 'balance') section = null; }
+      section = sectionOfHeading(label) ?? section;
       continue;
     }
     const metric = matchMetric(label);
-    out.push({ label, key: metric ? null : matchLine(label, kind), metric, values });
+    const inBalance = kind === 'balance' || (kind === null && section !== null);
+    const key = metric ? null : (inBalance ? sectionLine(label, section) : null) ?? matchLine(label, kind);
+    out.push({ label, key, metric, values });
+    // "Total current assets" closes the current-assets section, and so on.
+    if (/^\s*total\b/i.test(label) && section && sectionOfHeading(label.replace(/^\s*total\s*/i, '')) === section) section = null;
   }
   return { periods, rows: out };
 }
@@ -307,7 +357,12 @@ export function importStatements(sheets: Sheet[]): ImportResult {
   }
   const rows: ImportRow[] = allRows.map(r => ({ label: r.label, key: r.key, metric: r.metric, values: periods.map((_, c) => r.byCol.get(c) ?? null) }));
   const matched: Record<string, Array<number | null>> = {};
-  for (const r of rows) if (r.key && !matched[r.key]) matched[r.key] = r.values;
+  for (const r of rows) {
+    if (!r.key) continue;
+    if (!matched[r.key]) { matched[r.key] = [...r.values]; continue; }
+    // A line several rows add up to: sum them, period by period (a blank stays blank only if every row is blank).
+    if (SUMMED_LINES.has(r.key)) matched[r.key] = matched[r.key].map((v, c) => (v === null && r.values[c] === null ? null : Math.round(((v ?? 0) + (r.values[c] ?? 0)) * 100) / 100));
+  }
   const metrics: ImportResult['metrics'] = {};
   for (const r of rows) if (r.metric && !metrics[r.metric]) metrics[r.metric] = r.values;
   const text = sheets.flatMap(s => [s.name, ...s.rows.slice(0, 15).flat()]).join(' ');
@@ -362,6 +417,16 @@ export function periodFromLabel(label: string, current: Frequency, annual = fals
   if (current === 'Half-yearly' && m % 6 === 0) return { frequency: 'Half-yearly', year: g.year, number: m / 6 };
   if (current === 'Yearly') return { frequency: 'Yearly', year: g.year, number: 1 };
   return { frequency: 'Monthly', year: g.year, number: m };
+}
+
+/** The column for the period just before this column's (e.g. 2024 beside 2025), or -1. */
+export function previousColumn(periods: string[], column: number): number {
+  const key = (l: string) => { const g = parsePeriodLabel(l); return g ? g.year * 12 + (g.endMonth ?? (g.quarter ? g.quarter * 3 : g.half ? g.half * 6 : 12)) : null; };
+  const here = key(periods[column] ?? '');
+  if (here === null) return -1;
+  let best = -1, bestKey = -Infinity;
+  periods.forEach((p, i) => { const k = key(p); if (i !== column && k !== null && k < here && k > bestKey) { best = i; bestKey = k; } });
+  return best;
 }
 
 /** The key metrics of one column; money metrics multiplied out to whole units, counts and months as they are. */
